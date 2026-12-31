@@ -3,7 +3,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { AnimatePresence } from 'motion/react';
 import * as m from 'motion/react-m';
-import { ChefHat, LayoutDashboard, Lock, LogOut } from 'lucide-react';
+import { ArrowLeft, ChefHat, Lock, LogOut } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
@@ -48,12 +48,23 @@ export function PosHeader({ onHome }: { onHome: () => void }) {
   }
 
   return (
-    <header className="flex h-14 shrink-0 items-center gap-4 border-b border-line bg-paper px-4">
-      <button onClick={onHome} className="flex items-center gap-2" aria-label="Back to tables">
-        <LogoMark />
-        <span className="text-[15px] font-semibold tracking-tight">{APP_NAME}</span>
+    <header className="flex h-14 shrink-0 items-center gap-3 border-b border-line bg-paper px-3 sm:px-4">
+      <Link
+        href="/dashboard"
+        className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-line bg-card px-3 text-[13px] font-medium transition-colors hover:border-line-strong"
+      >
+        <ArrowLeft className="size-4" /> Dashboard
+      </Link>
+      <button
+        onClick={onHome}
+        className="flex min-w-0 items-center gap-2"
+        aria-label="Back to tables"
+      >
+        <LogoMark className="hidden shrink-0 sm:block" />
+        <span className="hidden truncate text-[15px] font-semibold tracking-tight sm:block">
+          {outlet?.name ?? APP_NAME}
+        </span>
       </button>
-      <span className="hidden text-[13px] text-ink-soft sm:block">{outlet?.name}</span>
 
       <div className="ml-auto flex items-center gap-1">
         <SyncStatus />
@@ -92,9 +103,6 @@ export function PosHeader({ onHome }: { onHome: () => void }) {
                 exit={{ opacity: 0, y: -4 }}
                 transition={{ duration: 0.14 }}
               >
-                <MenuLink href="/dashboard" icon={LayoutDashboard}>
-                  Dashboard
-                </MenuLink>
                 <button
                   onClick={() => signOut('/lock')}
                   className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13px] hover:bg-paper"
@@ -113,24 +121,5 @@ export function PosHeader({ onHome }: { onHome: () => void }) {
         </div>
       </div>
     </header>
-  );
-}
-
-function MenuLink({
-  href,
-  icon: Icon,
-  children,
-}: {
-  href: string;
-  icon: typeof Lock;
-  children: React.ReactNode;
-}) {
-  return (
-    <Link
-      href={href}
-      className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] hover:bg-paper"
-    >
-      <Icon className="size-4 text-ink-faint" /> {children}
-    </Link>
   );
 }

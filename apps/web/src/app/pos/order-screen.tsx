@@ -459,10 +459,9 @@ export function OrderScreen({
       <div className="flex items-center gap-2 border-b border-line bg-paper px-3 py-2 md:hidden">
         <button
           onClick={leave}
-          className="grid size-9 place-items-center rounded-lg hover:bg-ink/[0.04]"
-          aria-label="Back"
+          className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-[13px] font-medium hover:bg-ink/[0.04]"
         >
-          <ArrowLeft className="size-4" />
+          <ArrowLeft className="size-4" /> Tables
         </button>
         <div className="ml-auto flex rounded-[10px] bg-ink/[0.045] p-[3px] text-[13px]">
           <button

@@ -33,7 +33,7 @@ export function Bars({ data, height = 160 }: { data: Bar[]; height?: number }) {
         )}
       </p>
       <div
-        className="flex items-end gap-[3px]"
+        className="flex items-end gap-[3px] border-b border-line"
         style={{ height }}
         onMouseLeave={() => setHover(null)}
       >

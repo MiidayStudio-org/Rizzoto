@@ -147,7 +147,7 @@ module.exports = async function browserScenario({ api, webOrigin, owner, billedO
       'aria-current',
       'page',
     );
-    for (const label of ['Overview', 'Orders', 'Menu', 'Reports']) {
+    for (const label of ['Home', 'Orders', 'Menu', 'Reports']) {
       await expect(dashboardNav.getByRole('link', { name: label, exact: true })).toBeVisible();
     }
     await page.reload();

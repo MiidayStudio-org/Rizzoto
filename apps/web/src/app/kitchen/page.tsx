@@ -4,7 +4,7 @@ import { ORDER_TYPES } from '@pos/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AnimatePresence } from 'motion/react';
 import * as m from 'motion/react-m';
-import { ArrowLeft, Volume2, VolumeX } from 'lucide-react';
+import { ArrowLeft, MonitorSmartphone, Volume2, VolumeX } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
@@ -98,11 +98,10 @@ export default function KitchenPage() {
     <div className="flex h-dvh flex-col">
       <header className="flex h-14 shrink-0 items-center gap-4 border-b border-line px-4">
         <Link
-          href={can('order.take') ? '/pos' : '/dashboard'}
-          className="grid size-9 place-items-center rounded-lg hover:bg-ink/[0.04]"
-          aria-label="Back"
+          href="/dashboard"
+          className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-line bg-card px-3 text-[13px] font-medium transition-colors hover:border-line-strong"
         >
-          <ArrowLeft className="size-4" />
+          <ArrowLeft className="size-4" /> Dashboard
         </Link>
         <h1 className="text-[15px] font-semibold">Kitchen</h1>
         <span className="hidden text-[13px] text-ink-soft sm:block">
@@ -123,6 +122,14 @@ export default function KitchenPage() {
                 ...(stations.data ?? []).map((s) => ({ value: s.id, label: s.name })),
               ]}
             />
+          )}
+          {can('order.take') && (
+            <Link
+              href="/pos"
+              className="inline-flex h-9 items-center gap-2 rounded-lg px-3 text-[13px] text-ink-soft hover:bg-ink/[0.04] hover:text-ink"
+            >
+              <MonitorSmartphone className="size-4" /> POS
+            </Link>
           )}
           <ThemeToggle />
           <button

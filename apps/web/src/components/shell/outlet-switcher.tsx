@@ -36,7 +36,9 @@ export function OutletSwitcher() {
         <Store className="size-4 shrink-0 text-ink-faint" strokeWidth={1.8} />
         <div className="min-w-0 flex-1">
           <p className="truncate text-[13px] font-medium">{current?.name ?? 'No outlet'}</p>
-          <p className="truncate text-[11px] text-ink-faint">{me.business.name}</p>
+          {me.business.name !== current?.name && (
+            <p className="truncate text-[11px] text-ink-faint">{me.business.name}</p>
+          )}
         </div>
         {canSwitch && <ChevronsUpDown className="size-3.5 shrink-0 text-ink-faint" />}
       </button>

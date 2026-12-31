@@ -130,7 +130,7 @@ export function Floor({ menu, onOpen }: { menu: PosMenu; onOpen: (id: string) =>
 
         <div className="flex items-center justify-between border-t border-line px-4 py-3">
           <p className="text-xs font-medium tracking-wide text-ink-faint uppercase">Open orders</p>
-          <span className="tabular text-xs text-ink-faint">{orders.data?.length ?? 0}</span>
+          <span className="tabular text-xs text-ink-faint">{others.length}</span>
         </div>
         <ul className="min-h-0 flex-1 overflow-y-auto pb-4">
           {others.length === 0 && (

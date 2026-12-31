@@ -94,6 +94,17 @@ test('a new restaurant can sign up, bill an order and see it in reports', async 
     await expect(page.getByRole('button', { name: 'Table T1, free' })).toBeVisible();
   });
 
+  await test.step('get back to the dashboard from the POS and the kitchen', async () => {
+    await page.getByRole('link', { name: 'Dashboard', exact: true }).click();
+    await expect(page).toHaveURL(/\/dashboard$/);
+    await expect(page.getByText('Today’s sales')).toBeVisible();
+    await expect(page.getByText('₹294').first()).toBeVisible();
+    await expect(page.getByText('No open orders right now.')).toBeVisible();
+    await page.getByRole('link', { name: 'Kitchen', exact: true }).click();
+    await page.getByRole('link', { name: 'Dashboard', exact: true }).click();
+    await expect(page).toHaveURL(/\/dashboard$/);
+  });
+
   await test.step('the kitchen sees the ticket and marks it ready', async () => {
     await page.goto('/kitchen');
     await expect(page.getByText('Paneer Tikka')).toBeVisible();

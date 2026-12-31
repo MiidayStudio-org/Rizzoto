@@ -4,6 +4,7 @@ import { AnimatePresence } from 'motion/react';
 import * as m from 'motion/react-m';
 import { useEffect, useState } from 'react';
 import { HotelWorkspace } from '@/components/pms/hotel-workspace';
+import { useHasHotel } from '@/components/pms/use-has-hotel';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { useSession } from '@/lib/session';
@@ -18,7 +19,11 @@ import { useOfflineSync } from '@/offline/use-offline-sync';
 export default function PosPage() {
   const { outletId, can } = useSession();
   const restaurantAccess = can('order.take') || can('bill.settle');
-  const hotelAccess = can('hotel.view') || can('hotel.housekeeping') || can('hotel.manage');
+  const hasHotel = useHasHotel();
+  // staff who only work in the hotel always get it; others once there is one
+  const hotelAccess =
+    hasHotel ||
+    (!restaurantAccess && (can('hotel.view') || can('hotel.housekeeping') || can('hotel.manage')));
   const [workspace, setWorkspace] = useState(restaurantAccess ? 'restaurant' : 'hotel');
   const [hotelOpened, setHotelOpened] = useState(!restaurantAccess && hotelAccess);
   const [orderId, setOrderId] = useState<string | null>(null);
