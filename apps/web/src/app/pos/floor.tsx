@@ -1,16 +1,13 @@
 'use client';
 
 import { formatMoney, ORDER_TYPES, type OrderType } from '@pos/shared';
-import { useMutation } from '@tanstack/react-query';
 import * as m from 'motion/react-m';
 import { Bike, Plus, ShoppingBag, Store, Users } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
-import { toast } from 'sonner';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Tabs } from '@/components/ui/tabs';
-import { errorMessage } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import type { Order, PosMenu } from '@/lib/pos-types';
-import { usePosActions } from './actions';
+import { useInstantActions } from './instant';
 import { elapsed, useActiveOrders } from './use-pos';
 
 const ALL = 'all';
@@ -23,7 +20,7 @@ const QUICK: { type: OrderType; icon: typeof Store }[] = [
 
 export function Floor({ menu, onOpen }: { menu: PosMenu; onOpen: (id: string) => void }) {
   const orders = useActiveOrders();
-  const actions = usePosActions(menu);
+  const actions = useInstantActions(menu);
   const [area, setArea] = useState(ALL);
   const now = useNow();
 
@@ -36,11 +33,13 @@ export function Floor({ menu, onOpen }: { menu: PosMenu; onOpen: (id: string) =>
   const others = (orders.data ?? []).filter((o) => !o.tableId);
   const tables = menu.tables.filter((t) => area === ALL || t.areaId === area);
 
-  const create = useMutation({
-    mutationFn: (body: { type: OrderType; tableId?: string }) => actions.createOrder(body),
-    onSuccess: (order) => onOpen(order.id),
-    onError: (err) => toast.error(errorMessage(err)),
-  });
+  // a double tap must not open two orders while this screen fades out
+  const lastOpened = useRef(0);
+  const create = (input: { type: OrderType; tableId?: string }) => {
+    if (Date.now() - lastOpened.current < 600) return;
+    lastOpened.current = Date.now();
+    onOpen(actions.openOrder(input));
+  };
 
   return (
     <div className="flex h-full flex-col lg:flex-row">
@@ -74,10 +73,9 @@ export function Floor({ menu, onOpen }: { menu: PosMenu; onOpen: (id: string) =>
                   initial={{ opacity: 0, scale: 0.96 }}
                   animate={{ opacity: 1, scale: 1 }}
                   transition={{ delay: Math.min(i * 0.012, 0.18), duration: 0.2 }}
-                  disabled={create.isPending}
                   aria-label={`Table ${table.name}${order ? `, order ${order.orderNo}` : ', free'}`}
                   onClick={() =>
-                    order ? onOpen(order.id) : create.mutate({ type: 'DINE_IN', tableId: table.id })
+                    order ? onOpen(order.id) : create({ type: 'DINE_IN', tableId: table.id })
                   }
                   className={cn(
                     'flex aspect-[5/4] flex-col justify-between rounded-2xl border p-3 text-left',
@@ -121,8 +119,7 @@ export function Floor({ menu, onOpen }: { menu: PosMenu; onOpen: (id: string) =>
           {QUICK.map(({ type, icon: Icon }) => (
             <button
               key={type}
-              disabled={create.isPending}
-              onClick={() => create.mutate({ type })}
+              onClick={() => create({ type })}
               className="flex flex-col items-center gap-1.5 rounded-xl border border-line px-2 py-3 text-xs transition-[border-color,transform] hover:border-line-strong active:scale-[0.97]"
             >
               <Icon className="size-4" strokeWidth={1.8} />
@@ -170,8 +167,7 @@ export function Floor({ menu, onOpen }: { menu: PosMenu; onOpen: (id: string) =>
           ))}
         </ul>
         <button
-          disabled={create.isPending}
-          onClick={() => create.mutate({ type: 'COUNTER' })}
+          onClick={() => create({ type: 'COUNTER' })}
           className="m-4 mt-0 hidden h-11 items-center justify-center gap-2 rounded-xl bg-ink text-sm font-medium text-on-ink hover:bg-ink/85 lg:flex"
         >
           <Plus className="size-4" /> Quick bill

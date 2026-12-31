@@ -3,7 +3,6 @@
 import { businessDate, financialYear, type OrderType, type PaymentMethod } from '@pos/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { api, isOffline } from '@/lib/api';
-import { newId } from '@/lib/id';
 import type { Kot, Order, OrderItem, PosMenu, Shift } from '@/lib/pos-types';
 import { useSession } from '@/lib/session';
 import { db } from '@/offline/db';
@@ -29,8 +28,21 @@ export function usePosActions(menu: PosMenu) {
   const { outletId, can } = useSession();
 
   async function show(order: Order) {
+    const list = ['orders-active', order.outletId];
+    // an older answer still on its way must not overwrite this one
+    await Promise.all([
+      queryClient.cancelQueries({ queryKey: ['order', order.id] }),
+      queryClient.cancelQueries({ queryKey: list }),
+    ]);
     await db().orders.put(order);
     queryClient.setQueryData(['order', order.id], order);
+    queryClient.setQueryData<Order[]>(list, (orders) => {
+      if (!orders) return orders;
+      if (!ACTIVE.includes(order.status)) return orders.filter((o) => o.id !== order.id);
+      return orders.some((o) => o.id === order.id)
+        ? orders.map((o) => (o.id === order.id ? order : o))
+        : [...orders, order];
+    });
     queryClient.invalidateQueries({ queryKey: ['orders-active'] });
   }
 
@@ -148,8 +160,7 @@ export function usePosActions(menu: PosMenu) {
   }
 
   return {
-    async createOrder(input: { type: OrderType; tableId?: string }) {
-      const id = newId();
+    async createOrder({ id, ...input }: { id: string; type: OrderType; tableId?: string }) {
       return either(
         async () => {
           const order = await api<Order>('/orders', {
@@ -219,7 +230,12 @@ export function usePosActions(menu: PosMenu) {
       return either(
         async () => {
           const kots = await api<Kot[]>(`/orders/${order.id}/kot`, { method: 'POST' });
-          await show(await api<Order>(`/orders/${order.id}`));
+          // The kitchen has it now. Failing to read the order back must not look
+          // like a failed KOT, or staff would send it twice.
+          const next = await api<Order>(`/orders/${order.id}`).catch(
+            () => engine.sendToKitchen(saved, kots[0].kotNo).order,
+          );
+          await show(next);
           return kots;
         },
         async () => {

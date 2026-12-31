@@ -6,11 +6,13 @@ import { Button } from '@/components/ui/button';
 import { Sheet } from '@/components/ui/sheet';
 import type { Mutation } from '@/offline/db';
 import { useOfflineState } from '@/offline/state';
+import { isSaving, useLanes } from './lane';
 import { dismissFailed, failedMutations } from '@/offline/sync';
 
 /** Tells staff the till is offline, still syncing, or has something it couldn't send. */
 export function SyncStatus() {
   const state = useOfflineState();
+  useLanes();
   const [open, setOpen] = useState(false);
   const [failed, setFailed] = useState<Mutation[]>([]);
 
@@ -72,6 +74,14 @@ export function SyncStatus() {
     return (
       <span className="mr-1 inline-flex items-center gap-1.5 rounded-md bg-ink/[0.05] px-2 py-1 text-xs text-ink-soft">
         <RefreshCw className="size-3.5 animate-spin" /> Syncing {state.pending}
+      </span>
+    );
+  }
+
+  if (isSaving()) {
+    return (
+      <span className="mr-1 inline-flex items-center gap-1.5 px-2 py-1 text-xs text-ink-faint">
+        <RefreshCw className="size-3.5 animate-spin" /> Saving
       </span>
     );
   }

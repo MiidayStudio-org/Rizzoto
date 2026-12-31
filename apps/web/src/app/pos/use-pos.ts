@@ -1,13 +1,15 @@
 'use client';
 
 import { calculateBill, orderEngine, type OrderType } from '@pos/shared';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMemo } from 'react';
 import { api, isOffline } from '@/lib/api';
 import type { Order, PosItem, PosMenu, Shift } from '@/lib/pos-types';
 import { useSession } from '@/lib/session';
 import { cachedApi, authorizeOfflineOutlet } from '@/offline/cache';
 import { db } from '@/offline/db';
 import { isLocalMode } from '@/offline/state';
+import { isCreating, useLanes, wasNotCreated, withPending, withPendingList } from './lane';
 
 export { useBillHeader } from '@/lib/use-bill-header';
 
@@ -25,9 +27,10 @@ const ACTIVE = ['OPEN', 'BILLED'];
 
 export function useActiveOrders() {
   const { outletId } = useSession();
-  return useQuery({
+  const changes = useLanes();
+  const query = useQuery({
     queryKey: ['orders-active', outletId],
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const local = async () => {
         await authorizeOfflineOutlet(outletId);
         return db()
@@ -40,6 +43,7 @@ export function useActiveOrders() {
 
       try {
         const orders = await api<Order[]>(`/orders/active?outletId=${outletId}`);
+        if (signal.aborted) return orders;
         // the server is up to date, so its list replaces whatever the till kept
         await db().transaction('rw', db().orders, async () => {
           await db().orders.where('outletId').equals(outletId).delete();
@@ -55,14 +59,33 @@ export function useActiveOrders() {
     // events keep this fresh, polling is only a safety net
     refetchInterval: 60_000,
   });
+  const data = useMemo(
+    () => query.data && withPendingList(outletId, query.data),
+    [query.data, outletId, changes],
+  );
+  return { data };
 }
 
-export function useOrder(id: string | null) {
-  return useQuery({
+/**
+ * `order` is what to show, with changes still being saved; `saved` is what the
+ * server (or, offline, the till) has.
+ */
+export function useOrder(id: string) {
+  const { outletId } = useSession();
+  const queryClient = useQueryClient();
+  const changes = useLanes();
+  const notCreated = wasNotCreated(id);
+
+  const { data: saved } = useQuery({
     queryKey: ['order', id],
-    queryFn: async () => {
+    // the list of open orders already has everything, so show that while the
+    // latest copy loads
+    initialData: () =>
+      queryClient.getQueryData<Order[]>(['orders-active', outletId])?.find((o) => o.id === id),
+    initialDataUpdatedAt: 0,
+    queryFn: async ({ signal }) => {
       if (isLocalMode()) {
-        const local = await db().orders.get(id!);
+        const local = await db().orders.get(id);
         if (local) {
           await authorizeOfflineOutlet(local.outletId);
           return local;
@@ -70,10 +93,10 @@ export function useOrder(id: string | null) {
       }
       try {
         const order = await api<Order>(`/orders/${id}`);
-        await db().orders.put(order);
+        if (!signal.aborted) await db().orders.put(order);
         return order;
       } catch (err) {
-        const local = isOffline(err) ? await db().orders.get(id!) : undefined;
+        const local = isOffline(err) ? await db().orders.get(id) : undefined;
         if (local) {
           await authorizeOfflineOutlet(local.outletId);
           return local;
@@ -81,8 +104,10 @@ export function useOrder(id: string | null) {
         throw err;
       }
     },
-    enabled: Boolean(id),
+    enabled: !isCreating(id) && !notCreated,
   });
+  const order = useMemo(() => withPending(id, saved), [id, saved, changes]);
+  return { order, saved, notCreated };
 }
 
 export function useShift() {

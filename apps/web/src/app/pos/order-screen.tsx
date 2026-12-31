@@ -15,7 +15,7 @@ import {
   UserRound,
   X,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { FoodMark } from '@/components/ui/misc';
@@ -43,7 +43,8 @@ import {
   useBillHeader,
   useOrder,
 } from './use-pos';
-import { usePosActions } from './actions';
+import { orderLabel, reportFailure, useInstantActions } from './instant';
+import { getDrafts, setDrafts as storeDrafts } from './lane';
 
 type Panel = 'pay' | 'discount' | 'guest' | 'move' | 'void' | 'reopen' | 'leave' | 'room' | null;
 
@@ -58,12 +59,19 @@ export function OrderScreen({
 }) {
   const { can } = useSession();
   const queryClient = useQueryClient();
-  const { data: order } = useOrder(orderId);
+  const { order, saved, notCreated } = useOrder(orderId);
   const active = useActiveOrders();
-  const actions = usePosActions(menu);
+  const actions = useInstantActions(menu);
   const header = useBillHeader();
 
-  const [drafts, setDrafts] = useState<Draft[]>([]);
+  // useOrder re-renders on every change to these; a line the server saved even
+  // though its answer got lost is on the order already
+  const allDrafts = getDrafts(orderId);
+  const drafts = useMemo(
+    () => allDrafts.filter((d) => !order?.items.some((i) => i.id === d.key)),
+    [allDrafts, order],
+  );
+  const setDrafts = (next: Draft[] | ((list: Draft[]) => Draft[])) => storeDrafts(orderId, next);
   const [picking, setPicking] = useState<PosItem | null>(null);
   const [panel, setPanel] = useState<Panel>(null);
   const [cancelling, setCancelling] = useState<OrderItem | null>(null);
@@ -75,6 +83,11 @@ export function OrderScreen({
     () => (order ? previewBill(order, drafts, menu) : null),
     [order, drafts, menu],
   );
+
+  // the server refused to open it, e.g. someone else just took the table
+  useEffect(() => {
+    if (notCreated) onClose();
+  }, [notCreated]);
 
   if (!order || !bill) {
     return (
@@ -106,46 +119,40 @@ export function OrderScreen({
     }
   }
 
-  async function saveDrafts() {
-    const saved = await actions.sendLines(order!, drafts);
-    setDrafts([]);
-    return saved;
-  }
-
   const printKots = (kots: Kot[]) => {
     if (menu.outlet.settings.printKot) kots.forEach((k) => printHtml(kotHtml(k), 'kot'));
   };
 
-  // Drafts are cleared as soon as they are saved: until then the saved order
-  // already contains them, and the screen would count every new line twice.
-  const sendKot = () =>
-    run('kot', async () => {
-      const kots = await actions.sendKot(await saveDrafts(), []);
-      printKots(kots);
-      toast.success(kots.length > 1 ? `${kots.length} KOTs sent` : `KOT #${kots[0].kotNo} sent`);
-    });
+  // Staff can move on to the next table at once. The ticket prints, and the
+  // message appears, only when the kitchen really has it.
+  const sendKot = () => {
+    const label = orderLabel(order);
+    actions.sendKot(order, drafts).then(
+      (kots) => {
+        printKots(kots);
+        const sent = kots.length > 1 ? `${kots.length} KOTs sent` : `KOT #${kots[0].kotNo} sent`;
+        toast.success(order.table ? `${label} · ${sent}` : sent);
+      },
+      (err) => reportFailure(`${label}: KOT not sent`, err),
+    );
+  };
 
   const printBill = () =>
     run('bill', async () => {
-      const { order: billed, kots } = await actions.bill(await saveDrafts(), []);
+      const { order: billed, kots } = await actions.bill(order, drafts);
       printKots(kots);
       printHtml(billHtml(billed, { ...header, footer: menu.outlet.settings.billFooter }));
     });
 
-  const openPayment = () =>
-    run('pay', async () => {
-      await saveDrafts();
-      setPanel('pay');
-    });
+  const openPayment = () => {
+    actions.saveLines(order, drafts);
+    setPanel('pay');
+  };
 
-  const patch = (body: Parameters<typeof actions.update>[1]) =>
-    run('patch', async () => {
-      await actions.update(order, body);
-      setPanel(null);
-    });
-
-  const changeQty = (item: OrderItem, quantity: number) =>
-    run('qty', () => actions.setQuantity(order, item, quantity));
+  const patch = (body: Parameters<typeof actions.update>[1]) => {
+    actions.update(order, body);
+    setPanel(null);
+  };
 
   function addDraft(item: PosItem, pick: Pick) {
     setPicking(null);
@@ -174,6 +181,12 @@ export function OrderScreen({
     if (drafts.length) return setPanel('leave');
     onClose();
   }
+
+  const statusOf = (item: OrderItem) => {
+    const before = saved?.items.find((i) => i.id === item.id)?.status;
+    if (item.status === 'SENT' && (!before || before === 'PENDING')) return 'SENDING';
+    return before ? item.status : 'SAVING';
+  };
 
   const busyTables = new Set((active.data ?? []).map((o) => o.tableId).filter(Boolean) as string[]);
 
@@ -284,13 +297,13 @@ export function OrderScreen({
               amount={
                 (Number(item.unitPrice) + Number(item.modifiersTotal)) * Number(item.quantity)
               }
-              status={item.status}
+              status={statusOf(item)}
               editable={editable && item.status === 'PENDING'}
-              onQty={(q) => changeQty(item, q)}
+              onQty={(q) => actions.setQuantity(order, item, q)}
               onCancel={
                 editable &&
-                item.status !== 'PENDING' &&
-                item.status !== 'CANCELLED' &&
+                !['PENDING', 'CANCELLED'].includes(item.status) &&
+                statusOf(item) !== 'SENDING' &&
                 can('order.cancel_item')
                   ? () => setCancelling(item)
                   : undefined
@@ -384,8 +397,7 @@ export function OrderScreen({
                 variant="secondary"
                 size="lg"
                 className={cn(!can('bill.settle') && 'col-span-2')}
-                disabled={!hasUnsent || !editable || (busy !== null && busy !== 'kot')}
-                loading={busy === 'kot'}
+                disabled={!hasUnsent || !editable || busy !== null}
                 onClick={sendKot}
               >
                 <ChefHat className="size-4" /> Send KOT
@@ -407,8 +419,7 @@ export function OrderScreen({
               <Button
                 size="lg"
                 className="col-span-2"
-                disabled={lineCount === 0 || (busy !== null && busy !== 'pay')}
-                loading={busy === 'pay'}
+                disabled={lineCount === 0 || busy !== null}
                 onClick={openPayment}
               >
                 Pay {formatMoney(Math.max(bill.total - Number(order.paidTotal), 0))}
@@ -428,10 +439,12 @@ export function OrderScreen({
           onClose={() => setPanel(null)}
           onCharge={async (reservationId) => {
             const charged = await run('room', () =>
-              api<Order>(`/orders/${order.id}/charge-room`, {
-                method: 'POST',
-                body: { reservationId },
-              }),
+              actions.whenSaved(order, () =>
+                api<Order>(`/orders/${order.id}/charge-room`, {
+                  method: 'POST',
+                  body: { reservationId },
+                }),
+              ),
             );
             if (charged) {
               queryClient.setQueryData(['order', order.id], charged);
@@ -525,7 +538,7 @@ export function OrderScreen({
         total={bill.total}
         open={panel === 'pay'}
         onClose={() => setPanel(null)}
-        onPay={(payments) => actions.pay(order, payments)}
+        onPay={(payments, due) => actions.pay(order, drafts, payments, due)}
         onPaid={(paid, change, print) => {
           setPanel(null);
           if (print)
@@ -538,26 +551,22 @@ export function OrderScreen({
       <DiscountDialog
         order={order}
         open={panel === 'discount'}
-        busy={busy === 'discount'}
+        busy={false}
         onClose={() => setPanel(null)}
-        onSave={(body) =>
-          run('discount', async () => {
-            await actions.setDiscount(order, body);
-            setPanel(null);
-          })
-        }
-        onRemove={() =>
-          run('discount', async () => {
-            await actions.setDiscount(order, null);
-            setPanel(null);
-          })
-        }
+        onSave={(body) => {
+          actions.setDiscount(order, body);
+          setPanel(null);
+        }}
+        onRemove={() => {
+          actions.setDiscount(order, null);
+          setPanel(null);
+        }}
       />
 
       <CustomerDialog
         order={order}
         open={panel === 'guest'}
-        busy={busy === 'patch'}
+        busy={false}
         onClose={() => setPanel(null)}
         onSave={patch}
       />
@@ -639,10 +648,9 @@ export function OrderScreen({
               Discard
             </Button>
             <Button
-              loading={busy === 'kot'}
-              onClick={async () => {
+              onClick={() => {
                 setPanel(null);
-                await sendKot();
+                sendKot();
                 onClose();
               }}
             >
@@ -678,7 +686,7 @@ function Line({
   notes: string | null;
   quantity: number;
   amount: number;
-  status: OrderItem['status'] | 'NEW';
+  status: OrderItem['status'] | 'NEW' | 'SAVING' | 'SENDING';
   editable: boolean;
   onQty: (q: number) => void;
   onCancel?: () => void;
@@ -686,7 +694,9 @@ function Line({
   const cancelled = status === 'CANCELLED';
   const label: Record<string, string> = {
     NEW: 'New',
+    SAVING: 'Saving…',
     PENDING: 'Saved',
+    SENDING: 'Sending…',
     SENT: 'Sent',
     PREPARING: 'Cooking',
     READY: 'Ready',

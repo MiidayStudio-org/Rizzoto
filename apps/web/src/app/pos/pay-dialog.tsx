@@ -32,6 +32,7 @@ export function PayDialog({
   onClose: () => void;
   onPay: (
     payments: { id: string; method: PaymentMethod; amount: number; reference?: string }[],
+    due: number,
   ) => Promise<{ order: Order; change: number }>;
   onPaid: (order: Order, change: number, print: boolean) => void;
 }) {
@@ -70,6 +71,7 @@ export function PayDialog({
             amount: Number(r.amount),
             reference: r.reference || undefined,
           })),
+        due,
       );
       onPaid(res.order, res.change, print);
     } catch (err) {

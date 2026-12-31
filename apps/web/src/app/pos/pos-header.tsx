@@ -7,11 +7,13 @@ import { ChefHat, LayoutDashboard, Lock, LogOut } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
+import { toast } from 'sonner';
 import { APP_NAME, LogoMark } from '@/components/logo';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { api } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import { forgetSession } from '@/offline/cache';
+import { allSaved, forgetDrafts, isSaving } from './lane';
 import { SyncStatus } from './sync-status';
 
 export function PosHeader({ onHome }: { onHome: () => void }) {
@@ -30,11 +32,19 @@ export function PosHeader({ onHome }: { onHome: () => void }) {
   }, [open]);
 
   // ending the session sends shared tills back to the PIN screen
-  async function signOut() {
+  async function signOut(to: '/lock' | '/login') {
+    setOpen(false);
+    // the server refuses anything that arrives after the session ends
+    if (isSaving()) {
+      const waiting = toast.loading('Saving the last changes…');
+      await allSaved();
+      toast.dismiss(waiting);
+    }
+    forgetDrafts();
     await api('/auth/logout', { method: 'POST' }).catch(() => {});
     await forgetSession();
     queryClient.clear();
-    router.replace('/lock');
+    router.replace(to);
   }
 
   return (
@@ -86,18 +96,13 @@ export function PosHeader({ onHome }: { onHome: () => void }) {
                   Dashboard
                 </MenuLink>
                 <button
-                  onClick={signOut}
+                  onClick={() => signOut('/lock')}
                   className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13px] hover:bg-paper"
                 >
                   <Lock className="size-4 text-ink-faint" /> Lock / switch user
                 </button>
                 <button
-                  onClick={async () => {
-                    await api('/auth/logout', { method: 'POST' }).catch(() => {});
-                    await forgetSession();
-                    queryClient.clear();
-                    router.replace('/login');
-                  }}
+                  onClick={() => signOut('/login')}
                   className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13px] hover:bg-paper"
                 >
                   <LogOut className="size-4 text-ink-faint" /> Sign out
