@@ -272,10 +272,21 @@ Desktop counters use the same web address. Details and Free-plan limits are cove
    in with an email code, create an order on the POS and see it on the kitchen screen.
    Point installed desktop apps at the new address in their settings.
 
-**Automatic deploys.** Add the GitHub Actions secrets `CLOUDFLARE_API_TOKEN` (template "Edit
-Cloudflare Workers") and `CLOUDFLARE_ACCOUNT_ID`, plus optional `MIGRATION_DATABASE_URL` (the
-direct URL) to run migrations first. Every push to `main` that touches the app then runs
-`.github/workflows/deploy-cloudflare.yml`: migrations → API → web.
+**Automatic deploys.** Workers Builds in the Cloudflare dashboard (each Worker → Settings →
+Builds) is connected to this repository, so every push to `main` goes live. Both use root
+directory `/`; preview builds are off because they would run against the live database.
+
+| Worker | Build command | Deploy command |
+| --- | --- | --- |
+| `rizzoto-api` | `pnpm --filter @pos/shared build && pnpm --filter api cf:build` | `cd apps/api && npx wrangler deploy` |
+| `rizzoto-web` | `API_URL=https://rizzotoapi.miidaystudio.online pnpm --filter web cf:build` | `cd apps/web && npx wrangler deploy` |
+
+These builds do not run database migrations. When a change adds one, run `db:deploy` (step 1)
+**before** pushing it.
+
+`.github/workflows/deploy-cloudflare.yml` can do the same from GitHub Actions, migrations
+included. It does nothing until the secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`
+exist; do not add them while Workers Builds is connected, or every push deploys twice.
 
 **Local run of the Cloudflare setup** (both Workers together, against a local Postgres):
 
