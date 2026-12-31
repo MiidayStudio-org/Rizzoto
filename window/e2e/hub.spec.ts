@@ -36,8 +36,13 @@ test.afterAll(async () => {
 });
 
 async function signIn(request: APIRequestContext, email: string) {
-  await request.post('/api/auth/code', { data: { email } });
-  await request.post('/api/auth/code/verify', { data: { email, code: CODE } });
+  // sign-ins are rate limited, and the web tests just before this use them too
+  const post = (path: string, data: object) =>
+    expect(async () => {
+      expect((await request.post(path, { data })).status()).toBe(200);
+    }).toPass({ intervals: [10_000], timeout: 90_000 });
+  await post('/api/auth/code', { email });
+  await post('/api/auth/code/verify', { email, code: CODE });
 }
 
 async function setUpCafe(request: APIRequestContext) {
