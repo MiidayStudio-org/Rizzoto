@@ -57,7 +57,9 @@ export async function api<T = unknown>(path: string, { method = 'GET', body }: O
     });
     const raw = await res.text();
     try {
-      data = raw ? JSON.parse(raw) : undefined;
+      // Nest sends null ("no shift is open") as an empty body. It has to stay null:
+      // a query that returns undefined counts as failed and keeps its old answer.
+      data = raw ? JSON.parse(raw) : null;
     } catch {
       if (res.ok)
         throw new ApiError('The server returned an invalid response. Please try again.', 502);

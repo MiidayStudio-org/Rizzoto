@@ -71,6 +71,7 @@ export class CreateOrderDto {
   notes?: string;
 }
 
+/** null removes a detail that was entered by mistake; leaving it out keeps it */
 export class UpdateOrderDto {
   @IsOptional()
   @IsEnum(OrderType)
@@ -84,24 +85,24 @@ export class UpdateOrderDto {
   @IsInt()
   @Min(1)
   @Max(99)
-  covers?: number;
+  covers?: number | null;
 
   @Transform(trim)
   @IsOptional()
   @IsString()
   @MaxLength(80)
-  customerName?: string;
+  customerName?: string | null;
 
   @Transform(trim)
   @IsOptional()
   @Matches(/^[6-9]\d{9}$/, { message: 'Enter a 10 digit mobile number' })
-  customerPhone?: string;
+  customerPhone?: string | null;
 
   @Transform(trim)
   @IsOptional()
   @IsString()
   @MaxLength(200)
-  notes?: string;
+  notes?: string | null;
 }
 
 export class NewItemDto {

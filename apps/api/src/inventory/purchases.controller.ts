@@ -18,7 +18,7 @@ import {
   IsBoolean,
   IsDateString,
   IsEmail,
-  IsEnum,
+  IsIn,
   IsNumber,
   IsOptional,
   IsString,
@@ -48,30 +48,30 @@ class VendorDto {
   @IsOptional()
   @IsString()
   @MaxLength(80)
-  contactName?: string;
+  contactName?: string | null;
 
   @Transform(trim)
   @IsOptional()
   @Matches(/^[0-9+\- ]{6,15}$/, { message: 'Phone number looks wrong' })
-  phone?: string;
+  phone?: string | null;
 
   @Transform(trim)
   @IsOptional()
   @IsEmail()
-  email?: string;
+  email?: string | null;
 
   @Transform(({ value }) =>
     typeof value === 'string' ? value.trim().toUpperCase() || undefined : value,
   )
   @IsOptional()
   @Matches(/^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/, { message: 'GSTIN looks wrong' })
-  gstin?: string;
+  gstin?: string | null;
 
   @Transform(trim)
   @IsOptional()
   @IsString()
   @MaxLength(200)
-  address?: string;
+  address?: string | null;
 }
 
 class UpdateVendorDto extends PartialType(VendorDto) {
@@ -86,7 +86,7 @@ class VendorPaymentDto {
   @Max(100_000_000)
   amount: number;
 
-  @IsEnum(PaymentMethod)
+  @IsIn(Object.values(PaymentMethod).filter((m) => m !== 'CREDIT'))
   method: PaymentMethod;
 
   @Transform(trim)

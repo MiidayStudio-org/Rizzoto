@@ -27,7 +27,8 @@ type Form = {
   foodType: FoodType;
   shortCode: string;
   basePrice: string;
-  taxGroupId: string;
+  /** null until someone picks: a new dish gets the first tax group, once it has loaded */
+  taxGroupId: string | null;
   hsnCode: string;
   description: string;
   isActive: boolean;
@@ -39,7 +40,7 @@ type Form = {
 let rowKey = 0;
 const newRow = (name = '', price = ''): VariantRow => ({ key: `row-${rowKey++}`, name, price });
 
-function toForm(item: MenuItem | null, categoryId: string, taxGroupId: string): Form {
+function toForm(item: MenuItem | null, categoryId: string): Form {
   if (!item) {
     return {
       name: '',
@@ -47,7 +48,7 @@ function toForm(item: MenuItem | null, categoryId: string, taxGroupId: string): 
       foodType: 'VEG',
       shortCode: '',
       basePrice: '',
-      taxGroupId,
+      taxGroupId: null,
       hsnCode: '',
       description: '',
       isActive: true,
@@ -92,7 +93,7 @@ export function ItemSheet({ item, categories, defaultCategoryId, onClose }: Prop
     staleTime: Infinity,
   });
 
-  const [form, setForm] = useState<Form>(() => toForm(null, '', ''));
+  const [form, setForm] = useState<Form>(() => toForm(null, ''));
   const [confirming, setConfirming] = useState(false);
   const { can } = useSession();
   const addOns = useModifierGroups();
@@ -101,8 +102,10 @@ export function ItemSheet({ item, categories, defaultCategoryId, onClose }: Prop
   useEffect(() => {
     if (!item) return;
     const category = defaultCategoryId ?? categories[0]?.id ?? '';
-    setForm(toForm(existing, category, taxGroups.data?.[0]?.id ?? ''));
+    setForm(toForm(existing, category));
   }, [item]);
+
+  const taxGroupId = form.taxGroupId ?? taxGroups.data?.[0]?.id ?? '';
 
   const set = <K extends keyof Form>(key: K, value: Form[K]) =>
     setForm((f) => ({ ...f, [key]: value }));
@@ -127,9 +130,9 @@ export function ItemSheet({ item, categories, defaultCategoryId, onClose }: Prop
         basePrice: form.hasVariants
           ? Math.min(...variants.map((v) => v.price))
           : Number(form.basePrice),
-        taxGroupId: form.taxGroupId || null,
-        hsnCode: form.hsnCode || undefined,
-        description: form.description || undefined,
+        taxGroupId: taxGroupId || null,
+        hsnCode: form.hsnCode || null,
+        description: form.description.trim() || null,
         isActive: form.isActive,
         variants,
         modifierGroupIds: form.modifierGroupIds,
@@ -176,7 +179,13 @@ export function ItemSheet({ item, categories, defaultCategoryId, onClose }: Prop
             <Button variant="secondary" onClick={onClose}>
               Cancel
             </Button>
-            <Button form="item-form" type="submit" loading={save.isPending}>
+            <Button
+              form="item-form"
+              type="submit"
+              loading={save.isPending}
+              // saving before the taxes are here would leave the dish without GST
+              disabled={!taxGroups.isSuccess}
+            >
               Save
             </Button>
           </>
@@ -339,7 +348,8 @@ export function ItemSheet({ item, categories, defaultCategoryId, onClose }: Prop
               {(id) => (
                 <Select
                   id={id}
-                  value={form.taxGroupId}
+                  value={taxGroupId}
+                  disabled={taxGroups.isLoading}
                   onChange={(e) => set('taxGroupId', e.target.value)}
                 >
                   <option value="">No tax</option>

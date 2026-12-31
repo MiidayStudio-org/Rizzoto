@@ -202,10 +202,11 @@ export class OrdersService {
       throw new BadRequestException('Pick a table for a dine-in order');
 
     const customerId = dto.customerPhone
-      ? await this.upsertCustomer(user.tenantId, dto.customerPhone, dto.customerName)
-      : undefined;
+      ? await this.upsertCustomer(user.tenantId, dto.customerPhone, dto.customerName ?? undefined)
+      : dto.customerPhone; // null unlinks the customer, undefined leaves it
 
     await this.prisma.$transaction(async (tx) => {
+      const order = await this.lockActive(tx, user, id);
       if (tableId !== order.tableId) {
         if (tableId)
           await this.claimTable(tx, order.outletId, tableId, order.id, order.status === 'BILLED');
@@ -315,6 +316,10 @@ export class OrdersService {
     });
 
     await this.prisma.$transaction(async (tx) => {
+      // someone may have printed the bill while we looked up the menu
+      const { status } = await this.lockActive(tx, user, id);
+      if (status !== 'OPEN')
+        throw new BadRequestException('The bill is already printed. Reopen it to add items.');
       for (const { options, ...row } of rows) {
         await tx.orderItem.create({
           data: {
@@ -339,12 +344,13 @@ export class OrdersService {
 
   async updateItem(user: AuthUser, id: string, itemId: string, dto: UpdateItemDto) {
     const order = await this.loadActive(user, id);
-    const item = await this.findItem(id, itemId);
-    if (item.status !== 'PENDING') {
-      throw new BadRequestException('Already sent to the kitchen. Cancel it instead.');
-    }
 
     await this.prisma.$transaction(async (tx) => {
+      await this.lockActive(tx, user, id);
+      const item = await this.findItem(id, itemId, tx);
+      if (item.status !== 'PENDING') {
+        throw new BadRequestException('Already sent to the kitchen. Cancel it instead.');
+      }
       await tx.orderItem.update({
         where: { id: itemId },
         data: { quantity: dto.quantity, notes: dto.notes },
@@ -357,15 +363,14 @@ export class OrdersService {
   }
 
   async cancelItem(user: AuthUser, id: string, itemId: string, reason?: string) {
-    const order = await this.loadActive(user, id);
-    if (order.status !== 'OPEN') {
-      throw new BadRequestException('The bill is already printed. Reopen it first.');
-    }
-    const item = await this.findItem(id, itemId);
+    const result = await this.prisma.$transaction(async (tx) => {
+      const order = await this.lockActive(tx, user, id);
+      if (order.status !== 'OPEN') {
+        throw new BadRequestException('The bill is already printed. Reopen it first.');
+      }
+      const item = await this.findItem(id, itemId, tx);
+      if (item.status === 'CANCELLED') return null;
 
-    if (item.status === 'CANCELLED') return this.get(user, id);
-
-    await this.prisma.$transaction(async (tx) => {
       if (item.status === 'PENDING') {
         // never reached the kitchen, nothing to keep
         await tx.orderItem.delete({ where: { id: itemId } });
@@ -397,16 +402,20 @@ export class OrdersService {
         );
       }
       await this.recalculate(tx, id);
+      return { outletId: order.outletId, wasSent: item.status !== 'PENDING' };
     });
+    if (!result) return this.get(user, id);
 
-    this.notify(order.outletId, id);
-    if (item.status !== 'PENDING') this.events.emit({ outletId: order.outletId, type: 'kot' });
+    this.notify(result.outletId, id);
+    if (result.wasSent) this.events.emit({ outletId: result.outletId, type: 'kot' });
     return this.get(user, id);
   }
 
   async sendKot(user: AuthUser, id: string) {
     const order = await this.loadActive(user, id);
-    const kots = await this.prisma.$transaction((tx) => this.createKots(tx, order, user.userId));
+    const kots = await this.prisma.$transaction(async (tx) =>
+      this.createKots(tx, await this.lockActive(tx, user, id), user.userId),
+    );
     if (!kots.length) throw new BadRequestException('Nothing new to send to the kitchen');
 
     this.notify(order.outletId, id);
@@ -426,6 +435,11 @@ export class OrdersService {
     }
 
     await this.prisma.$transaction(async (tx) => {
+      const { status } = await this.lockActive(tx, user, id);
+      if (status !== 'OPEN')
+        throw new BadRequestException(
+          'The bill is already printed. Reopen it to change the discount.',
+        );
       await tx.orderDiscount.deleteMany({ where: { orderId: id, orderItemId: null } });
       await tx.orderDiscount.create({
         data: {
@@ -462,6 +476,8 @@ export class OrdersService {
     if (order.status !== 'OPEN') throw new BadRequestException('The bill is already printed.');
 
     await this.prisma.$transaction(async (tx) => {
+      const { status } = await this.lockActive(tx, user, id);
+      if (status !== 'OPEN') throw new BadRequestException('The bill is already printed.');
       await tx.orderDiscount.deleteMany({ where: { orderId: id, orderItemId: null } });
       await this.recalculate(tx, id);
     });
@@ -773,6 +789,7 @@ export class OrdersService {
     });
 
     this.notify(result.outletId, id, result.settled && Boolean(result.tableId));
+    this.events.emit({ outletId: result.outletId, type: 'shift' }); // drawer totals moved
     return { order: await this.get(user, id), change: result.change };
   }
 
@@ -814,21 +831,33 @@ export class OrdersService {
         },
       });
 
-      if (order.status === 'PAID') {
-        const payments = await tx.payment.findMany({ where: { orderId: id, status: 'SUCCESS' } });
+      // money goes back whether the bill was paid in full or only in part
+      const payments = await tx.payment.findMany({ where: { orderId: id, status: 'SUCCESS' } });
+      if (payments.length) {
         await tx.payment.updateMany({
           where: { orderId: id, status: 'SUCCESS' },
           data: { status: 'REFUNDED' },
         });
+        const credit = sumOf(payments.filter((p) => p.method === 'CREDIT'));
+        if (credit && order.customerId) {
+          await tx.customer.update({
+            where: { id: order.customerId },
+            data: { creditBalance: { decrement: credit } },
+          });
+        }
+        await this.refundFromDrawer(
+          tx,
+          user,
+          order,
+          payments.filter((p) => p.method === 'CASH'),
+        );
+      }
 
-        const credit = payments
-          .filter((p) => p.method === 'CREDIT')
-          .reduce((s, p) => s + Number(p.amount), 0);
+      if (order.status === 'PAID') {
         if (order.customerId) {
           await tx.customer.update({
             where: { id: order.customerId },
             data: {
-              creditBalance: credit ? { decrement: credit } : undefined,
               totalSpent: { decrement: Number(order.grandTotal) },
               visits: { decrement: 1 },
             },
@@ -877,10 +906,46 @@ export class OrdersService {
 
     this.notify(order.outletId, id, Boolean(order.tableId));
     this.events.emit({ outletId: order.outletId, type: 'kot' });
+    this.events.emit({ outletId: order.outletId, type: 'shift' });
     return this.get(user, id);
   }
 
   // ---- internals -------------------------------------------------------------
+
+  /**
+   * Refunded cash leaves the drawer that is open now. For a sale from the same
+   * shift the payment simply stops counting; one from an earlier shift has to be
+   * taken out of today's drawer, and the closed shift keeps its figures.
+   */
+  private async refundFromDrawer(
+    tx: Tx,
+    user: AuthUser,
+    order: { outletId: string; orderNo: string },
+    cash: { shiftId: string | null; amount: Prisma.Decimal }[],
+  ) {
+    const shift = await tx.shift.findFirst({
+      where: { outletId: order.outletId, status: 'OPEN' },
+      select: { id: true },
+    });
+    const earlier = sumOf(cash.filter((p) => p.shiftId !== shift?.id));
+    if (!shift || !earlier) return;
+    await tx.cashMovement.create({
+      data: {
+        tenantId: user.tenantId,
+        shiftId: shift.id,
+        type: 'PAY_OUT',
+        amount: earlier,
+        reason: `Refund, order #${order.orderNo}`,
+        createdById: user.userId,
+      },
+    });
+  }
+
+  /** Holds the order row, so a bill, KOT or edit from another screen waits its turn. */
+  private async lockActive(tx: Tx, user: AuthUser, id: string) {
+    await tx.$queryRaw`SELECT id FROM "Order" WHERE id = ${id}::uuid FOR UPDATE`;
+    return this.loadActive(user, id, tx);
+  }
 
   /** Recompute every line and the order totals from the saved snapshot prices. */
   private async recalculate(tx: Tx, orderId: string) {
@@ -1107,8 +1172,8 @@ export class OrdersService {
     return order;
   }
 
-  private async findItem(orderId: string, itemId: string) {
-    const item = await this.prisma.orderItem.findFirst({ where: { id: itemId, orderId } });
+  private async findItem(orderId: string, itemId: string, db: Tx = this.prisma) {
+    const item = await db.orderItem.findFirst({ where: { id: itemId, orderId } });
     if (!item) throw new NotFoundException('Item not found');
     return item;
   }
@@ -1134,5 +1199,8 @@ export class OrdersService {
 function present({ invoices, discounts, ...order }: OrderRow) {
   return { ...order, invoice: invoices[0] ?? null, discount: discounts[0] ?? null };
 }
+
+const sumOf = (rows: { amount: Prisma.Decimal }[]) =>
+  rows.reduce((paise, r) => paise + toPaise(r.amount.toString()), 0) / 100;
 
 const isoDate = (d: Date) => d.toISOString().slice(0, 10);

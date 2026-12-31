@@ -6,7 +6,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { DEVICE_COOKIE, readSessionToken } from './cookies';
+import { clearCookie, DEVICE_COOKIE, readSessionToken, SESSION_COOKIE } from './cookies';
 import { IS_PUBLIC, PERMISSIONS_KEY } from './decorators';
 import { SessionsService } from './sessions.service';
 
@@ -24,7 +24,13 @@ export class AuthGuard implements CanActivate {
     const req = ctx.switchToHttp().getRequest();
     const token = readSessionToken(req);
     const user = token ? await this.sessions.resolve(token, req.cookies?.[DEVICE_COOKIE]) : null;
-    if (!user) throw new UnauthorizedException();
+    if (!user) {
+      // The website takes this cookie as "signed in". Left behind after a session
+      // ends, it keeps sending people away from the sign-in page.
+      if (req.cookies?.[SESSION_COOKIE])
+        clearCookie(ctx.switchToHttp().getResponse(), SESSION_COOKIE);
+      throw new UnauthorizedException();
+    }
 
     req.user = user;
 

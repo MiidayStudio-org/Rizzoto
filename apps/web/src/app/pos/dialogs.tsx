@@ -53,7 +53,7 @@ export function DiscountDialog({
           </Button>
           <Button
             loading={busy}
-            disabled={!Number(value)}
+            disabled={!Number(value) || (type === 'PERCENT' && Number(value) > 100)}
             onClick={() =>
               onSave({ type, value: Number(value), reason: reason.trim() || undefined })
             }
@@ -124,10 +124,10 @@ export function CustomerDialog({
   open: boolean;
   onClose: () => void;
   onSave: (body: {
-    customerPhone?: string;
-    customerName?: string;
-    covers?: number;
-    notes?: string;
+    customerPhone?: string | null;
+    customerName?: string | null;
+    covers?: number | null;
+    notes?: string | null;
   }) => void;
 } & Saving) {
   const [phone, setPhone] = useState('');
@@ -182,10 +182,12 @@ export function CustomerDialog({
             disabled={phone.length > 0 && phone.length !== 10}
             onClick={() =>
               onSave({
-                customerPhone: phone || undefined,
-                customerName: name.trim() || undefined,
-                covers: Number(covers) || undefined,
-                notes: notes.trim() || undefined,
+                // null only when something is being removed: older desktop apps
+                // don't know it
+                customerPhone: phone || (order.customerPhone ? null : undefined),
+                customerName: name.trim() || (order.customerName ? null : undefined),
+                covers: Number(covers) || (order.covers ? null : undefined),
+                notes: notes.trim() || (order.notes ? null : undefined),
               })
             }
           >

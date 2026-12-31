@@ -94,6 +94,20 @@ test('a new restaurant can sign up, bill an order and see it in reports', async 
     await expect(page.getByRole('button', { name: 'Table T1, free' })).toBeVisible();
   });
 
+  await test.step('the drawer knows about the sale, and a closed shift can be reopened', async () => {
+    await page.getByRole('button', { name: 'Cash drawer' }).click();
+    // 1000 to start with + 294 cash
+    await expect(dialog(page).getByText('₹1,294')).toBeVisible({ timeout: 5_000 });
+    await dialog(page).getByRole('tab', { name: 'Close shift' }).click();
+    await dialog(page).getByLabel('Cash counted in drawer').fill('1294');
+    await expect(dialog(page).getByText('Matches exactly')).toBeVisible();
+    await dialog(page)
+      .getByRole('button', { name: /^Close shift and/ })
+      .click();
+    await expect(page.getByText('No cash shift is open')).toBeVisible({ timeout: 5_000 });
+    await expect(page.getByRole('button', { name: 'Open shift' })).toBeVisible();
+  });
+
   await test.step('get back to the dashboard from the POS and the kitchen', async () => {
     await page.getByRole('link', { name: 'Dashboard', exact: true }).click();
     await expect(page).toHaveURL(/\/dashboard$/);
@@ -163,6 +177,38 @@ test('a new restaurant can sign up, bill an order and see it in reports', async 
       await expect(page.getByText(text).first()).toBeVisible();
     }
   });
+});
+
+test('an ended session leads to the sign-in page, not in circles', async ({ page, browser }) => {
+  const email = `ended-${Date.now()}@test.dev`;
+  const { request } = page;
+  await expect(async () => {
+    expect((await request.post('/api/auth/code', { data: { email } })).ok()).toBeTruthy();
+  }).toPass({ intervals: [10_000], timeout: 90_000 });
+  await request.post('/api/auth/code/verify', { data: { email, code: CODE } });
+  await request.post('/api/onboarding', {
+    data: {
+      ownerName: 'Ended Owner',
+      phone: '9876500003',
+      businessName: 'Ended Cafe',
+      businessType: 'CAFE',
+      city: 'Agra',
+      stateCode: '09',
+    },
+  });
+  await page.goto('/dashboard');
+  await expect(page.getByText('Getting started')).toBeVisible();
+
+  // ended from somewhere else, so this browser still holds the old cookie
+  const other = await browser.newContext({ storageState: await page.context().storageState() });
+  expect((await other.request.post('/api/auth/logout')).ok()).toBeTruthy();
+  await other.close();
+
+  await page.reload();
+  await expect(page).toHaveURL(/\/login/);
+  await expect(page.getByLabel('Email')).toBeVisible();
+  await page.goto('/pos');
+  await expect(page).toHaveURL(/\/login/);
 });
 
 /** The sheet or dialog that is currently open. */

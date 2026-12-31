@@ -261,6 +261,7 @@ export function usePosActions(menu: PosMenu) {
             body: { payments },
           });
           await show(res.order);
+          queryClient.invalidateQueries({ queryKey: ['shift'] });
           return res;
         },
         async () => {
@@ -317,10 +318,10 @@ export function usePosActions(menu: PosMenu) {
       order: Order,
       patch: {
         tableId?: string;
-        covers?: number;
-        customerName?: string;
-        customerPhone?: string;
-        notes?: string;
+        covers?: number | null;
+        customerName?: string | null;
+        customerPhone?: string | null;
+        notes?: string | null;
       },
     ) {
       return either(
@@ -336,7 +337,9 @@ export function usePosActions(menu: PosMenu) {
     async voidOrder(order: Order, reason: string) {
       return either(
         async () =>
-          show(await api<Order>(`/orders/${order.id}/void`, { method: 'POST', body: { reason } })),
+          show(
+            await api<Order>(`/orders/${order.id}/void`, { method: 'POST', body: { reason } }),
+          ).then(() => queryClient.invalidateQueries({ queryKey: ['shift'] })),
         async () => {
           if (!order.items.every((i) => i.status === 'PENDING'))
             throw needsConnection('Voiding an order');

@@ -215,7 +215,7 @@ export function PayDialog({
 /** Exact amount plus the notes a customer is likely to hand over. */
 function quickCash(due: number) {
   const values = new Set<number>([Math.round(due * 100) / 100]);
-  for (const note of [50, 100, 200, 500, 2000]) {
+  for (const note of [50, 100, 200, 500]) {
     const v = Math.ceil(due / note) * note;
     if (v > due) values.add(v);
   }

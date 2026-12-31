@@ -585,7 +585,9 @@ export function OrderScreen({
         body={
           order.status === 'PAID'
             ? 'Payments will be marked refunded and stock put back.'
-            : undefined
+            : Number(order.paidTotal) > 0
+              ? `Give back the ${formatMoney(order.paidTotal)} already paid. It will be marked refunded.`
+              : undefined
         }
         confirm={order.items.length ? 'Void' : 'Cancel order'}
         busy={busy === 'void'}

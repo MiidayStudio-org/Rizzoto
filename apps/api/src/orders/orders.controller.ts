@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   DefaultValuePipe,
@@ -31,10 +32,9 @@ import {
   UpdateItemDto,
   UpdateOrderDto,
 } from './dto';
+import { isDay } from '../common/dates';
 import { OrdersService } from './orders.service';
 import { PosMenuService } from './pos-menu.service';
-
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 @Controller()
 export class OrdersController {
@@ -79,10 +79,12 @@ export class OrdersController {
     @Query('search') search?: string,
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page = 1,
   ) {
+    if ((from && !isDay(from)) || (to && !isDay(to)))
+      throw new BadRequestException('from and to should be dates like 2026-10-01');
     return this.orders.history(user, {
       outletId,
-      from: from && DATE.test(from) ? from : undefined,
-      to: to && DATE.test(to) ? to : undefined,
+      from: from || undefined,
+      to: to || undefined,
       status,
       search,
       page: Math.max(page, 1),

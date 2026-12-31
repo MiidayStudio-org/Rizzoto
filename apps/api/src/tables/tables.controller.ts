@@ -8,7 +8,9 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  UseInterceptors,
 } from '@nestjs/common';
+import { MenuChangedInterceptor } from '../events/menu-changed.interceptor';
 import { PartialType } from '@nestjs/mapped-types';
 import { AuthUser, Can, CurrentUser } from '../auth/decorators';
 import { AreaDto, BulkTablesDto, TableDto } from './dto';
@@ -17,6 +19,7 @@ import { TablesService } from './tables.service';
 class UpdateAreaDto extends PartialType(AreaDto) {}
 class UpdateTableDto extends PartialType(TableDto) {}
 
+@UseInterceptors(MenuChangedInterceptor)
 @Controller()
 export class TablesController {
   constructor(private tables: TablesService) {}

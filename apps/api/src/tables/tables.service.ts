@@ -90,11 +90,12 @@ export class TablesService {
   async updateTable(user: AuthUser, id: string, input: Partial<TableDto>) {
     const table = await this.findTable(user, id);
     if (input.areaId) await this.findArea(user, input.areaId, table.outletId);
+    if (input.isActive === false) await this.checkFree(table);
     return this.prisma.diningTable.update({ where: { id }, data: input });
   }
 
   async removeTable(user: AuthUser, id: string) {
-    await this.findTable(user, id);
+    await this.checkFree(await this.findTable(user, id));
 
     const orders = await this.prisma.order.count({ where: { tableId: id } });
     if (orders) {
@@ -103,6 +104,18 @@ export class TablesService {
       return;
     }
     await this.prisma.diningTable.delete({ where: { id } });
+  }
+
+  /** Hiding a table with a running order would leave that order unreachable on the POS. */
+  private async checkFree(table: { id: string; name: string }) {
+    const order = await this.prisma.order.findFirst({
+      where: { tableId: table.id, status: { in: ['OPEN', 'BILLED'] } },
+      select: { orderNo: true },
+    });
+    if (order)
+      throw new BadRequestException(
+        `${table.name} has a running order (#${order.orderNo}). Settle it or move it to another table first.`,
+      );
   }
 
   private async findArea(user: AuthUser, id: string, outletId?: string) {

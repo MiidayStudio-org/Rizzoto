@@ -18,6 +18,7 @@ import { useShift } from './use-pos';
 export function ShiftBanner() {
   const { can } = useSession();
   const shift = useShift();
+  const queryClient = useQueryClient();
   const [panel, setPanel] = useState<'open' | 'manage' | null>(null);
 
   if (!can('shift.manage') || shift.isLoading) return null;
@@ -32,7 +33,11 @@ export function ShiftBanner() {
             {shift.data.openedBy ? ` · ${shift.data.openedBy}` : ''}
           </span>
           <button
-            onClick={() => setPanel('manage')}
+            onClick={() => {
+              // counting starts from these figures, so never show old ones
+              queryClient.invalidateQueries({ queryKey: ['shift'] });
+              setPanel('manage');
+            }}
             className="font-medium text-ink hover:underline"
           >
             Cash drawer

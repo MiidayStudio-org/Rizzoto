@@ -83,7 +83,7 @@ export class CreateItemDto {
   @IsOptional()
   @IsString()
   @MaxLength(300)
-  description?: string;
+  description?: string | null;
 
   @IsEnum(FoodType)
   foodType: FoodType;
@@ -91,7 +91,7 @@ export class CreateItemDto {
   @Transform(trim)
   @IsOptional()
   @Matches(/^\d{4,8}$/, { message: 'HSN/SAC code should be 4-8 digits' })
-  hsnCode?: string;
+  hsnCode?: string | null;
 
   @IsOptional()
   @IsUUID()

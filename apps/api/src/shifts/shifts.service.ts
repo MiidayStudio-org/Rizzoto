@@ -45,17 +45,21 @@ export class ShiftsService {
 
   async open(user: AuthUser, outletId: string, openingCash: number) {
     const outlet = await this.business.outletFor(user, outletId);
-    const existing = await this.prisma.shift.findFirst({ where: { outletId, status: 'OPEN' } });
-    if (existing) throw new ConflictException('A shift is already open at this outlet');
+    const shift = await this.prisma.$transaction(async (tx) => {
+      // one at a time per outlet, or two tills could each open a drawer
+      await tx.$queryRaw`SELECT 1 FROM "Outlet" WHERE id = ${outletId}::uuid FOR NO KEY UPDATE`;
+      const existing = await tx.shift.findFirst({ where: { outletId, status: 'OPEN' } });
+      if (existing) throw new ConflictException('A shift is already open at this outlet');
 
-    const shift = await this.prisma.shift.create({
-      data: {
-        tenantId: user.tenantId,
-        outletId,
-        businessDate: new Date(businessDate(new Date(), outlet.timezone, outlet.dayStartTime)),
-        openedById: user.userId,
-        openingCash,
-      },
+      return tx.shift.create({
+        data: {
+          tenantId: user.tenantId,
+          outletId,
+          businessDate: new Date(businessDate(new Date(), outlet.timezone, outlet.dayStartTime)),
+          openedById: user.userId,
+          openingCash,
+        },
+      });
     });
     this.events.emit({ outletId, type: 'shift' });
     return this.withSummary(shift.id);
@@ -162,7 +166,11 @@ export class ShiftsService {
     );
     // a voided cash bill turns its payment into REFUNDED, so it drops out of
     // cashSales on its own — that cash went back to the customer
-    const expectedCash = round2(Number(shift.openingCash) + cashSales + payIn - payOut);
+    // What was expected when the drawer was counted never changes afterwards.
+    const expectedCash =
+      shift.status === 'CLOSED' && shift.expectedCash !== null
+        ? Number(shift.expectedCash)
+        : round2(Number(shift.openingCash) + cashSales + payIn - payOut);
 
     const names = await this.userNames([shift.openedById, shift.closedById]);
 

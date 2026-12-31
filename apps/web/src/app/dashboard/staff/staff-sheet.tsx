@@ -77,8 +77,8 @@ export function StaffSheet({ staff, roles, onClose }: Props) {
     mutationFn: () => {
       const body = {
         name: form.name,
-        phone: form.phone || undefined,
-        email: form.email || undefined,
+        phone: form.phone || null,
+        email: form.email || null,
         password: form.password || undefined,
         pin: form.pin || undefined,
         ...(!isOwner && {

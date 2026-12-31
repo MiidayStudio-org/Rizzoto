@@ -318,10 +318,10 @@ function ItemSheet({ item, onClose }: { item: StockItem | 'new' | null; onClose:
     mutationFn: () => {
       const body = {
         name: form.name,
-        category: form.category || undefined,
-        sku: form.sku || undefined,
+        category: form.category.trim() || null,
+        sku: form.sku.trim() || null,
         baseUnit: form.baseUnit,
-        purchaseUnit: form.purchaseUnit || undefined,
+        purchaseUnit: form.purchaseUnit.trim() || null,
         purchaseUnitFactor: Number(form.purchaseUnitFactor) || 1,
         reorderLevel: Number(form.reorderLevel) || 0,
       };

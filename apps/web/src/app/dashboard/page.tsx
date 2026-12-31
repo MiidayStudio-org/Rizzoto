@@ -1,11 +1,12 @@
 'use client';
 
-import { formatMoney, localDate, ORDER_TYPES } from '@pos/shared';
+import { addDays, formatMoney, ORDER_TYPES } from '@pos/shared';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, Check, Copy, MonitorSmartphone } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { Bars } from '@/components/bars';
+import { businessToday } from '@/components/date-range';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import type { Order } from '@/lib/pos-types';
@@ -301,11 +302,8 @@ function greeting() {
 
 /** Dates like "2026-10-08", oldest first, ending today. */
 function lastDays(count: number) {
-  return Array.from({ length: count }, (_, i) => {
-    const day = new Date();
-    day.setDate(day.getDate() - (count - 1 - i));
-    return localDate(day);
-  });
+  const today = businessToday();
+  return Array.from({ length: count }, (_, i) => addDays(today, i - count + 1));
 }
 
 const weekday = (date: string) =>

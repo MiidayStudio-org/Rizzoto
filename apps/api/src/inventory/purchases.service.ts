@@ -10,11 +10,11 @@ import { StockService } from './stock.service';
 
 export type VendorInput = {
   name: string;
-  contactName?: string;
-  phone?: string;
-  email?: string;
-  gstin?: string;
-  address?: string;
+  contactName?: string | null;
+  phone?: string | null;
+  email?: string | null;
+  gstin?: string | null;
+  address?: string | null;
 };
 
 export type PurchaseInput = {
@@ -176,7 +176,8 @@ export class PurchasesService {
         },
       });
 
-      for (const line of lines) {
+      const sorted = [...lines].sort((a, b) => a.inventoryItemId.localeCompare(b.inventoryItemId));
+      for (const line of sorted) {
         const item = items.find((i) => i.id === line.inventoryItemId)!;
         const factor = Number(item.purchaseUnitFactor) || 1;
         await this.stock.move(tx, {

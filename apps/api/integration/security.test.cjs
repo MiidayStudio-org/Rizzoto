@@ -481,6 +481,138 @@ test('9: competing settlements cannot produce a negative customer balance', asyn
   );
 });
 
+const drawer = async () =>
+  (await request(owner, 'GET', `/shifts/current?outletId=${outletA.id}`)).data;
+const onHand = async () =>
+  (await request(owner, 'GET', `/inventory/stock?outletId=${outletA.id}`)).data.find(
+    (row) => row.id === ingredient.id,
+  ).quantity;
+
+test('qa: voiding a part-paid bill takes the cash back out of the drawer', async () => {
+  const bill = await billedOrder();
+  const before = (await drawer()).expectedCash;
+  await request(owner, 'POST', `/orders/${bill.id}/payments`, payment(40, 'CASH'));
+  assert.equal((await drawer()).expectedCash, before + 40);
+  await request(owner, 'POST', `/orders/${bill.id}/void`, { reason: 'Guest left early' });
+  assert.equal((await drawer()).expectedCash, before);
+});
+
+test('qa: parallel sales of one dish all come off the stock', async () => {
+  const bills = [];
+  for (let i = 0; i < 6; i++) bills.push(await billedOrder());
+  const before = await onHand();
+  await Promise.all(
+    bills.map((bill) => request(owner, 'POST', `/orders/${bill.id}/payments`, payment(100))),
+  );
+  assert.equal(await onHand(), before - 6 * 200);
+});
+
+test('qa: an item added while the bill prints is on the bill or refused', async () => {
+  for (let i = 0; i < 8; i++) {
+    const { id } = await order();
+    await Promise.all([
+      request(owner, 'POST', `/orders/${id}/bill`, {}),
+      request(
+        owner,
+        'POST',
+        `/orders/${id}/items`,
+        { items: [{ menuItemId: menuItem.id, quantity: 1 }] },
+        [201, 400],
+      ),
+    ]);
+    const result = (await request(owner, 'GET', `/orders/${id}`)).data;
+    const invoice = await db.invoice.findFirst({ where: { orderId: id, status: 'ISSUED' } });
+    assert.equal(Number(invoice.grandTotal), Number(result.grandTotal));
+    assert.ok(result.items.every((item) => item.status !== 'PENDING'));
+    await request(owner, 'POST', `/orders/${id}/void`, { reason: 'Test clean-up' });
+  }
+});
+
+test('qa: dues paid in cash reach the drawer, and credit cannot pay off credit', async () => {
+  const bill = await billedOrder('9855555555');
+  await request(owner, 'POST', `/orders/${bill.id}/payments`, payment(100, 'CREDIT'));
+  const { customerId } = (await request(owner, 'GET', `/orders/${bill.id}`)).data;
+  const route = `/customers/${customerId}/settle`;
+  await request(owner, 'POST', route, { amount: 100, method: 'CREDIT' }, 400);
+  const before = (await drawer()).expectedCash;
+  await request(owner, 'POST', route, { amount: 100, method: 'CASH', outletId: outletA.id });
+  assert.equal((await drawer()).expectedCash, before + 100);
+});
+
+test('qa: one shift at a time, and closed shifts keep their figures', async () => {
+  const bill = await billedOrder();
+  await request(owner, 'POST', `/orders/${bill.id}/payments`, payment(100, 'CASH'));
+  for (const open of (await request(owner, 'GET', `/orders/active?outletId=${outletA.id}`)).data)
+    await request(owner, 'POST', `/orders/${open.id}/void`, { reason: 'Test clean-up' });
+  const old = await drawer();
+  await request(owner, 'POST', `/shifts/${old.id}/close`, { closingCash: old.expectedCash });
+  const opened = await Promise.all(
+    [1, 2, 3, 4].map(() =>
+      request(owner, 'POST', '/shifts', { outletId: outletA.id, openingCash: 500 }, [201, 409]),
+    ),
+  );
+  assert.equal(opened.filter((r) => r.status === 201).length, 1);
+
+  await request(owner, 'POST', `/orders/${bill.id}/void`, { reason: 'Complaint next day' });
+  const closed = (await request(owner, 'GET', `/shifts/${old.id}`)).data;
+  assert.equal(closed.expectedCash, old.expectedCash);
+  assert.equal((await drawer()).expectedCash, 400);
+});
+
+test('qa: a table with a running order cannot be removed', async () => {
+  await request(
+    owner,
+    'POST',
+    `/outlets/${outletA.id}/tables/bulk`,
+    { prefix: 'QA', start: 1, count: 1 },
+    201,
+  );
+  const floor = (await request(owner, 'GET', `/outlets/${outletA.id}/floor`)).data;
+  const table = floor.tables.find((t) => t.name === 'QA1');
+  const { id } = (
+    await request(
+      owner,
+      'POST',
+      '/orders',
+      { outletId: outletA.id, type: 'DINE_IN', tableId: table.id },
+      201,
+    )
+  ).data;
+  await request(owner, 'DELETE', `/tables/${table.id}`, undefined, 400);
+  await request(owner, 'PATCH', `/tables/${table.id}`, { isActive: false }, 400);
+  await request(owner, 'POST', `/orders/${id}/void`, { reason: 'Test clean-up' });
+  await request(owner, 'DELETE', `/tables/${table.id}`, undefined, [200, 204]);
+});
+
+test('qa: open tills hear about menu, table and price changes', async () => {
+  const stream = await openStream(owner);
+  const heard = () => (stream.text.match(/"type":"menu"/g) ?? []).length;
+  const changes = [
+    ['PATCH', `/menu/items/${menuItem.id}`, { description: 'New text' }],
+    ['PATCH', `/outlets/${outletA.id}`, { settings: { billFooter: 'Thank you' } }],
+    ['POST', `/outlets/${outletA.id}/tables/bulk`, { prefix: 'EV', start: 1, count: 1 }],
+  ];
+  for (const [method, route, body] of changes) {
+    const before = heard();
+    await request(owner, method, route, body, [200, 201]);
+    await until(() => heard() > before, `${method} ${route} did not reach the till`);
+  }
+  await closeStream(stream);
+});
+
+test('qa: an ended session also clears its cookie', async () => {
+  const actor = await staffSession(await staff('Leaving operator'));
+  await request(actor, 'POST', '/auth/logout');
+  const refused = await request(actor, 'GET', '/auth/me', undefined, 401);
+  assert.match(refused.cookie, /pos_session=(;|$)/);
+});
+
+test('qa: impossible dates are refused, not a server error', async () => {
+  const range = `from=2026-02-31&to=2026-03-01&outletId=${outletA.id}`;
+  await request(owner, 'GET', `/reports/sales?${range}`, undefined, 400);
+  await request(owner, 'GET', `/orders?${range}`, undefined, 400);
+});
+
 test('10: concurrent PIN failures lock the account across client IPs', async () => {
   const person = await staff('PIN operator');
   const device = await request(

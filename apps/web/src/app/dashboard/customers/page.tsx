@@ -12,6 +12,7 @@ import { Badge, EmptyState, Skeleton } from '@/components/ui/misc';
 import { Sheet } from '@/components/ui/sheet';
 import { Tabs } from '@/components/ui/tabs';
 import { api, errorMessage } from '@/lib/api';
+import { cleared } from '@/lib/form';
 import { useSession } from '@/lib/session';
 
 type Customer = {
@@ -172,7 +173,7 @@ const blank = {
 
 function CustomerSheet({ id, onClose }: { id: string | 'new' | null; onClose: () => void }) {
   const queryClient = useQueryClient();
-  const { can } = useSession();
+  const { can, outletId } = useSession();
   const isNew = id === 'new';
   const [form, setForm] = useState(blank);
   const [settle, setSettle] = useState({ amount: '', method: 'CASH' as PaymentMethod });
@@ -207,8 +208,7 @@ function CustomerSheet({ id, onClose }: { id: string | 'new' | null; onClose: ()
 
   const save = useMutation({
     mutationFn: () => {
-      // send only what's filled, empty optional fields are skipped
-      const body = Object.fromEntries(Object.entries(form).filter(([, v]) => v.trim() !== ''));
+      const body = cleared(form);
       return isNew
         ? api('/customers', { method: 'POST', body })
         : api(`/customers/${id}`, { method: 'PATCH', body });
@@ -225,10 +225,11 @@ function CustomerSheet({ id, onClose }: { id: string | 'new' | null; onClose: ()
     mutationFn: () =>
       api(`/customers/${id}/settle`, {
         method: 'POST',
-        body: { amount: Number(settle.amount), method: settle.method },
+        body: { amount: Number(settle.amount), method: settle.method, outletId },
       }),
     onSuccess: () => {
       refresh();
+      queryClient.invalidateQueries({ queryKey: ['shift'] });
       toast.success('Dues collected');
     },
     onError: (err) => toast.error(errorMessage(err)),

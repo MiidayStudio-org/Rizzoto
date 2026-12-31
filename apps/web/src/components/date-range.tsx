@@ -1,6 +1,6 @@
 'use client';
 
-import { addDays, localDate } from '@pos/shared';
+import { addDays, businessDate, localDate } from '@pos/shared';
 import { Input } from '@/components/ui/field';
 import { cn } from '@/lib/cn';
 
@@ -8,8 +8,11 @@ export type Range = { from: string; to: string };
 
 export const today = () => localDate(new Date());
 
+/** Bills after midnight belong to the evening before, so "Today" must too. */
+export const businessToday = () => businessDate(new Date());
+
 export function presetRange(preset: string): Range {
-  const t = today();
+  const t = businessToday();
   switch (preset) {
     case 'yesterday':
       return { from: addDays(t, -1), to: addDays(t, -1) };

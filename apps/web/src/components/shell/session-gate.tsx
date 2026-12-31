@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Spinner } from '@/components/ui/spinner';
 import { Button } from '@/components/ui/button';
-import { isUnauthorized, SessionProvider, useMeQuery } from '@/lib/session';
+import { isUnauthorized, SessionProvider, useLastMe, useMeQuery } from '@/lib/session';
 import { sessionLocked } from '@/offline/session-lock';
 
 /** Loads the signed-in user, or sends them to `signInPath`. */
@@ -16,7 +16,9 @@ export function SessionGate({
   signInPath?: string;
 }) {
   const router = useRouter();
-  const { data: me, error, refetch, isFetching } = useMeQuery();
+  const { data: confirmed, error, refetch, isFetching } = useMeQuery();
+  const last = useLastMe();
+  const me = confirmed ?? last;
   const [blocked, setBlocked] = useState(false);
 
   useEffect(() => {
@@ -34,7 +36,8 @@ export function SessionGate({
   }, [me]);
 
   useEffect(() => {
-    if (blocked || isUnauthorized(error)) router.replace(signInPath);
+    // ?again: the old cookie may still be here, and must not send us straight back
+    if (blocked || isUnauthorized(error)) router.replace(`${signInPath}?again=1`);
   }, [blocked, error, router, signInPath]);
 
   if (!me || blocked || isUnauthorized(error)) {

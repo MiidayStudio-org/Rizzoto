@@ -11,7 +11,9 @@ import {
   Post,
   Put,
   Query,
+  UseInterceptors,
 } from '@nestjs/common';
+import { MenuChangedInterceptor } from '../events/menu-changed.interceptor';
 import { PartialType } from '@nestjs/mapped-types';
 import { AuthUser, Can, CurrentUser } from '../auth/decorators';
 import { CategoryDto, CreateItemDto, ModifierGroupDto, UpdateItemDto } from './dto';
@@ -19,6 +21,7 @@ import { MenuService } from './menu.service';
 
 class UpdateCategoryDto extends PartialType(CategoryDto) {}
 
+@UseInterceptors(MenuChangedInterceptor)
 @Controller('menu')
 export class MenuController {
   constructor(private menu: MenuService) {}

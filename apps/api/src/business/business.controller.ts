@@ -1,8 +1,19 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  UseInterceptors,
+} from '@nestjs/common';
+import { MenuChangedInterceptor } from '../events/menu-changed.interceptor';
 import { AuthUser, Can, CurrentUser } from '../auth/decorators';
 import { BusinessService } from './business.service';
 import { CreateOutletDto, UpdateBusinessDto, UpdateOutletDto } from './dto';
 
+@UseInterceptors(MenuChangedInterceptor)
 @Controller()
 export class BusinessController {
   constructor(private business: BusinessService) {}

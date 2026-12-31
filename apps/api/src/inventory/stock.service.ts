@@ -22,14 +22,33 @@ type Move = {
  */
 @Injectable()
 export class StockService {
-  async move(tx: Prisma.TransactionClient, m: Move) {
-    const current = await tx.outletStock.findUnique({
-      where: {
-        outletId_inventoryItemId: { outletId: m.outletId, inventoryItemId: m.inventoryItemId },
-      },
+  /** Current balance, held until the transaction ends so parallel sales can't overwrite it. */
+  async lock(
+    tx: Prisma.TransactionClient,
+    key: { tenantId: string; outletId: string; inventoryItemId: string },
+  ) {
+    const { outletId, inventoryItemId } = key;
+    await tx.outletStock.createMany({
+      data: [{ ...key, quantity: 0, avgCost: 0 }],
+      skipDuplicates: true,
     });
-    const oldQty = Number(current?.quantity ?? 0);
-    const oldAvg = Number(current?.avgCost ?? 0);
+    await tx.$queryRaw`
+      SELECT 1 FROM "OutletStock"
+      WHERE "outletId" = ${outletId}::uuid AND "inventoryItemId" = ${inventoryItemId}::uuid FOR UPDATE
+    `;
+    return tx.outletStock.findUniqueOrThrow({
+      where: { outletId_inventoryItemId: { outletId, inventoryItemId } },
+    });
+  }
+
+  async move(tx: Prisma.TransactionClient, m: Move) {
+    const current = await this.lock(tx, {
+      tenantId: m.tenantId,
+      outletId: m.outletId,
+      inventoryItemId: m.inventoryItemId,
+    });
+    const oldQty = Number(current.quantity);
+    const oldAvg = Number(current.avgCost);
     const newQty = round3(oldQty + m.quantity);
 
     // weighted average cost, only moved by purchases / opening stock
@@ -42,18 +61,11 @@ export class StockService {
           : m.unitCost;
     }
 
-    await tx.outletStock.upsert({
+    await tx.outletStock.update({
       where: {
         outletId_inventoryItemId: { outletId: m.outletId, inventoryItemId: m.inventoryItemId },
       },
-      create: {
-        tenantId: m.tenantId,
-        outletId: m.outletId,
-        inventoryItemId: m.inventoryItemId,
-        quantity: newQty,
-        avgCost,
-      },
-      update: { quantity: newQty, avgCost },
+      data: { quantity: newQty, avgCost },
     });
 
     await tx.stockMovement.create({
@@ -105,7 +117,9 @@ export class StockService {
       }
     }
 
-    for (const [inventoryItemId, qty] of usage) {
+    // always in the same order, or two sales could wait for each other forever
+    const sorted = [...usage].sort(([a], [b]) => a.localeCompare(b));
+    for (const [inventoryItemId, qty] of sorted) {
       await this.move(tx, {
         tenantId: order.tenantId,
         outletId: order.outletId,

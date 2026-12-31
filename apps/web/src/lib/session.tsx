@@ -3,7 +3,7 @@
 import type { Permission } from '@pos/shared';
 import { useQuery } from '@tanstack/react-query';
 import { createContext, useContext, useEffect, useState } from 'react';
-import { cachedApi } from '@/offline/cache';
+import { cachedApi, readCache } from '@/offline/cache';
 import { ApiError } from './api';
 import type { Me } from './types';
 
@@ -26,6 +26,22 @@ export function useMeQuery() {
     refetchInterval: 30_000,
     refetchOnWindowFocus: true,
   });
+}
+
+/**
+ * Who was signed in on this device last time, so the screen can open while the
+ * server confirms it. Only the frame depends on this: every request is still
+ * checked, and signing out clears it.
+ */
+export function useLastMe() {
+  const { data } = useQuery({
+    queryKey: ['me-last'],
+    queryFn: async () => (await readCache<Me>('me')) ?? null,
+    staleTime: Infinity,
+    gcTime: 0,
+  });
+  // too old to trust: wait for the server instead
+  return data && Date.parse(data.offlineExpiresAt) > Date.now() ? data : undefined;
 }
 
 export function SessionProvider({ me, children }: { me: Me; children: React.ReactNode }) {

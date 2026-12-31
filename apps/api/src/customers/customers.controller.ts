@@ -17,10 +17,11 @@ import { Transform } from 'class-transformer';
 import {
   IsDateString,
   IsEmail,
-  IsEnum,
+  IsIn,
   IsNumber,
   IsOptional,
   IsString,
+  IsUUID,
   Matches,
   Max,
   MaxLength,
@@ -43,39 +44,39 @@ class CustomerDto {
   @IsOptional()
   @IsString()
   @MaxLength(80)
-  name?: string;
+  name?: string | null;
 
   @Transform(trim)
   @IsOptional()
   @IsEmail()
-  email?: string;
+  email?: string | null;
 
   @IsOptional()
   @IsDateString()
-  birthday?: string;
+  birthday?: string | null;
 
   @IsOptional()
   @IsDateString()
-  anniversary?: string;
+  anniversary?: string | null;
 
   @Transform(({ value }) =>
     typeof value === 'string' ? value.trim().toUpperCase() || undefined : value,
   )
   @IsOptional()
   @Matches(/^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/, { message: 'GSTIN looks wrong' })
-  gstin?: string;
+  gstin?: string | null;
 
   @Transform(trim)
   @IsOptional()
   @IsString()
   @MaxLength(200)
-  address?: string;
+  address?: string | null;
 
   @Transform(trim)
   @IsOptional()
   @IsString()
   @MaxLength(300)
-  notes?: string;
+  notes?: string | null;
 }
 
 class UpdateCustomerDto extends PartialType(CustomerDto) {}
@@ -86,8 +87,14 @@ class SettleDto {
   @Max(10_000_000)
   amount: number;
 
-  @IsEnum(PaymentMethod)
+  // paying dues with more credit would only wipe the debt
+  @IsIn(Object.values(PaymentMethod).filter((m) => m !== 'CREDIT'))
   method: PaymentMethod;
+
+  /** where the money was taken; cash is added to that outlet's open shift */
+  @IsOptional()
+  @IsUUID()
+  outletId?: string;
 
   @Transform(trim)
   @IsOptional()

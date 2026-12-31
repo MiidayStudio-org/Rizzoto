@@ -13,6 +13,7 @@ import { Badge, EmptyState, Skeleton } from '@/components/ui/misc';
 import { Sheet } from '@/components/ui/sheet';
 import { Tabs } from '@/components/ui/tabs';
 import { api, errorMessage } from '@/lib/api';
+import { cleared } from '@/lib/form';
 import { newId } from '@/lib/id';
 import { useSession } from '@/lib/session';
 import { type BaseUnit, UNIT_LABEL } from '@/lib/units';
@@ -122,7 +123,12 @@ export default function PurchasesPage() {
                   key={p.id}
                   className="tabular grid grid-cols-[1fr_auto] gap-3 px-5 py-3 sm:grid-cols-[100px_1fr_120px_110px]"
                 >
-                  <span className="font-mono text-xs">{p.grnNo}</span>
+                  <span>
+                    <span className="block font-mono text-xs">{p.grnNo}</span>
+                    <span className="mt-0.5 block text-ink-soft sm:hidden">
+                      {p.vendor.name} · {new Date(p.receivedAt).toLocaleDateString('en-IN')}
+                    </span>
+                  </span>
                   <span className="hidden sm:block">
                     {p.vendor.name}
                     {p.vendorInvoiceNo && (
@@ -465,7 +471,7 @@ function VendorSheet({ vendor, onClose }: { vendor: Vendor | 'new' | null; onClo
 
   const save = useMutation({
     mutationFn: () => {
-      const body = Object.fromEntries(Object.entries(form).filter(([, v]) => v.trim() !== ''));
+      const body = cleared(form);
       return existing
         ? api(`/vendors/${existing.id}`, { method: 'PATCH', body })
         : api('/vendors', { method: 'POST', body });

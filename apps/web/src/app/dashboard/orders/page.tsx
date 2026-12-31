@@ -123,9 +123,20 @@ export default function OrdersPage() {
               <li key={o.id}>
                 <button
                   onClick={() => setOpenId(o.id)}
-                  className="grid w-full grid-cols-[1fr_auto] items-center gap-4 px-5 py-3 text-left transition-colors hover:bg-paper/60 sm:grid-cols-[90px_1fr_1fr_auto]"
+                  className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-5 py-3 text-left transition-colors hover:bg-paper/60 sm:grid-cols-[90px_1fr_1fr_auto]"
                 >
-                  <span className="text-sm font-medium">#{o.orderNo}</span>
+                  <span className="min-w-0">
+                    <span className="block text-sm font-medium">#{o.orderNo}</span>
+                    <span className="block truncate text-xs text-ink-faint sm:hidden">
+                      {o.table ? `Table ${o.table.name}` : ORDER_TYPES[o.type]} ·{' '}
+                      {new Date(o.openedAt).toLocaleString('en-IN', {
+                        day: 'numeric',
+                        month: 'short',
+                        hour: 'numeric',
+                        minute: '2-digit',
+                      })}
+                    </span>
+                  </span>
                   <span className="hidden min-w-0 sm:block">
                     <span className="block truncate text-[13px]">
                       {o.table ? `Table ${o.table.name}` : ORDER_TYPES[o.type]}

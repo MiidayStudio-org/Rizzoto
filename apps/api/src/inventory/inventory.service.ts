@@ -74,10 +74,12 @@ export class InventoryService {
     const item = await this.findItem(user.tenantId, input.inventoryItemId);
 
     await this.prisma.$transaction(async (tx) => {
-      const current = await tx.outletStock.findUnique({
-        where: { outletId_inventoryItemId: { outletId: input.outletId, inventoryItemId: item.id } },
+      const current = await this.stock.lock(tx, {
+        tenantId: user.tenantId,
+        outletId: input.outletId,
+        inventoryItemId: item.id,
       });
-      const onHand = Number(current?.quantity ?? 0);
+      const onHand = Number(current.quantity);
 
       const change =
         input.kind === 'OPENING'

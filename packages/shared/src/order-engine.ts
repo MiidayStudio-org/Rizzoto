@@ -242,12 +242,13 @@ export function pay(order: Order, payments: PaymentInput[]) {
 
 export function update(
   order: Order,
+  // null removes a detail, leaving it out keeps what was there
   patch: {
     tableId?: string;
-    covers?: number;
-    customerName?: string;
-    customerPhone?: string;
-    notes?: string;
+    covers?: number | null;
+    customerName?: string | null;
+    customerPhone?: string | null;
+    notes?: string | null;
   },
   menu: PosMenu,
 ): Order {
@@ -260,12 +261,16 @@ export function update(
       tableId: table?.id ?? null,
       table: table && { id: table.id, name: table.name },
     }),
-    covers: patch.covers ?? order.covers,
-    customerName: patch.customerName ?? order.customerName,
-    customerPhone: patch.customerPhone ?? order.customerPhone,
-    notes: patch.notes ?? order.notes,
+    covers: keep(patch.covers, order.covers),
+    customerName: keep(patch.customerName, order.customerName),
+    customerPhone: keep(patch.customerPhone, order.customerPhone),
+    ...(patch.customerPhone === null && { customerId: null, customer: null }),
+    notes: keep(patch.notes, order.notes),
   };
 }
+
+const keep = <T>(next: T | null | undefined, before: T | null) =>
+  next === undefined ? before : next;
 
 function calculateTotals(order: Order, menu: PosMenu) {
   return calculateBill({

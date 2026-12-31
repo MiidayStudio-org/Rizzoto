@@ -1,11 +1,10 @@
 import { BadRequestException, Controller, Get, ParseUUIDPipe, Query } from '@nestjs/common';
 import { AuthUser, Can, CurrentUser } from '../auth/decorators';
+import { isDay } from '../common/dates';
 import { ReportsService } from './reports.service';
 
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
-
 function range(from?: string, to?: string) {
-  if (!from || !to || !DATE.test(from) || !DATE.test(to)) {
+  if (!isDay(from) || !isDay(to)) {
     throw new BadRequestException('from and to should be dates like 2026-10-01');
   }
   return { from, to };

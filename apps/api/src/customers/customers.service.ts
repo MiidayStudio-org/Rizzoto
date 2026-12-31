@@ -2,17 +2,19 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { PaymentMethod, Prisma } from '@prisma/client';
 import { AuditService } from '../audit/audit.service';
 import { AuthUser } from '../auth/decorators';
+import { BusinessService } from '../business/business.service';
+import { EventsService } from '../events/events.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 export type CustomerInput = {
   phone: string;
-  name?: string;
-  email?: string;
-  birthday?: string;
-  anniversary?: string;
-  gstin?: string;
-  address?: string;
-  notes?: string;
+  name?: string | null;
+  email?: string | null;
+  birthday?: string | null;
+  anniversary?: string | null;
+  gstin?: string | null;
+  address?: string | null;
+  notes?: string | null;
 };
 
 @Injectable()
@@ -20,6 +22,8 @@ export class CustomersService {
   constructor(
     private prisma: PrismaService,
     private audit: AuditService,
+    private business: BusinessService,
+    private events: EventsService,
   ) {}
 
   async list(tenantId: string, q: { search?: string; dues?: boolean; page: number }) {
@@ -86,8 +90,9 @@ export class CustomersService {
   async settleDues(
     user: AuthUser,
     id: string,
-    input: { amount: number; method: PaymentMethod; reference?: string },
+    input: { amount: number; method: PaymentMethod; reference?: string; outletId?: string },
   ) {
+    if (input.outletId) await this.business.outletFor(user, input.outletId);
     const updated = await this.prisma.$transaction(async (tx) => {
       await tx.$queryRaw`
         SELECT id FROM "Customer" WHERE id = ${id}::uuid AND "tenantId" = ${user.tenantId}::uuid FOR UPDATE
@@ -101,6 +106,23 @@ export class CustomersService {
         where: { id },
         data: { creditBalance: { decrement: input.amount } },
       });
+      // cash goes into the drawer, so the shift has to expect it
+      const shift =
+        input.method === 'CASH' && input.outletId
+          ? await tx.shift.findFirst({ where: { outletId: input.outletId, status: 'OPEN' } })
+          : null;
+      if (shift) {
+        await tx.cashMovement.create({
+          data: {
+            tenantId: user.tenantId,
+            shiftId: shift.id,
+            type: 'PAY_IN',
+            amount: input.amount,
+            reason: `Dues from ${customer.name ?? customer.phone}`,
+            createdById: user.userId,
+          },
+        });
+      }
       await this.audit.log(
         user,
         {
@@ -114,14 +136,15 @@ export class CustomersService {
       );
       return row;
     });
+    if (input.outletId) this.events.emit({ outletId: input.outletId, type: 'shift' });
     return updated;
   }
 
   private toData(input: Partial<CustomerInput>) {
     return {
       ...input,
-      birthday: input.birthday ? new Date(input.birthday) : undefined,
-      anniversary: input.anniversary ? new Date(input.anniversary) : undefined,
+      birthday: input.birthday ? new Date(input.birthday) : input.birthday,
+      anniversary: input.anniversary ? new Date(input.anniversary) : input.anniversary,
     };
   }
 

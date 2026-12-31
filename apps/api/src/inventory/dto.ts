@@ -32,13 +32,13 @@ export class InventoryItemDto {
   @IsOptional()
   @IsString()
   @MaxLength(40)
-  sku?: string;
+  sku?: string | null;
 
   @Transform(trim)
   @IsOptional()
   @IsString()
   @MaxLength(40)
-  category?: string;
+  category?: string | null;
 
   @IsEnum(BaseUnit)
   baseUnit: BaseUnit;
@@ -47,7 +47,7 @@ export class InventoryItemDto {
   @IsOptional()
   @IsString()
   @MaxLength(20)
-  purchaseUnit?: string;
+  purchaseUnit?: string | null;
 
   @IsOptional()
   @qty()

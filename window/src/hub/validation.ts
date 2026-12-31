@@ -24,6 +24,11 @@ const optional =
   (check: Check): Check =>
   (v) =>
     v === undefined || check(v);
+/** null clears a guest detail that was entered by mistake */
+const clearable =
+  (check: Check): Check =>
+  (v) =>
+    v == null || check(v);
 const array =
   (check: Check, min: number, max: number): Check =>
   (v) =>
@@ -70,8 +75,15 @@ export function validateMutation(method: string, path: string, body: any) {
       outletId: uuid,
       type: oneOf('DINE_IN', 'TAKEAWAY', 'DELIVERY', 'COUNTER'),
     });
-  } else if (method === 'PATCH' && /^\/orders\/[^/]+$/.test(path)) check = object(meta);
-  else if (method === 'POST' && /\/items$/.test(path)) {
+  } else if (method === 'PATCH' && /^\/orders\/[^/]+$/.test(path)) {
+    check = object({
+      ...meta,
+      covers: clearable(meta.covers),
+      customerName: clearable(meta.customerName),
+      customerPhone: clearable(meta.customerPhone),
+      notes: clearable(meta.notes),
+    });
+  } else if (method === 'POST' && /\/items$/.test(path)) {
     check = object({ items: (v) => array(item, 1, 100)(v) && unique(v.map((i: any) => i.id)) });
   } else if (method === 'PATCH' && /\/items\/[^/]+$/.test(path)) {
     check = object({ quantity: optional(number(0.001, 999, 3)), notes: optional(text(120)) });
