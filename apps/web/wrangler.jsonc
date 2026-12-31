@@ -1,6 +1,9 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "rizzoto-web",
+  // MiidayStudio's Cloudflare account, so a deploy can never land in another one.
+  "account_id": "b69a29a9f11557f8ff5ecadf1edf0214",
+  "routes": [{ "pattern": "rizzoto.miidaystudio.online", "custom_domain": true }],
   // Wraps .open-next/worker.js and sends /api to the API Worker (see the file).
   "main": "cloudflare-worker.mjs",
   "compatibility_date": "2026-09-01",

@@ -1,10 +1,13 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "rizzoto-api",
+  // MiidayStudio's Cloudflare account, so a deploy can never land in another one.
+  "account_id": "b69a29a9f11557f8ff5ecadf1edf0214",
   "main": ".worker/index.mjs",
   "compatibility_date": "2026-10-13",
   "compatibility_flags": ["nodejs_compat", "enable_nodejs_http_server_modules"],
   "workers_dev": true,
+  "routes": [{ "pattern": "rizzotoapi.miidaystudio.online", "custom_domain": true }],
   "durable_objects": {
     "bindings": [
       { "name": "API", "class_name": "ApiObject" },
@@ -19,7 +22,7 @@
   "observability": { "enabled": true },
   "vars": {
     "NODE_ENV": "production",
-    "WEB_URL": "https://rizzoto.vikrant.sbs",
+    "WEB_URL": "https://rizzoto.miidaystudio.online",
     // Durable Objects start near the Supabase database (ap-south-1, Mumbai).
     // Change with the database region: apac, oc, weur, enam, ...
     "DO_LOCATION_HINT": "apac",
@@ -27,5 +30,5 @@
   // Pooled connections to the Supabase database in Mumbai (rizzoto-mumbai,
   // session pooler, caching disabled so the POS never reads stale data).
   // Replaces DATABASE_URL.
-  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "74f0918e97014bed87812092a6bd0de5" }],
+  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "7d95c484d5d140848b1c4fae75d099f4" }],
 }
