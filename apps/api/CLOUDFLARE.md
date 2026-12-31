@@ -55,6 +55,8 @@ docker run --name rizzoto-workers-postgres -e POSTGRES_USER=security_test -e POS
 $env:DATABASE_URL='postgresql://security_test:security_test_local@127.0.0.1:15439/rizzoto_security'
 pnpm --filter api db:deploy
 Copy-Item apps/api/.dev.vars.example apps/api/.dev.vars
+# the HYPERDRIVE binding replaces DATABASE_URL, so point it at the local database too
+$env:CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE=$env:DATABASE_URL
 pnpm --filter api cf:dev
 ```
 

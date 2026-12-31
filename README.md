@@ -282,6 +282,8 @@ direct URL) to run migrations first. Every push to `main` that touches the app t
 ```bash
 cp apps/api/.dev.vars.example apps/api/.dev.vars    # point DATABASE_URL at the local database
 pnpm --filter api cf:build && pnpm --filter web cf:build
+# the Hyperdrive binding needs the local database too
+export CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE='<same local database URL>'
 cd apps/web && npx wrangler dev -c wrangler.jsonc -c ../api/wrangler.jsonc --port 8788
 ```
 

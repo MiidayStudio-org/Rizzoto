@@ -68,6 +68,9 @@ jobs:
           DATABASE_URL="$SECURITY_DATABASE_URL" pnpm --filter api db:deploy
           pnpm --filter api test:integration
       - name: Workers integration tests with PostgreSQL
+        env:
+          # locally the HYPERDRIVE binding connects to this instead of production
+          CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE: postgresql://pos:pos@localhost:5432/rizzoto_security
         run: |
           cat > apps/api/.dev.vars <<EOF
           DATABASE_URL=$SECURITY_DATABASE_URL
