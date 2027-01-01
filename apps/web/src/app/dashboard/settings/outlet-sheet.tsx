@@ -10,6 +10,7 @@ import { Sheet } from '@/components/ui/sheet';
 import { Switch } from '@/components/ui/switch';
 import { api, errorMessage } from '@/lib/api';
 import type { Outlet } from '@/lib/types';
+import { OnlinePayment } from './online-payment';
 
 const empty = {
   name: '',
@@ -318,6 +319,7 @@ export function OutletSheet({
           )}
         </div>
       </form>
+      {existing && <OnlinePayment key={existing.id} outletId={existing.id} />}
     </Sheet>
   );
 }

@@ -47,6 +47,7 @@ export class CleanupService {
     const requests = await this.prisma.qrOrder.deleteMany({
       where: { createdAt: { lt: monthAgo } },
     });
+    await this.prisma.tableCall.deleteMany({ where: { createdAt: { lt: monthAgo } } });
     this.logger.log(
       `Removed ${codes} login codes and ${sessions} old sessions, ${requests.count} QR requests`,
     );

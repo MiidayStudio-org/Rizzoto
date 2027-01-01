@@ -15,7 +15,7 @@ import { Throttle } from '@nestjs/throttler';
 import { AuthUser, Can, CurrentUser, Public } from '../auth/decorators';
 import { MenuChangedInterceptor } from '../events/menu-changed.interceptor';
 import { ReasonDto } from '../orders/dto';
-import { GuestOrderDto } from './dto';
+import { GuestCallDto, GuestDto, GuestOrderDto } from './dto';
 import { QrService } from './qr.service';
 
 /**
@@ -47,6 +47,46 @@ export class QrGuestController {
     @Query('ids', new ParseArrayPipe({ items: String, separator: ',' })) ids: string[],
   ) {
     return this.qr.status(token, ids);
+  }
+
+  @Get(':token/visit')
+  @Header('Cache-Control', 'no-store')
+  visit(@Param('token') token: string, @Query('guestId', ParseUUIDPipe) guestId: string) {
+    return this.qr.visit(token, guestId);
+  }
+
+  @Throttle({ default: { limit: 60, ttl: 60_000 } })
+  @Post(':token/calls')
+  @HttpCode(200)
+  call(@Param('token') token: string, @Body() body: GuestCallDto) {
+    return this.qr.call(token, body);
+  }
+
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  @Post(':token/pay')
+  @HttpCode(200)
+  pay(@Param('token') token: string, @Body() body: GuestDto) {
+    return this.qr.pay(token, body.guestId);
+  }
+
+  /** The phone says it has paid; we ask Razorpay. */
+  @Throttle({ default: { limit: 60, ttl: 60_000 } })
+  @Post(':token/pay/check')
+  @HttpCode(200)
+  checkPaid(@Param('token') token: string, @Body() body: GuestDto) {
+    return this.qr.checkPaid(token, body.guestId);
+  }
+}
+
+@Controller('table-calls')
+export class TableCallsController {
+  constructor(private qr: QrService) {}
+
+  @Can('order.take')
+  @Post(':id/done')
+  @HttpCode(204)
+  done(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string) {
+    return this.qr.answerCall(user, id);
   }
 }
 

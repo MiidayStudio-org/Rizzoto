@@ -1,11 +1,17 @@
 import { Module } from '@nestjs/common';
 import { OrdersModule } from '../orders/orders.module';
-import { QrCodesController, QrGuestController, QrStaffController } from './qr.controller';
+import { PaymentsModule } from '../payments/payments.module';
+import {
+  QrCodesController,
+  QrGuestController,
+  QrStaffController,
+  TableCallsController,
+} from './qr.controller';
 import { QrService } from './qr.service';
 
 @Module({
-  imports: [OrdersModule],
-  controllers: [QrGuestController, QrStaffController, QrCodesController],
+  imports: [OrdersModule, PaymentsModule],
+  controllers: [QrGuestController, QrStaffController, TableCallsController, QrCodesController],
   providers: [QrService],
 })
 export class QrModule {}

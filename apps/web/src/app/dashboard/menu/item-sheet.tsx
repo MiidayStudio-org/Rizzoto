@@ -4,7 +4,7 @@ import { FOOD_TYPES, type FoodType } from '@pos/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AnimatePresence } from 'motion/react';
 import * as m from 'motion/react-m';
-import { Plus, X } from 'lucide-react';
+import { ImagePlus, Plus, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -14,6 +14,7 @@ import { Dialog, Sheet } from '@/components/ui/sheet';
 import { Switch } from '@/components/ui/switch';
 import { Tabs } from '@/components/ui/tabs';
 import { api, errorMessage } from '@/lib/api';
+import { shrinkPhoto } from '@/lib/photo';
 import { useSession } from '@/lib/session';
 import type { Category, MenuItem, TaxGroup } from '@/lib/types';
 import { useModifierGroups } from './add-ons';
@@ -95,12 +96,15 @@ export function ItemSheet({ item, categories, defaultCategoryId, onClose }: Prop
 
   const [form, setForm] = useState<Form>(() => toForm(null, ''));
   const [confirming, setConfirming] = useState(false);
+  /** undefined: as saved; null: taken off; text: a new one, as base64 */
+  const [photo, setPhoto] = useState<string | null>();
   const { can } = useSession();
   const addOns = useModifierGroups();
 
   // reset the form whenever a different item is opened
   useEffect(() => {
     if (!item) return;
+    setPhoto(undefined);
     const category = defaultCategoryId ?? categories[0]?.id ?? '';
     setForm(toForm(existing, category));
   }, [item]);
@@ -117,7 +121,7 @@ export function ItemSheet({ item, categories, defaultCategoryId, onClose }: Prop
     );
 
   const save = useMutation({
-    mutationFn: () => {
+    mutationFn: async () => {
       const variants = form.hasVariants
         ? form.variants.map((v) => ({ id: v.id, name: v.name, price: Number(v.price) }))
         : [];
@@ -137,9 +141,17 @@ export function ItemSheet({ item, categories, defaultCategoryId, onClose }: Prop
         variants,
         modifierGroupIds: form.modifierGroupIds,
       };
-      return existing
-        ? api(`/menu/items/${existing.id}`, { method: 'PATCH', body })
-        : api('/menu/items', { method: 'POST', body });
+      const { id } = await (existing
+        ? api<{ id: string }>(`/menu/items/${existing.id}`, { method: 'PATCH', body })
+        : api<{ id: string }>('/menu/items', { method: 'POST', body }));
+      try {
+        if (photo) await api(`/menu/items/${id}/photo`, { method: 'PUT', body: { data: photo } });
+        else if (photo === null && existing?.imageUrl)
+          await api(`/menu/items/${id}/photo`, { method: 'DELETE' });
+      } catch (err) {
+        // the dish is saved; saving a new one again would add it twice
+        toast.error(`The photo was not saved: ${errorMessage(err)}`);
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['menu-items'] });
@@ -211,6 +223,17 @@ export function ItemSheet({ item, categories, defaultCategoryId, onClose }: Prop
               />
             )}
           </Field>
+
+          <PhotoInput
+            src={
+              photo
+                ? `data:image/jpeg;base64,${photo}`
+                : photo === null
+                  ? null
+                  : (existing?.imageUrl ?? null)
+            }
+            onChange={setPhoto}
+          />
 
           <div className="grid grid-cols-2 gap-3">
             <Field label="Category">
@@ -457,6 +480,57 @@ export function ItemSheet({ item, categories, defaultCategoryId, onClose }: Prop
         It will disappear from the menu. Past bills keep their copy.
       </Dialog>
     </>
+  );
+}
+
+function PhotoInput({
+  src,
+  onChange,
+}: {
+  src: string | null;
+  onChange: (photo: string | null) => void;
+}) {
+  return (
+    <div className="flex items-center gap-4">
+      <label className="grid size-20 shrink-0 cursor-pointer place-items-center overflow-hidden rounded-xl border border-dashed border-line-strong text-ink-faint focus-within:outline-2 focus-within:outline-ink hover:text-ink">
+        {src ? (
+          <img src={src} alt="" className="size-full object-cover" />
+        ) : (
+          <ImagePlus className="size-5" />
+        )}
+        <input
+          type="file"
+          accept="image/*"
+          className="sr-only"
+          aria-label="Photo"
+          onChange={async (e) => {
+            const file = e.target.files?.[0];
+            e.target.value = ''; // so the same file can be picked again
+            if (!file) return;
+            try {
+              onChange(await shrinkPhoto(file));
+            } catch (err) {
+              toast.error(errorMessage(err));
+            }
+          }}
+        />
+      </label>
+      <div>
+        <p className="text-[13px] font-medium">Photo</p>
+        <p className="text-xs text-ink-faint">
+          Guests see it on the QR menu. It is cut to a square.
+        </p>
+        {src && (
+          <button
+            type="button"
+            onClick={() => onChange(null)}
+            className="mt-1 text-xs text-danger underline underline-offset-2"
+          >
+            Remove photo
+          </button>
+        )}
+      </div>
+    </div>
   );
 }
 

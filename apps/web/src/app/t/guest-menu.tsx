@@ -7,19 +7,32 @@ import {
   type PosItem,
   type QrMenu,
   type QrOrderState,
+  type QrVisit,
+  type TableCallKind,
 } from '@pos/shared';
-import { useMutation, useQuery } from '@tanstack/react-query';
-import { CheckCircle2, ChefHat, Clock, Minus, Plus, Search, XCircle } from 'lucide-react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  Bell,
+  CheckCircle2,
+  ChefHat,
+  Clock,
+  Minus,
+  Plus,
+  ReceiptText,
+  Search,
+  XCircle,
+} from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { ItemPicker } from '@/app/pos/item-picker';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/field';
 import { FoodMark, Skeleton } from '@/components/ui/misc';
-import { Sheet } from '@/components/ui/sheet';
+import { Dialog, Sheet } from '@/components/ui/sheet';
 import { Switch } from '@/components/ui/switch';
 import { cn } from '@/lib/cn';
 import { newId } from '@/lib/id';
+import { openCheckout, type Checkout } from './checkout';
 
 const { priceOf } = orderEngine;
 /** An order from an earlier visit is of no interest. */
@@ -122,6 +135,7 @@ function Menu({ code, menu, refresh }: { code: string; menu: QrMenu; refresh: ()
   const [vegOnly, setVegOnly] = useState(false);
   const [picking, setPicking] = useState<PosItem | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
+  const [photo, setPhoto] = useState<PosItem | null>(null);
 
   const byId = useMemo(() => new Map(menu.items.map((i) => [i.id, i])), [menu.items]);
   // a dish taken off the menu since drops out of the cart
@@ -237,6 +251,7 @@ function Menu({ code, menu, refresh }: { code: string; menu: QrMenu; refresh: ()
             Ordering from the phone is paused right now. Please order with the staff.
           </p>
         )}
+        <Visit code={code} guestId={saved.guestId} ordered={saved.sent.length > 0} />
         <SentOrders code={code} sent={saved.sent} />
       </header>
 
@@ -291,6 +306,23 @@ function Menu({ code, menu, refresh }: { code: string; menu: QrMenu; refresh: ()
                 : [priceOf(item, undefined, 'DINE_IN')];
               return (
                 <li key={item.id} className="flex items-center gap-3 p-4">
+                  {item.imageUrl && (
+                    <button
+                      onClick={() => setPhoto(item)}
+                      className={cn('shrink-0', item.outOfStock && 'opacity-50')}
+                      aria-label={`Photo of ${item.name}`}
+                    >
+                      <img
+                        src={item.imageUrl}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                        width={72}
+                        height={72}
+                        className="size-18 rounded-xl bg-line object-cover"
+                      />
+                    </button>
+                  )}
                   <div className={cn('min-w-0 flex-1', item.outOfStock && 'opacity-50')}>
                     <p className="flex items-center gap-2 text-sm font-medium">
                       <FoodMark type={item.foodType} /> {item.name}
@@ -352,6 +384,21 @@ function Menu({ code, menu, refresh }: { code: string; menu: QrMenu; refresh: ()
           setPicking(null);
         }}
       />
+
+      <Dialog
+        open={photo !== null}
+        onClose={() => setPhoto(null)}
+        title={photo?.name ?? ''}
+        actions={
+          <Button variant="secondary" onClick={() => setPhoto(null)}>
+            Close
+          </Button>
+        }
+      >
+        {photo?.imageUrl && (
+          <img src={photo.imageUrl} alt={photo.name} className="aspect-square w-full rounded-xl" />
+        )}
+      </Dialog>
 
       <Sheet
         open={cartOpen && count > 0}
@@ -424,7 +471,7 @@ function Menu({ code, menu, refresh }: { code: string; menu: QrMenu; refresh: ()
           />
         </label>
         <p className="mt-4 text-xs text-ink-faint">
-          The staff confirm your order first. You pay at the restaurant, not here.
+          The staff confirm your order first. You pay after your meal, not now.
         </p>
       </Sheet>
     </main>
@@ -465,6 +512,159 @@ function Stepper({
         <Plus className="size-4" />
       </button>
     </div>
+  );
+}
+
+const CALLS: Record<
+  TableCallKind,
+  { icon: typeof Bell; ask: string; rings: string; seen: string }
+> = {
+  WAITER: {
+    icon: Bell,
+    ask: 'Call waiter',
+    rings: 'Calling…',
+    seen: 'Someone is coming',
+  },
+  BILL: {
+    icon: ReceiptText,
+    ask: 'Ask for the bill',
+    rings: 'Asking…',
+    seen: 'Bill is coming',
+  },
+};
+
+/** Calling the staff, and the bill once it is printed. */
+function Visit({ code, guestId, ordered }: { code: string; guestId: string; ordered: boolean }) {
+  const queryClient = useQueryClient();
+  const path = encodeURIComponent(code);
+  const key = ['qr-visit', code];
+  const keep = (visit: QrVisit) => queryClient.setQueryData(key, visit);
+
+  const { data } = useQuery({
+    queryKey: key,
+    queryFn: () => call<QrVisit>(`${path}/visit?guestId=${guestId}`),
+    refetchOnWindowFocus: 'always',
+    refetchInterval: (query) => {
+      const visit = query.state.data;
+      if (!visit) return false;
+      if (Object.keys(visit.calls).length) return 6_000;
+      if (visit.bill && !visit.bill.paid) return 10_000;
+      return ordered ? 30_000 : false;
+    },
+  });
+
+  const ring = useMutation({
+    mutationFn: (kind: TableCallKind) => call<QrVisit>(`${path}/calls`, { guestId, kind }),
+    onSuccess: keep,
+    onError: (err) => toast.error(err.message),
+  });
+
+  const check = () => call<QrVisit>(`${path}/pay/check`, { guestId });
+  const pay = useMutation({
+    mutationFn: async () => {
+      const checkout = await call<Checkout>(`${path}/pay`, { guestId });
+      const done = await openCheckout(checkout);
+      // the bank may take a moment; closing the window can also follow a payment
+      for (let i = 0; i < (done ? 10 : 1); i++) {
+        if (i) await new Promise((resolve) => setTimeout(resolve, 3_000));
+        const visit = await check().catch(() => null);
+        if (visit) keep(visit);
+        if (visit?.bill?.paid) return;
+      }
+      if (done)
+        throw new Error(
+          'Your payment is not confirmed yet. Please do not pay again; tell the staff.',
+        );
+    },
+    onError: (err) => {
+      toast.error(err.message, { duration: 10_000 });
+      void queryClient.invalidateQueries({ queryKey: key });
+    },
+  });
+
+  const bill = data?.bill;
+  return (
+    <>
+      <div className="mt-4 flex gap-2">
+        {(bill?.paid ? (['WAITER'] as const) : (['WAITER', 'BILL'] as const)).map((kind) => {
+          const { icon: Icon, ask, rings, seen } = CALLS[kind];
+          const state = data?.calls[kind];
+          return (
+            <Button
+              key={kind}
+              variant="secondary"
+              className="h-12 min-w-0 flex-1 px-3"
+              disabled={state === 'WAITING' || (ring.isPending && ring.variables === kind)}
+              onClick={() => ring.mutate(kind)}
+            >
+              <Icon
+                className={cn(
+                  'size-4 shrink-0',
+                  state === 'WAITING' && 'animate-pulse',
+                  state === 'SEEN' && 'text-veg',
+                )}
+              />
+              <span aria-live="polite">
+                {state === 'WAITING' ? rings : state === 'SEEN' ? seen : ask}
+              </span>
+            </Button>
+          );
+        })}
+      </div>
+
+      {bill && (
+        <section aria-label="Your bill" className="mt-4 rounded-2xl border border-line bg-card p-4">
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 className="text-sm font-semibold">
+              {bill.paid ? 'Paid. Thank you!' : 'Your bill'}
+            </h2>
+            <span className="text-xs text-ink-faint">{bill.number}</span>
+          </div>
+          <ul className="tabular mt-3 space-y-1 text-[13px] text-ink-soft">
+            {bill.lines.map((l, i) => (
+              <li key={i} className="flex justify-between gap-3">
+                <span>
+                  {l.quantity} × {l.name}
+                  {l.variantName && ` (${l.variantName})`}
+                </span>
+                <span className="shrink-0">{formatMoney(l.total)}</span>
+              </li>
+            ))}
+          </ul>
+          <dl className="tabular mt-3 space-y-1 border-t border-line pt-3 text-[13px] text-ink-soft">
+            <Row label="Items" value={bill.subtotal} />
+            {bill.discount > 0 && <Row label="Discount" value={-bill.discount} />}
+            {bill.serviceCharge > 0 && <Row label="Service charge" value={bill.serviceCharge} />}
+            {bill.tax > 0 && <Row label="GST" value={bill.tax} />}
+            {bill.roundOff !== 0 && <Row label="Round off" value={bill.roundOff} />}
+            <Row label="Total" value={bill.total} strong />
+          </dl>
+          {bill.paid ? (
+            <p className="mt-3 flex items-center gap-2 text-[13px] text-veg">
+              <CheckCircle2 className="size-4" /> Payment received
+            </p>
+          ) : bill.online ? (
+            <>
+              <Button
+                size="lg"
+                className="mt-4 w-full"
+                loading={pay.isPending}
+                onClick={() => pay.mutate()}
+              >
+                Pay {formatMoney(bill.due)}
+              </Button>
+              <p className="mt-2 text-center text-xs text-ink-faint">
+                UPI or card, by Razorpay. You can also pay at the counter.
+              </p>
+            </>
+          ) : (
+            <p className="mt-3 text-[13px] text-ink-soft">
+              Please pay the staff or at the counter.
+            </p>
+          )}
+        </section>
+      )}
+    </>
   );
 }
 

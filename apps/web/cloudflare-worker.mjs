@@ -13,6 +13,15 @@ export { DOQueueHandler, DOShardedTagCache, BucketCachePurge } from './.open-nex
 export default {
   async fetch(request, env, ctx) {
     const { pathname } = new URL(request.url);
+    // a photo's address never changes what it shows, so the edge can keep it
+    if (env.API && request.method === 'GET' && pathname.startsWith('/api/photos/')) {
+      const key = new Request(new URL(pathname, request.url));
+      const kept = await caches.default.match(key);
+      if (kept) return kept;
+      const photo = await env.API.fetch(request);
+      if (photo.ok) ctx.waitUntil(caches.default.put(key, photo.clone()));
+      return photo;
+    }
     if (env.API && (pathname === '/api' || pathname.startsWith('/api/'))) {
       return env.API.fetch(request);
     }

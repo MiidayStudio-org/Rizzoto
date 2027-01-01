@@ -67,6 +67,7 @@ export type MenuItem = {
   shortCode: string | null;
   description: string | null;
   foodType: FoodType;
+  imageUrl: string | null;
   hsnCode: string | null;
   basePrice: string;
   hasVariants: boolean;

@@ -6,7 +6,14 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { outletSettings, type QrLine, type QrOrderState, type QrRequest } from '@pos/shared';
+import {
+  outletSettings,
+  type QrLine,
+  type QrOrderState,
+  type QrRequest,
+  type QrVisit,
+  type TableCallNotice,
+} from '@pos/shared';
 import { Prisma } from '@prisma/client';
 import { isUUID } from 'class-validator';
 import { randomBytes, randomUUID } from 'crypto';
@@ -16,13 +23,19 @@ import { canAccessOutlet } from '../common/access';
 import { EventsService } from '../events/events.service';
 import { OrdersService } from '../orders/orders.service';
 import { PosMenuService } from '../orders/pos-menu.service';
+import { OnlinePaymentsService } from '../payments/online-payments.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { GuestOrderDto } from './dto';
+import { GuestCallDto, GuestOrderDto } from './dto';
 
 /** After this nobody is coming; the guest is told to call someone. */
 const EXPIRES_AFTER = 30 * 60_000;
 const MAX_WAITING_PER_TABLE = 5;
 const MAX_WAITING_PER_GUEST = 2;
+/** Per table in ten minutes, so a bored guest cannot keep the bell ringing. */
+const MAX_CALLS = 8;
+/** How long a phone keeps seeing the table's bill, also after it is paid. */
+const VISIT = 6 * 60 * 60_000;
+const PAID_SHOWN = 30 * 60_000;
 /** A full restaurant scanning at once reads the menu from here, not the database. */
 const MENU_CACHE = 20_000;
 
@@ -42,6 +55,7 @@ export class QrService {
     private orders: OrdersService,
     private posMenu: PosMenuService,
     private events: EventsService,
+    private payments: OnlinePaymentsService,
   ) {}
 
   // ---- guests ----------------------------------------------------------------
@@ -152,14 +166,70 @@ export class QrService {
     );
   }
 
+  async call(token: string, dto: GuestCallDto): Promise<QrVisit> {
+    const { table, outlet } = await this.findTable(token);
+    const made = await this.prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT 1 FROM "DiningTable" WHERE "id" = ${table.id}::uuid FOR UPDATE`;
+      const recent = await tx.tableCall.findMany({
+        where: { tableId: table.id, createdAt: { gt: new Date(Date.now() - 10 * 60_000) } },
+        select: { kind: true, guestId: true, handledAt: true },
+      });
+      // tapping again while it still rings changes nothing
+      if (recent.some((c) => !c.handledAt && c.kind === dto.kind && c.guestId === dto.guestId))
+        return false;
+      if (recent.length >= MAX_CALLS)
+        throw new HttpException(
+          'The staff have been called already. Please wait a moment.',
+          HttpStatus.TOO_MANY_REQUESTS,
+        );
+      await tx.tableCall.create({
+        data: {
+          tenantId: outlet.tenantId,
+          outletId: outlet.id,
+          tableId: table.id,
+          guestId: dto.guestId,
+          kind: dto.kind,
+        },
+      });
+      return true;
+    });
+    if (made) this.events.emit({ outletId: outlet.id, type: 'qr' });
+    return this.visitAt(table.id, outlet.id, dto.guestId);
+  }
+
+  async visit(token: string, guestId: string): Promise<QrVisit> {
+    const { table, outlet } = await this.findTable(token);
+    return this.visitAt(table.id, outlet.id, guestId);
+  }
+
+  async pay(token: string, guestId: string) {
+    const { table, outlet } = await this.findTable(token);
+    const order = await this.billFor(table.id, guestId);
+    if (!order) throw new BadRequestException('Please ask the staff for the bill first');
+    return { ...(await this.payments.start(order.id)), name: outlet.name };
+  }
+
+  async checkPaid(token: string, guestId: string): Promise<QrVisit> {
+    const { table, outlet } = await this.findTable(token);
+    const order = await this.billFor(table.id, guestId);
+    if (order) await this.payments.checkOrder(order.id);
+    return this.visitAt(table.id, outlet.id, guestId);
+  }
+
   // ---- staff -----------------------------------------------------------------
 
   async waiting(user: AuthUser, outletId: string) {
     await this.business.outletFor(user, outletId);
-    const [codes, rows] = await Promise.all([
+    const payments = await this.payments.notices(outletId);
+    const [codes, rows, calls] = await Promise.all([
       this.prisma.tableQrCode.count({ where: { outletId } }),
       this.prisma.qrOrder.findMany({
         where: { outletId, status: 'PENDING', createdAt: { gt: freshSince() } },
+        orderBy: { createdAt: 'asc' },
+        include: { table: { select: { id: true, name: true } } },
+      }),
+      this.prisma.tableCall.findMany({
+        where: { outletId, handledAt: null, createdAt: { gt: freshSince() } },
         orderBy: { createdAt: 'asc' },
         include: { table: { select: { id: true, name: true } } },
       }),
@@ -174,7 +244,39 @@ export class QrService {
         lines: linesOf(row),
         createdAt: row.createdAt.toISOString(),
       })),
+      // several phones at one table asking for the same is one errand
+      calls: calls
+        .filter(
+          (c, i) => calls.findIndex((o) => o.tableId === c.tableId && o.kind === c.kind) === i,
+        )
+        .map((c): TableCallNotice => ({
+          id: c.id,
+          kind: c.kind,
+          table: c.table,
+          createdAt: c.createdAt.toISOString(),
+        })),
+      payments,
     };
+  }
+
+  async answerCall(user: AuthUser, id: string) {
+    const call = await this.prisma.tableCall.findFirst({ where: { id, tenantId: user.tenantId } });
+    if (!call || !canAccessOutlet(user, call.outletId))
+      throw new NotFoundException('Call not found');
+    const order = await this.prisma.order.findFirst({
+      where: { tableId: call.tableId, status: { in: ['OPEN', 'BILLED'] } },
+      select: { id: true },
+    });
+    await this.prisma.tableCall.updateMany({
+      where: {
+        tableId: call.tableId,
+        kind: call.kind,
+        handledAt: null,
+        createdAt: { gt: freshSince() },
+      },
+      data: { handledAt: new Date(), handledById: user.userId, orderId: order?.id },
+    });
+    this.events.emit({ outletId: call.outletId, type: 'qr', id });
   }
 
   async accept(user: AuthUser, id: string) {
@@ -287,6 +389,84 @@ export class QrService {
       throw new NotFoundException('This QR code is no longer in use. Please ask the staff.');
     }
     return { table, outlet, accepting: outletSettings(outlet.settings).qrOrders };
+  }
+
+  private async visitAt(tableId: string, outletId: string, guestId: string): Promise<QrVisit> {
+    const [calls, order] = await Promise.all([
+      this.prisma.tableCall.findMany({
+        where: { tableId, guestId, createdAt: { gt: freshSince() } },
+        orderBy: { createdAt: 'asc' },
+        select: { kind: true, handledAt: true },
+      }),
+      this.billFor(tableId, guestId),
+    ]);
+    const online = order?.status === 'BILLED' && (await this.payments.available(outletId));
+    const justNow = Date.now() - 5 * 60_000;
+    const visit: QrVisit = { calls: {}, bill: null };
+    for (const { kind, handledAt } of calls) {
+      if (!handledAt) visit.calls[kind] = 'WAITING';
+      else if (handledAt.getTime() > justNow) visit.calls[kind] = 'SEEN';
+      else delete visit.calls[kind];
+    }
+    if (order) {
+      const total = Number(order.grandTotal);
+      visit.bill = {
+        number: order.invoices[0]?.invoiceNo ?? `#${order.orderNo}`,
+        lines: order.items.map((i) => ({
+          name: i.itemName,
+          variantName: i.variantName,
+          quantity: Number(i.quantity),
+          // before tax, as on the printed bill
+          total: (Number(i.unitPrice) + Number(i.modifiersTotal)) * Number(i.quantity),
+        })),
+        subtotal: Number(order.subtotal),
+        discount: Number(order.discountTotal),
+        serviceCharge: Number(order.serviceCharge),
+        tax: Number(order.taxTotal),
+        roundOff: Number(order.roundOff),
+        total,
+        due: Math.round((total - Number(order.paidTotal)) * 100) / 100,
+        paid: order.status === 'PAID',
+        online,
+      };
+    }
+    return visit;
+  }
+
+  /**
+   * The code stays on the table, so an earlier guest still has it. A phone sees
+   * the bill only when staff accepted an order from it, or answered its request
+   * for the bill, during this same order.
+   */
+  private async billFor(tableId: string, guestId: string) {
+    const since = new Date(Date.now() - VISIT);
+    const where = { tableId, guestId, orderId: { not: null }, createdAt: { gt: since } };
+    const [asked, called] = await Promise.all([
+      this.prisma.qrOrder.findMany({
+        where: { ...where, status: 'ACCEPTED' },
+        select: { orderId: true },
+      }),
+      this.prisma.tableCall.findMany({
+        where: { ...where, kind: 'BILL', handledAt: { not: null } },
+        select: { orderId: true },
+      }),
+    ]);
+    const ids = [...new Set([...asked, ...called].map((r) => r.orderId!))];
+    if (!ids.length) return null;
+    return this.prisma.order.findFirst({
+      where: {
+        id: { in: ids },
+        OR: [
+          { status: 'BILLED' },
+          { status: 'PAID', closedAt: { gt: new Date(Date.now() - PAID_SHOWN) } },
+        ],
+      },
+      orderBy: { openedAt: 'desc' },
+      include: {
+        items: { where: { status: { not: 'CANCELLED' } }, orderBy: { createdAt: 'asc' } },
+        invoices: { where: { status: 'ISSUED' }, select: { invoiceNo: true } },
+      },
+    });
   }
 
   private async findRequest(user: AuthUser, id: string) {

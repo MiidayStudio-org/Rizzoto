@@ -93,6 +93,7 @@ export class PosMenuService {
           name: item.name,
           shortCode: item.shortCode,
           foodType: item.foodType,
+          imageUrl: item.imageUrl,
           basePrice: item.basePrice,
           hasVariants: item.hasVariants,
           variants: item.variants,

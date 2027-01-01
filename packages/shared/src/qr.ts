@@ -51,3 +51,45 @@ export type QrOrderState = {
     status: 'PENDING' | 'SENT' | 'PREPARING' | 'READY' | 'SERVED' | 'CANCELLED';
   }[];
 };
+
+export type TableCallKind = 'WAITER' | 'BILL';
+
+/** A guest asked for someone to come to the table. */
+export type TableCallNotice = {
+  id: string;
+  kind: TableCallKind;
+  table: { id: string; name: string };
+  createdAt: string;
+};
+
+/** A guest paid online. With a problem, the money is not on any bill yet. */
+export type OnlinePaymentNotice = {
+  id: string;
+  table: { name: string };
+  amount: number;
+  /** paid with Razorpay test keys: no real money */
+  test: boolean;
+  problem: string | null;
+  reference: string | null;
+  createdAt: string;
+};
+
+/** What the guest's phone keeps up to date besides its orders. */
+export type QrVisit = {
+  calls: Partial<Record<TableCallKind, 'WAITING' | 'SEEN'>>;
+  /** the printed bill, for phones that ordered here or whose bill request staff answered */
+  bill: {
+    number: string;
+    lines: { name: string; variantName: string | null; quantity: number; total: number }[];
+    subtotal: number;
+    discount: number;
+    serviceCharge: number;
+    tax: number;
+    roundOff: number;
+    total: number;
+    due: number;
+    paid: boolean;
+    /** the restaurant takes payments from the phone */
+    online: boolean;
+  } | null;
+};

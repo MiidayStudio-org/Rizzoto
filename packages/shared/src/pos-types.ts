@@ -7,6 +7,8 @@ export type PosItem = {
   name: string;
   shortCode: string | null;
   foodType: FoodType;
+  /** missing in menus a till saved before photos existed */
+  imageUrl?: string | null;
   basePrice: string;
   hasVariants: boolean;
   variants: { id: string; name: string; price: string }[];

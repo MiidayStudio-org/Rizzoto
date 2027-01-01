@@ -1,6 +1,11 @@
 'use client';
 
-import { formatMoney, type QrRequest } from '@pos/shared';
+import {
+  formatMoney,
+  type OnlinePaymentNotice,
+  type QrRequest,
+  type TableCallNotice,
+} from '@pos/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AnimatePresence } from 'motion/react';
 import * as m from 'motion/react-m';
@@ -20,11 +25,69 @@ import { useSession } from '@/lib/session';
 const RING_EVERY = 4_000;
 const SNOOZE = 60_000;
 const NOTIFY_EVERY = 60_000;
+const NONE: Alert[] = [];
 
-type Waiting = { enabled: boolean; requests: QrRequest[] };
+type Waiting = {
+  enabled: boolean;
+  requests: QrRequest[];
+  calls?: TableCallNotice[];
+  payments?: OnlinePaymentNotice[];
+};
+
+/** Anything a table needs from staff, in the words of the banner. */
+type Alert = {
+  id: string;
+  table: string;
+  title: string;
+  detail: string;
+  createdAt: string;
+  isOrder?: boolean;
+  /** answered with one tap, without opening the list */
+  answer?: { label: string; path: string };
+};
+
+function alertsOf({ requests, calls = [], payments = [] }: Waiting): Alert[] {
+  return [
+    ...requests.map((r) => ({
+      id: r.id,
+      table: r.table.name,
+      title: `New QR order · Table ${r.table.name}`,
+      detail: pieces(r),
+      createdAt: r.createdAt,
+      isOrder: true,
+    })),
+    ...calls.map((c) => ({
+      id: c.id,
+      table: c.table.name,
+      title:
+        c.kind === 'BILL'
+          ? `Table ${c.table.name} wants the bill`
+          : `Table ${c.table.name} is calling a waiter`,
+      detail: c.kind === 'BILL' ? 'Print it and take it there' : 'Someone please go there',
+      createdAt: c.createdAt,
+      answer: {
+        label: c.kind === 'BILL' ? 'Bill is coming' : 'Going now',
+        path: `/table-calls/${c.id}/done`,
+      },
+    })),
+    ...payments.map((p) => ({
+      id: p.id,
+      table: p.table.name,
+      title: p.problem
+        ? `Check online payment · Table ${p.table.name}`
+        : `Table ${p.table.name} paid ${formatMoney(p.amount)} online`,
+      detail: p.problem ?? (p.test ? 'Test payment, no real money' : 'The bill is settled'),
+      createdAt: p.createdAt,
+      answer: p.problem ? undefined : { label: 'OK', path: `/online-payments/${p.id}/seen` },
+    })),
+  ].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+}
+
+const countOf = (alerts: Alert[]) =>
+  `${alerts.length} ${alerts.every((a) => a.isOrder) ? 'QR order' : 'alert'}${alerts.length > 1 ? 's' : ''}`;
 
 /**
- * Guests' QR orders, on whatever screen staff have open. It keeps ringing until
+ * Guests' QR orders, calls and payments, on whatever screen staff have open. It keeps ringing until
  * someone answers, because whoever is free may not be looking at the screen.
  * `live`: the screen also gets instant updates, so this asks less often.
  */
@@ -44,12 +107,14 @@ export function QrAlerts({ live = false }: { live?: boolean }) {
     // the till may be behind another window
     refetchIntervalInBackground: true,
   });
-  const requests = useMemo(() => data?.requests ?? [], [data]);
-  const count = requests.length;
+  const requests = data?.requests ?? [];
+  const alerts = useMemo(() => (data ? alertsOf(data) : []), [data]);
+  const count = alerts.length;
+  const answer = useAnswer();
 
   // a new order breaks the silence
   const quiet = Boolean(
-    snooze && snooze.until > now && requests.every((r) => snooze.ids.includes(r.id)),
+    snooze && snooze.until > now && alerts.every((a) => snooze.ids.includes(a.id)),
   );
   const alerting = count > 0 && !open && !quiet;
 
@@ -83,10 +148,10 @@ export function QrAlerts({ live = false }: { live?: boolean }) {
     return () => clearInterval(timer);
   }, [alerting]);
 
-  useTitleFlash(alerting ? `🔔 ${count} QR order${count > 1 ? 's' : ''}` : null);
-  useBackgroundNotice(alerting ? requests : []);
+  useTitleFlash(alerting ? `🔔 ${countOf(alerts)}` : null);
+  useBackgroundNotice(alerting ? alerts : NONE);
 
-  const oldest = requests[0];
+  const oldest = alerts[0];
   return (
     <>
       <AnimatePresence>
@@ -104,14 +169,10 @@ export function QrAlerts({ live = false }: { live?: boolean }) {
               <BellRing className="size-7 shrink-0 animate-bounce" />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-lg leading-tight font-semibold">
-                  {count === 1
-                    ? `New QR order · Table ${oldest.table.name}`
-                    : `${count} QR orders waiting`}
+                  {count === 1 ? oldest.title : `${countOf(alerts)} waiting`}
                 </p>
                 <p className="truncate text-sm text-white/90">
-                  {count === 1
-                    ? pieces(oldest)
-                    : `Table ${[...new Set(requests.map((r) => r.table.name))].join(', ')}`}
+                  {count === 1 ? oldest.detail : `Table ${tablesOf(alerts)}`}
                   {' · waiting '}
                   {waited(oldest, now)}
                 </p>
@@ -119,17 +180,26 @@ export function QrAlerts({ live = false }: { live?: boolean }) {
               <div className="flex w-full gap-2 sm:w-auto">
                 <button
                   onClick={() =>
-                    setSnooze({ until: Date.now() + SNOOZE, ids: requests.map((r) => r.id) })
+                    setSnooze({ until: Date.now() + SNOOZE, ids: alerts.map((a) => a.id) })
                   }
                   className="h-11 rounded-xl border border-white/40 px-3 text-[13px] font-medium hover:bg-white/10"
                 >
                   In 1 min
                 </button>
                 <button
-                  onClick={() => setOpen(true)}
-                  className="h-11 flex-1 rounded-xl bg-white px-5 text-[15px] font-semibold text-[#8f2206] hover:bg-white/90 sm:flex-none"
+                  onClick={() =>
+                    count === 1 && oldest.answer
+                      ? answer.mutate({ id: oldest.id, path: oldest.answer.path })
+                      : setOpen(true)
+                  }
+                  disabled={answer.isPending}
+                  className="h-11 flex-1 rounded-xl bg-white px-5 text-[15px] font-semibold text-[#8f2206] hover:bg-white/90 disabled:opacity-60 sm:flex-none"
                 >
-                  See order
+                  {count === 1 && oldest.answer
+                    ? oldest.answer.label
+                    : alerts.every((a) => a.isOrder)
+                      ? 'See order'
+                      : 'See all'}
                 </button>
               </div>
               {blocked && (
@@ -155,7 +225,7 @@ export function QrAlerts({ live = false }: { live?: boolean }) {
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0 }}
           >
-            <BellRing className="size-4" /> {count} QR order{count > 1 && 's'}
+            <BellRing className="size-4" /> {countOf(alerts)}
           </m.button>
         )}
       </AnimatePresence>
@@ -163,17 +233,125 @@ export function QrAlerts({ live = false }: { live?: boolean }) {
       <Sheet
         open={open}
         onClose={() => setOpen(false)}
-        title="QR orders"
-        description="Check that the guests are at the table, then accept."
+        title="From your tables"
+        description="Before accepting an order, check that the guests are at the table."
       >
         <div className="space-y-4">
           <NoticePermission />
+          {data?.payments?.map((p) => (
+            <PaymentCard key={p.id} payment={p} waiting={waited(p, now)} />
+          ))}
+          {alerts
+            .filter((a) => data?.calls?.some((c) => c.id === a.id))
+            .map((a) => (
+              <section key={a.id} className="rounded-2xl border border-line p-4">
+                <div className="flex items-baseline justify-between gap-3">
+                  <h3 className="text-[15px] font-semibold">{a.title}</h3>
+                  <span className="tabular text-xs text-ink-faint">{waited(a, now)}</span>
+                </div>
+                <Button
+                  size="lg"
+                  className="mt-3 w-full"
+                  disabled={answer.isPending}
+                  onClick={() => answer.mutate({ id: a.id, path: a.answer!.path })}
+                >
+                  {a.answer!.label}
+                </Button>
+              </section>
+            ))}
           {requests.map((r) => (
             <RequestCard key={r.id} request={r} waiting={waited(r, now)} />
           ))}
         </div>
       </Sheet>
     </>
+  );
+}
+
+/** Takes an alert off this screen at once; the refresh confirms it. */
+function useAnswer() {
+  const { outletId } = useSession();
+  const queryClient = useQueryClient();
+  const refresh = () => {
+    for (const key of ['qr-orders', 'orders-active', 'order', 'shift'])
+      void queryClient.invalidateQueries({ queryKey: [key] });
+  };
+  return useMutation({
+    mutationFn: ({ path }: { id: string; path: string }) => api(path, { method: 'POST' }),
+    onSuccess: (_, { id }) => {
+      queryClient.setQueryData<Waiting>(
+        ['qr-orders', outletId],
+        (old) =>
+          old && {
+            ...old,
+            calls: old.calls?.filter((c) => c.id !== id),
+            payments: old.payments?.filter((p) => p.id !== id),
+          },
+      );
+      refresh();
+    },
+    onError: (err) => {
+      toast.error(errorMessage(err));
+      refresh();
+    },
+  });
+}
+
+function PaymentCard({ payment, waiting }: { payment: OnlinePaymentNotice; waiting: string }) {
+  const { can } = useSession();
+  const answer = useAnswer();
+  const send = (what: 'seen' | 'retry' | 'handled') =>
+    answer.mutate({ id: payment.id, path: `/online-payments/${payment.id}/${what}` });
+
+  return (
+    <section
+      aria-label={`Online payment, table ${payment.table.name}`}
+      className="rounded-2xl border border-line p-4"
+    >
+      <div className="flex items-baseline justify-between gap-3">
+        <h3 className="text-[15px] font-semibold">
+          Table {payment.table.name} paid {formatMoney(payment.amount)} online
+        </h3>
+        <span className="tabular text-xs text-ink-faint">{waiting}</span>
+      </div>
+      {payment.test && (
+        <p className="mt-1 text-[13px] font-medium text-danger">Test payment, no real money</p>
+      )}
+      <p className="mt-1 text-[13px] break-words text-ink-soft">
+        {payment.problem ? (
+          <>
+            {payment.problem}, so this money is not on any bill. If the guest still has to pay,
+            print the bill and add it. If not, refund it in Razorpay. Payment: {payment.reference}
+          </>
+        ) : (
+          'The bill is settled.'
+        )}
+      </p>
+      {!payment.problem ? (
+        <Button className="mt-3 w-full" loading={answer.isPending} onClick={() => send('seen')}>
+          OK
+        </Button>
+      ) : can('bill.settle') ? (
+        <div className="mt-3 flex gap-2">
+          <Button
+            variant="secondary"
+            className="flex-1"
+            disabled={answer.isPending}
+            onClick={() => {
+              if (window.confirm('Has this payment been refunded or settled? It leaves this list.'))
+                send('handled');
+            }}
+          >
+            It is sorted out
+          </Button>
+          <Button className="flex-1" disabled={answer.isPending} onClick={() => send('retry')}>
+            Add to the bill
+          </Button>
+        </div>
+      ) : (
+        <p className="mt-2 text-[13px] font-medium">Please tell the cashier.</p>
+      )}
+    </section>
   );
 }
 
@@ -363,22 +541,19 @@ function useTitleFlash(text: string | null) {
 }
 
 /** A system notification while the screen is behind something else. */
-function useBackgroundNotice(requests: QrRequest[]) {
+function useBackgroundNotice(alerts: Alert[]) {
   const told = useRef<{ ids: string; at: number }>({ ids: '', at: 0 });
   useEffect(() => {
-    if (!requests.length) return;
-    const ids = requests.map((r) => r.id).join();
+    if (!alerts.length) return;
+    const ids = alerts.map((a) => a.id).join();
     const check = () => {
       if (document.visibilityState === 'visible') return;
       if (!('Notification' in window) || Notification.permission !== 'granted') return;
       if (told.current.ids === ids && Date.now() - told.current.at < NOTIFY_EVERY) return;
       told.current = { ids, at: Date.now() };
-      const title =
-        requests.length === 1
-          ? `QR order · Table ${requests[0].table.name}`
-          : `${requests.length} QR orders waiting`;
+      const title = alerts.length === 1 ? alerts[0].title : `${countOf(alerts)} waiting`;
       const options = {
-        body: requests.map((r) => `Table ${r.table.name}: ${pieces(r)}`).join('\n'),
+        body: alerts.map((a) => (alerts.length === 1 ? a.detail : a.title)).join('\n'),
         tag: 'qr-orders',
         renotify: true,
         requireInteraction: true,
@@ -398,7 +573,7 @@ function useBackgroundNotice(requests: QrRequest[]) {
       clearInterval(timer);
       document.removeEventListener('visibilitychange', check);
     };
-  }, [requests]);
+  }, [alerts]);
 }
 
 function pieces(r: QrRequest) {
@@ -406,7 +581,9 @@ function pieces(r: QrRequest) {
   return `${n} item${n > 1 ? 's' : ''}`;
 }
 
-function waited(r: QrRequest, now: number) {
+const tablesOf = (alerts: Alert[]) => [...new Set(alerts.map((a) => a.table))].join(', ');
+
+function waited(r: { createdAt: string }, now: number) {
   const seconds = Math.max(0, Math.floor((now - Date.parse(r.createdAt)) / 1000));
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 }

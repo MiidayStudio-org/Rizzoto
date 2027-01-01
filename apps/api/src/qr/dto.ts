@@ -1,9 +1,11 @@
 import { Transform, Type } from 'class-transformer';
+import { TableCallKind } from '@prisma/client';
 import {
   ArrayMaxSize,
   ArrayMinSize,
   ArrayUnique,
   IsArray,
+  IsEnum,
   IsInt,
   IsOptional,
   IsString,
@@ -63,4 +65,14 @@ export class GuestOrderDto {
   @ValidateNested({ each: true })
   @Type(() => GuestItemDto)
   items: GuestItemDto[];
+}
+
+export class GuestDto {
+  @IsUUID()
+  guestId: string;
+}
+
+export class GuestCallDto extends GuestDto {
+  @IsEnum(TableCallKind)
+  kind: TableCallKind;
 }
