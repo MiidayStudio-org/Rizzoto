@@ -47,12 +47,31 @@ export class AllExceptionsFilter implements ExceptionFilter {
       }
     }
 
+    if (databaseFull(err)) {
+      // The query never ran. Tills treat 503 like a lost connection: they keep
+      // the order on the device and send it again.
+      this.logger.error(`${req.method} ${req.url}: no free database connection`);
+      return res.status(HttpStatus.SERVICE_UNAVAILABLE).json({
+        statusCode: HttpStatus.SERVICE_UNAVAILABLE,
+        message: 'The server is busy. Please try again in a moment.',
+      });
+    }
+
     this.logger.error(`${req.method} ${req.url}`, err instanceof Error ? err.stack : String(err));
     return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json({
       statusCode: HttpStatus.INTERNAL_SERVER_ERROR,
       message: 'Something went wrong',
     });
   }
+}
+
+/** The Supabase pooler or Postgres itself has no connection left to give. */
+function databaseFull(err: unknown) {
+  if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2037') return true;
+  return (
+    err instanceof Error &&
+    /EMAXCONN|MaxClientsInSessionMode|max clients reached|too many clients/i.test(err.message)
+  );
 }
 
 function duplicateMessage(err: Prisma.PrismaClientKnownRequestError) {

@@ -258,6 +258,14 @@ Desktop counters use the same web address. Details and Free-plan limits are cove
    `"hyperdrive": [{ "binding": "HYPERDRIVE", "id": "<id>" }]`. The API then uses it instead
    of `DATABASE_URL`.
 
+   Keep its connection limit below the pooler's pool size (15 on the Supabase Free plan).
+   Hyperdrive asks for up to 20 by default, and requests past the pool size fail with
+   `EMAXCONNSESSION`. Below it, Hyperdrive makes them wait their turn instead:
+
+   ```bash
+   npx wrangler hyperdrive update <id> --origin-connection-limit 12
+   ```
+
 4. **Web Worker** (deploy after the API; it binds to `rizzoto-api`):
 
    ```bash
