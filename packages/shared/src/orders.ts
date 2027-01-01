@@ -25,6 +25,8 @@ export type OutletSettings = {
   printKot: boolean;
   /** guests may order from the QR code on their table */
   qrOrders: boolean;
+  /** the most staff may take off a bill without a manager */
+  maxDiscountPercent: number;
 };
 
 export const DEFAULT_OUTLET_SETTINGS: OutletSettings = {
@@ -32,7 +34,22 @@ export const DEFAULT_OUTLET_SETTINGS: OutletSettings = {
   billFooter: 'Thank you, visit again',
   printKot: true,
   qrOrders: true,
+  maxDiscountPercent: 10,
 };
+
+/** Whether only a manager (someone who may void bills) can give this discount. */
+export function needsManager(
+  discount: { type: 'PERCENT' | 'FLAT'; value: number },
+  subtotal: number,
+  settings: Partial<OutletSettings>,
+) {
+  const limit = settings.maxDiscountPercent ?? DEFAULT_OUTLET_SETTINGS.maxDiscountPercent;
+  if (discount.type === 'PERCENT') return discount.value > limit;
+  return Math.round(discount.value * 100) > Math.round(subtotal * limit);
+}
+
+export const discountRefusal = (settings: Partial<OutletSettings>) =>
+  `Ask a manager for more than ${settings.maxDiscountPercent ?? DEFAULT_OUTLET_SETTINGS.maxDiscountPercent}% off`;
 
 export function outletSettings(raw: unknown): OutletSettings {
   const value = raw && typeof raw === 'object' ? (raw as Partial<OutletSettings>) : {};

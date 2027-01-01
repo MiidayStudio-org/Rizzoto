@@ -7,8 +7,13 @@ const CODE = process.env.E2E_LOGIN_CODE ?? '111111';
 
 async function setUpCafe(request: APIRequestContext) {
   const email = `offline-${Date.now()}@test.dev`;
-  await request.post('/api/auth/code', { data: { email } });
-  await request.post('/api/auth/code/verify', { data: { email, code: CODE } });
+  // other specs may have used up this minute's sign-ins
+  const signIn = (path: string, data: object) =>
+    expect(async () => {
+      expect((await request.post(path, { data })).status()).toBe(200);
+    }).toPass({ intervals: [10_000], timeout: 90_000 });
+  await signIn('/api/auth/code', { email });
+  await signIn('/api/auth/code/verify', { email, code: CODE });
   await request.post('/api/onboarding', {
     data: {
       ownerName: 'Offline Owner',

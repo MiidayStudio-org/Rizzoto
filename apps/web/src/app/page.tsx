@@ -19,7 +19,7 @@ const FEATURES = [
   },
   {
     title: 'A login for every person',
-    body: 'Waiters, cashiers and chefs see only what they need. Discounts and voids ask for a manager PIN.',
+    body: 'Waiters, cashiers and chefs see only what they need. Big discounts and voids need a manager.',
   },
   {
     title: 'Stock that adds up',
@@ -83,7 +83,7 @@ export default function Home() {
                 href="/login"
                 className="rounded-xl bg-ink px-5 py-3 text-[15px] font-medium text-on-ink transition-[background-color,transform] hover:bg-ink/85 active:scale-[0.98]"
               >
-                Start free trial
+                Get started
               </Link>
               <a
                 href="#how"

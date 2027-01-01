@@ -506,6 +506,20 @@ export async function startHub(options: HubOptions) {
       await tick();
       return status();
     },
+    /** Sends everything refused for this step's order again, in its old order. */
+    async retryFailed(seq: number) {
+      const { data } = store;
+      const orderId = data.failed.find((m) => m.seq === seq)?.orderId;
+      if (!orderId) return;
+      const again = data.failed.filter((m) => m.orderId === orderId);
+      data.failed = data.failed.filter((m) => m.orderId !== orderId);
+      data.outbox = [...data.outbox, ...again.map(({ error: _, ...m }) => m)].sort(
+        (a, b) => a.seq - b.seq,
+      );
+      store.flush();
+      changed();
+      await tick();
+    },
     dismissFailed(seq: number) {
       store.data.failed = store.data.failed.filter((m) => m.seq !== seq);
       store.flush();

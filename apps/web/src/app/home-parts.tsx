@@ -142,7 +142,7 @@ const STEPS = [
   {
     label: 'Bill',
     title: 'Cashier settles in one go',
-    body: 'Split between cash and UPI, apply a discount with manager approval, print or send on WhatsApp.',
+    body: 'Split between cash and UPI, apply a discount within the limit you set, and print the bill.',
   },
   {
     label: 'Reports',

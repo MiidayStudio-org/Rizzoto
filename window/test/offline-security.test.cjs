@@ -239,6 +239,29 @@ test('invalid quantities and payments cannot mutate orders, counters or the repl
   await unchanged(`/orders/${id}`, { grandTotal: '0' }, 'PATCH');
 });
 
+test('hub billing hands over unsent items as one KOT, and holds cashiers to the discount limit', async (t) => {
+  const f = fixture(t),
+    id = randomUUID();
+  await f.call('POST', '/orders', { id, outletId: f.outlet, type: 'COUNTER' });
+  await f.call('POST', `/orders/${id}/items`, {
+    items: [{ id: randomUUID(), menuItemId: f.item, quantity: 2 }],
+  });
+  f.me.user.isOwner = false;
+  f.me.permissions = ['order.take', 'bill.settle', 'bill.discount'];
+  const give = (type, value) => f.call('PUT', `/orders/${id}/discount`, { type, value });
+  await give('PERCENT', 10);
+  await rejects(give('PERCENT', 11), 403);
+  await rejects(give('FLAT', 21), 403);
+  f.me.permissions.push('bill.void');
+  await give('PERCENT', 50);
+
+  const billed = (await f.call('POST', `/orders/${id}/bill`, {})).body;
+  assert.equal(billed.newKots.length, 1);
+  assert.equal(Number(billed.newKots[0].items[0].quantity), 2);
+  assert.deepEqual((await f.call('POST', `/orders/${id}/bill`, {})).body.newKots, []);
+  assert.equal('newKots' in f.store.data.orders[id], false);
+});
+
 test('valid offline order, KOT, bill, payment and restart preserve correct totals and replay data', async (t) => {
   const f = fixture(t),
     id = randomUUID();
@@ -361,6 +384,55 @@ function listen(server) {
     server.listen(0, '127.0.0.1', () => resolve(server.address().port));
   });
 }
+
+test('work the cloud refused can be sent again, in its old order', async (t) => {
+  const dir = directory(t),
+    cipher = protection(),
+    orderId = randomUUID(),
+    seen = [];
+  let busy = true;
+  const upstream = http.createServer((req, res) => {
+    const refuse = busy && req.url === '/api/orders';
+    if (req.method === 'POST') seen.push(req.url);
+    res.writeHead(refuse ? 409 : 200, { 'content-type': 'application/json' });
+    res.end(refuse ? '{"message":"T1 already has order #1"}' : '{}');
+  });
+  const port = await listen(upstream);
+  const store = new Store(dir, cipher);
+  const session = 'SYNTHETIC_SESSION';
+  store.data.cache[`me:${hash(session)}`] = {
+    offlineExpiresAt: new Date(Date.now() + 3600000).toISOString(),
+  };
+  for (const [path, label] of [
+    ['/orders', 'New order'],
+    [`/orders/${orderId}/items`, 'Items'],
+  ])
+    store.queue({ session, orderId, method: 'POST', path, body: {}, label });
+  let hub;
+  try {
+    hub = await startHub({
+      cloudUrl: `http://127.0.0.1:${port}`,
+      dataDir: dir,
+      protection: cipher,
+      port: 0,
+    });
+    const until = Date.now() + 5000;
+    while (hub.status().failed.length < 2 && Date.now() < until)
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    assert.equal(hub.status().failed[0].error, 'T1 already has order #1');
+    assert.deepEqual(seen, ['/api/orders']);
+
+    busy = false;
+    await hub.retryFailed(hub.status().failed[1].seq);
+    while (hub.status().pending && Date.now() < until)
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    assert.deepEqual(seen, ['/api/orders', '/api/orders', `/api/orders/${orderId}/items`]);
+    assert.equal(hub.status().failed.length, 0);
+  } finally {
+    await hub?.stop();
+    await new Promise((resolve) => upstream.close(resolve));
+  }
+});
 
 test(
   'hub logout retains queued sales across restart and revokes only after replay',

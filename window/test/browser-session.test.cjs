@@ -72,6 +72,9 @@ async function fixture() {
           count: async () => queue.filter((q) => q[key] === value).length,
           first: async () => queue.find((q) => q[key] === value),
           modify: async (fn) => queue.filter((q) => q[key] === value).forEach(fn),
+          filter: (fn) => ({
+            count: async () => queue.filter((q) => q[key] === value && fn(q)).length,
+          }),
         }),
       }),
     },

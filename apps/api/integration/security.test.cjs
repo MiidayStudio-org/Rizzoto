@@ -1069,6 +1069,83 @@ test('18: dish photos are checked, public by address and only changed by this re
   assert.equal((await fetch(`${api}${second}`)).status, 404);
 });
 
+test('19: billing hands over each KOT it makes exactly once', async () => {
+  const { id } = await order();
+  await request(owner, 'PATCH', `/orders/${id}`, { notes: 'Nut allergy' });
+  const first = (await request(owner, 'POST', `/orders/${id}/bill`, {})).data;
+  assert.equal(first.newKots.length, 1);
+  assert.equal(first.newKots[0].items[0].itemName, 'Vegetable thali');
+  assert.equal(first.newKots[0].order.notes, 'Nut allergy');
+  const again = (await request(owner, 'POST', `/orders/${id}/bill`, {})).data;
+  assert.deepEqual(again.newKots, []);
+  assert.equal(again.kots.length, 1);
+
+  const sent = (await order()).id;
+  await request(owner, 'POST', `/orders/${sent}/kot`, {}, [200, 201]);
+  const billed = (await request(owner, 'POST', `/orders/${sent}/bill`, {})).data;
+  assert.deepEqual(billed.newKots, [], 'the KOT was printed when it was sent');
+
+  const races = (await order()).id;
+  const both = await Promise.all(
+    [1, 2].map(() => request(owner, 'POST', `/orders/${races}/bill`, {})),
+  );
+  assert.equal(both.flatMap((r) => r.data.newKots).length, 1);
+});
+
+test('20: discounts above the outlet limit need a manager', async () => {
+  const withRole = async (name, permissions) => {
+    const made = (await request(owner, 'POST', '/roles', { name, permissions }, 201)).data;
+    const person = (
+      await request(
+        owner,
+        'POST',
+        '/staff',
+        { name, roleId: made.id, password, pin, outletIds: [outletA.id] },
+        201,
+      )
+    ).data;
+    return staffSession(person);
+  };
+  const cashier = await withRole('Cashier 20', ['order.take', 'bill.settle', 'bill.discount']);
+  const manager = await withRole('Manager 20', [
+    'order.take',
+    'bill.settle',
+    'bill.discount',
+    'bill.void',
+  ]);
+  const { id } = await order();
+  const give = (who, type, value, status = 200) =>
+    request(who, 'PUT', `/orders/${id}/discount`, { type, value }, status);
+
+  await give(cashier, 'PERCENT', 10);
+  const refused = await give(cashier, 'PERCENT', 10.01, 403);
+  assert.match(refused.data.message, /more than 10%/);
+  await give(cashier, 'FLAT', 10);
+  await give(cashier, 'FLAT', 10.01, 403);
+  await give(manager, 'PERCENT', 50);
+
+  await request(owner, 'PATCH', `/outlets/${outletA.id}`, { settings: { maxDiscountPercent: 20 } });
+  await give(cashier, 'PERCENT', 20);
+  await give(cashier, 'PERCENT', 21, 403);
+
+  // a fixed discount cannot grow past the limit by taking dishes off afterwards
+  const extra = (
+    await request(
+      cashier,
+      'POST',
+      `/orders/${id}/items`,
+      { items: [{ menuItemId: menuItem.id, quantity: 1 }] },
+      201,
+    )
+  ).data.items.at(-1);
+  await give(cashier, 'FLAT', 40);
+  await request(cashier, 'POST', `/orders/${id}/items/${extra.id}/cancel`, {});
+  await request(cashier, 'POST', `/orders/${id}/bill`, {}, 403);
+  await give(manager, 'FLAT', 40);
+  await request(cashier, 'POST', `/orders/${id}/bill`, {});
+  await request(owner, 'PATCH', `/outlets/${outletA.id}`, { settings: { maxDiscountPercent: 10 } });
+});
+
 test('16: password lockout persists across IPs, API restart, expiry and credential reset', async () => {
   const person = await staff('Password operator');
   await Promise.all(

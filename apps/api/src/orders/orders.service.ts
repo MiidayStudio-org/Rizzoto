@@ -1,13 +1,16 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import {
   businessDate,
   calculateBill,
+  discountRefusal,
   financialYear,
+  needsManager,
   outletSettings,
   toPaise,
   type TaxRate,
@@ -19,7 +22,7 @@ import { BusinessService } from '../business/business.service';
 import { canAccessOutlet } from '../common/access';
 import { nextNumber } from '../common/counters';
 import { clientTime, requireDevicePrefix } from '../common/offline';
-import { requirePermission } from '../common/permissions';
+import { hasPermission, requirePermission } from '../common/permissions';
 import { EventsService } from '../events/events.service';
 import { StockService } from '../inventory/stock.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -432,12 +435,17 @@ export class OrdersService {
       throw new BadRequestException("Discount can't be more than 100%");
     }
 
+    const outlet = await this.business.findOutlet(user.tenantId, order.outletId);
+    const settings = outletSettings(outlet.settings);
+
     await this.prisma.$transaction(async (tx) => {
-      const { status } = await this.lockActive(tx, user, id);
+      const { status, subtotal } = await this.lockActive(tx, user, id);
       if (status !== 'OPEN')
         throw new BadRequestException(
           'The bill is already printed. Reopen it to change the discount.',
         );
+      if (!hasPermission(user, 'bill.void') && needsManager(dto, Number(subtotal), settings))
+        throw new ForbiddenException(discountRefusal(settings));
       await tx.orderDiscount.deleteMany({ where: { orderId: id, orderItemId: null } });
       await tx.orderDiscount.create({
         data: {
@@ -553,7 +561,7 @@ export class OrdersService {
 
   async bill(user: AuthUser, id: string, offline: BillDto = {}) {
     let order = await this.loadActive(user, id);
-    if (order.status === 'BILLED') return this.get(user, id);
+    if (order.status === 'BILLED') return { ...(await this.get(user, id)), newKots: [] };
 
     const outlet = await this.business.findOutlet(user.tenantId, order.outletId);
     const activeItems = await this.prisma.orderItem.count({
@@ -561,14 +569,16 @@ export class OrdersService {
     });
     if (!activeItems) throw new BadRequestException('Add items before printing the bill');
 
-    await this.prisma.$transaction(async (tx) => {
+    const newKots = await this.prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM "Order" WHERE id = ${id}::uuid FOR UPDATE`;
       order = await this.loadActive(user, id, tx);
-      if (order.status === 'BILLED') return;
+      if (order.status === 'BILLED') return [];
       // anything still in the cart goes to the kitchen with the bill
-      await this.createKots(tx, order, user.userId);
+      const kots = await this.createKots(tx, order, user.userId);
 
       const bill = await this.recalculate(tx, id);
+      // a bill numbered by an offline till is already in the guest's hands
+      if (!offline.invoiceNo) await this.checkFlatDiscount(tx, user, id, bill.subtotal, outlet);
       const date = isoDate(order.businessDate);
       const fy = financialYear(date);
       if (offline.invoiceNo) {
@@ -622,11 +632,39 @@ export class OrdersService {
       if (order.tableId) {
         await tx.diningTable.update({ where: { id: order.tableId }, data: { status: 'BILLED' } });
       }
+      return kots;
     });
 
     this.notify(order.outletId, id, Boolean(order.tableId));
     this.events.emit({ outletId: order.outletId, type: 'kot' });
-    return this.get(user, id);
+    // the till prints these; nobody else knows about them
+    return { ...(await this.get(user, id)), newKots };
+  }
+
+  /** Taking dishes off after a fixed discount must not turn it into a bigger one. */
+  private async checkFlatDiscount(
+    tx: Tx,
+    user: AuthUser,
+    orderId: string,
+    subtotal: number,
+    outlet: { settings: unknown },
+  ) {
+    if (hasPermission(user, 'bill.void')) return;
+    const discount = await tx.orderDiscount.findFirst({
+      where: { orderId, orderItemId: null, type: 'FLAT' },
+    });
+    const settings = outletSettings(outlet.settings);
+    if (
+      !discount ||
+      !needsManager({ type: 'FLAT', value: Number(discount.value) }, subtotal, settings)
+    )
+      return;
+    const by = await tx.user.findFirst({
+      where: { id: discount.appliedById, tenantId: user.tenantId },
+      select: { isOwner: true, role: { select: { permissions: true } } },
+    });
+    if (!by?.isOwner && !by?.role?.permissions.includes('bill.void'))
+      throw new ForbiddenException(discountRefusal(settings));
   }
 
   /** Cancel the printed bill so items can be changed. The invoice is kept as cancelled. */
@@ -1142,7 +1180,9 @@ export class OrdersService {
           include: {
             station: { select: { name: true } },
             items: { include: { modifiers: { select: { name: true } } } },
-            order: { select: { orderNo: true, type: true, table: { select: { name: true } } } },
+            order: {
+              select: { orderNo: true, type: true, notes: true, table: { select: { name: true } } },
+            },
           },
         }),
       );

@@ -1,6 +1,8 @@
 import {
   businessDate,
   financialYear,
+  discountRefusal,
+  needsManager,
   orderEngine as engine,
   type Kot,
   type Order,
@@ -103,7 +105,10 @@ export class LocalApi {
       if (method === 'POST' && rest === '/kot') return ok(this.sendKot(ctx, current));
       if ((method === 'PUT' || method === 'DELETE') && rest === '/discount')
         return ok(this.discount(ctx, current, method === 'PUT' ? body : null));
-      if (method === 'POST' && rest === '/bill') return ok(this.bill(ctx, current).order);
+      if (method === 'POST' && rest === '/bill') {
+        const { order: billed, kot } = this.bill(ctx, current);
+        return ok({ ...billed, newKots: kot ? [kot] : [] });
+      }
       if (method === 'POST' && rest === '/payments') return ok(this.pay(ctx, current, body));
       if (method === 'POST' && rest === '/void') return ok(this.void(ctx, current, body?.reason));
       if (method === 'POST' && rest === '/reopen') throw needsConnection('Reopening a bill');
@@ -319,7 +324,11 @@ export class LocalApi {
     const discount = body
       ? { type: body.type, value: Number(body.value), reason: body.reason }
       : null;
-    const next = engine.setDiscount(order, discount, this.menu(order.outletId));
+    const menu = this.menu(order.outletId);
+    const { settings } = menu.outlet;
+    if (discount && needsManager(discount, Number(order.subtotal), settings))
+      this.require(ctx, 'bill.void', discountRefusal(settings));
+    const next = engine.setDiscount(order, discount, menu);
     const path = `/orders/${order.id}/discount`;
     this.save(
       ctx,
@@ -335,7 +344,7 @@ export class LocalApi {
 
   private bill(ctx: Ctx, order: Order) {
     this.require(ctx, 'bill.settle');
-    if (order.status === 'BILLED') return { order };
+    if (order.status === 'BILLED') return { order, kot: null };
     this.checkOpen(order);
     if (!order.items.some((i) => i.status !== 'CANCELLED')) {
       throw bad('Add items before printing the bill');
@@ -476,9 +485,9 @@ export class LocalApi {
     });
   }
 
-  private require(ctx: Ctx, permission: string) {
+  private require(ctx: Ctx, permission: string, message = "You don't have access to this") {
     if (ctx.me.user.isOwner || ctx.me.permissions.includes(permission)) return;
-    throw new HttpError(403, "You don't have access to this");
+    throw new HttpError(403, message);
   }
 
   private checkOutlet(ctx: Ctx, outletId: string) {

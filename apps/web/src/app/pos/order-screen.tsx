@@ -6,6 +6,7 @@ import * as m from 'motion/react-m';
 import {
   ArrowLeft,
   ChefHat,
+  MessageSquareText,
   Minus,
   MoreHorizontal,
   Percent,
@@ -25,14 +26,14 @@ import { errorMessage } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { newId } from '@/lib/id';
 import type { Kot, Order, OrderItem, PosItem, PosMenu } from '@/lib/pos-types';
-import { billHtml, kotHtml, printHtml } from '@/lib/print';
+import { billHtml, cancelHtml, kotHtml, printHtml } from '@/lib/print';
 import { useSession } from '@/lib/session';
 import { CustomerDialog, DiscountDialog, MoveTableDialog, ReasonDialog } from './dialogs';
 import { ChargeRoomSheet } from '@/components/pms/charge-room-sheet';
 import { api } from '@/lib/api';
 import { useQueryClient } from '@tanstack/react-query';
 import { isLocalMode } from '@/offline/state';
-import { ItemPicker, type Pick } from './item-picker';
+import { ItemPicker, KitchenNote, type Pick } from './item-picker';
 import { MenuPanel } from './menu-panel';
 import { PayDialog } from './pay-dialog';
 import {
@@ -75,6 +76,7 @@ export function OrderScreen({
   const [picking, setPicking] = useState<PosItem | null>(null);
   const [panel, setPanel] = useState<Panel>(null);
   const [cancelling, setCancelling] = useState<OrderItem | null>(null);
+  const [noting, setNoting] = useState<Draft | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [view, setView] = useState<'menu' | 'ticket'>('menu');
   const [more, setMore] = useState(false);
@@ -121,6 +123,12 @@ export function OrderScreen({
 
   const printKots = (kots: Kot[]) => {
     if (menu.outlet.settings.printKot) kots.forEach((k) => printHtml(kotHtml(k), 'kot'));
+  };
+
+  /** Tells the kitchen to stop, on paper too. */
+  const printCancelled = (items: OrderItem[], reason: string) => {
+    if (items.length && menu.outlet.settings.printKot)
+      printHtml(cancelHtml(order, items, reason), 'kot');
   };
 
   // Staff can move on to the next table at once. The ticket prints, and the
@@ -332,6 +340,7 @@ export function OrderScreen({
                   amount={draftUnit(d, order.type) * d.quantity}
                   status="NEW"
                   editable
+                  onNote={() => setNoting(d)}
                   onQty={(q) =>
                     setDrafts((list) =>
                       q <= 0
@@ -532,12 +541,23 @@ export function OrderScreen({
         onAdd={addDraft}
       />
 
+      <KitchenNote
+        name={noting?.item.name ?? ''}
+        value={noting?.notes ?? ''}
+        open={noting !== null}
+        onClose={() => setNoting(null)}
+        onSave={(notes) => {
+          setDrafts((list) => list.map((d) => (d.key === noting?.key ? { ...d, notes } : d)));
+          setNoting(null);
+        }}
+      />
+
       <PayDialog
         order={order}
         total={bill.total}
         open={panel === 'pay'}
         onClose={() => setPanel(null)}
-        onPay={(payments, due) => actions.pay(order, drafts, payments, due)}
+        onPay={(payments, due) => actions.pay(order, drafts, payments, due, printKots)}
         onPaid={(paid, change, print) => {
           setPanel(null);
           if (print)
@@ -552,7 +572,12 @@ export function OrderScreen({
         open={panel === 'discount'}
         busy={false}
         onClose={() => setPanel(null)}
+        canExceed={can('bill.void')}
+        subtotal={bill.subtotal}
+        settings={menu.outlet.settings}
         onSave={(body) => {
+          // a fixed amount is checked against what is on the order
+          actions.saveLines(order, drafts);
           actions.setDiscount(order, body);
           setPanel(null);
         }}
@@ -595,6 +620,11 @@ export function OrderScreen({
         onConfirm={(reason) =>
           run('void', async () => {
             await actions.voidOrder(order, reason);
+            if (!closed)
+              printCancelled(
+                order.items.filter((i) => ['SENT', 'PREPARING', 'READY'].includes(i.status)),
+                reason,
+              );
             setDrafts([]);
             setPanel(null);
             onClose();
@@ -627,6 +657,7 @@ export function OrderScreen({
         onConfirm={(reason) =>
           run('cancel', async () => {
             await actions.cancelSent(order, cancelling!, reason);
+            printCancelled([cancelling!], reason);
             setCancelling(null);
           })
         }
@@ -679,6 +710,7 @@ function Line({
   editable,
   onQty,
   onCancel,
+  onNote,
 }: {
   name: string;
   variant: string | null;
@@ -691,6 +723,7 @@ function Line({
   editable: boolean;
   onQty: (q: number) => void;
   onCancel?: () => void;
+  onNote?: () => void;
 }) {
   const cancelled = status === 'CANCELLED';
   const label: Record<string, string> = {
@@ -706,7 +739,7 @@ function Line({
   };
 
   return (
-    <li className="group flex gap-3 border-b border-line/70 px-4 py-2.5 last:border-0">
+    <li className="flex gap-3 border-b border-line/70 px-4 py-2.5 last:border-0">
       <FoodMark type={foodType} className="mt-1 size-3" />
       <div className="min-w-0 flex-1">
         <p className={cn('text-[13px] leading-snug', cancelled && 'text-ink-faint line-through')}>
@@ -754,13 +787,22 @@ function Line({
           >
             {label[status]}
           </span>
+          {onNote && (
+            <button
+              onClick={onNote}
+              className="-my-1 ml-auto inline-flex h-9 items-center gap-1 rounded-lg px-2 text-xs text-ink-soft hover:bg-ink/[0.04] hover:text-ink"
+              aria-label="Kitchen note"
+            >
+              <MessageSquareText className="size-3.5" /> Note
+            </button>
+          )}
           {onCancel && (
             <button
               onClick={onCancel}
-              className="ml-auto text-ink-faint opacity-0 transition-opacity group-hover:opacity-100 hover:text-danger"
+              className="-my-1 ml-auto grid size-9 place-items-center rounded-lg text-ink-soft hover:bg-danger/[0.06] hover:text-danger"
               aria-label="Cancel item"
             >
-              <X className="size-3.5" />
+              <X className="size-4" />
             </button>
           )}
         </div>

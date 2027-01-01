@@ -18,7 +18,11 @@ test('a new restaurant can sign up, bill an order and see it in reports', async 
   await test.step('sign up with an email code', async () => {
     await page.goto('/login');
     await page.getByLabel('Email').fill(email);
-    await page.getByRole('button', { name: 'Continue with email' }).click();
+    // other specs may have used up this minute's sign-ins
+    await expect(async () => {
+      await page.getByRole('button', { name: 'Continue with email' }).click({ timeout: 1000 });
+      await expect(page.getByLabel('Digit 1')).toBeVisible({ timeout: 5000 });
+    }).toPass({ intervals: [10_000], timeout: 90_000 });
     await page.getByLabel('Digit 1').fill(CODE);
     await expect(page).toHaveURL(/\/onboarding/);
 

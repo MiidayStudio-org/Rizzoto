@@ -35,11 +35,15 @@ function showStatus(status) {
     const why = document.createElement('small');
     why.textContent = f.error || '';
     text.append(why);
+    const retry = document.createElement('button');
+    retry.type = 'button';
+    retry.textContent = 'Try again';
+    retry.onclick = () => window.rizzoto.retry(f.seq);
     const dismiss = document.createElement('button');
     dismiss.type = 'button';
     dismiss.textContent = 'Dismiss';
     dismiss.onclick = () => window.rizzoto.dismiss(f.seq);
-    li.append(text, dismiss);
+    li.append(text, retry, dismiss);
     failed.append(li);
   }
 }

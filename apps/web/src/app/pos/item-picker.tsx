@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/field';
 import { FoodMark } from '@/components/ui/misc';
-import { Sheet } from '@/components/ui/sheet';
+import { Dialog, Sheet } from '@/components/ui/sheet';
 import { cn } from '@/lib/cn';
 import type { PosItem } from '@/lib/pos-types';
 
@@ -158,26 +158,83 @@ export function ItemPicker({
 
         <div>
           <p className="mb-2 text-[13px] font-medium">Note for the kitchen</p>
-          <Input
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-            maxLength={120}
-            placeholder="Less spicy, no onion…"
-          />
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {['Less spicy', 'Extra spicy', 'No onion', 'Jain', 'Pack separately'].map((n) => (
-              <button
-                key={n}
-                onClick={() => setNotes(notes ? `${notes}, ${n.toLowerCase()}` : n)}
-                className="rounded-full border border-line px-2.5 py-1 text-xs text-ink-soft hover:border-line-strong hover:text-ink"
-              >
-                {n}
-              </button>
-            ))}
-          </div>
+          <NoteInput value={notes} onChange={setNotes} />
         </div>
       </div>
     </Sheet>
+  );
+}
+
+function NoteInput({
+  value,
+  onChange,
+  autoFocus,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  autoFocus?: boolean;
+}) {
+  return (
+    <>
+      <Input
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        maxLength={120}
+        placeholder="Less spicy, no onion…"
+        aria-label="Note for the kitchen"
+        autoFocus={autoFocus}
+      />
+      <div className="mt-2 flex flex-wrap gap-1.5">
+        {['Less spicy', 'Extra spicy', 'No onion', 'Jain', 'Pack separately'].map((n) => (
+          <button
+            key={n}
+            type="button"
+            onClick={() => onChange((value ? `${value}, ${n.toLowerCase()}` : n).slice(0, 120))}
+            className="rounded-full border border-line px-3 py-1.5 text-xs text-ink-soft hover:border-line-strong hover:text-ink"
+          >
+            {n}
+          </button>
+        ))}
+      </div>
+    </>
+  );
+}
+
+/** A note on a dish that went on the order with one tap. */
+export function KitchenNote({
+  name,
+  value,
+  open,
+  onClose,
+  onSave,
+}: {
+  name: string;
+  value: string;
+  open: boolean;
+  onClose: () => void;
+  onSave: (notes: string | undefined) => void;
+}) {
+  const [notes, setNotes] = useState('');
+  useEffect(() => {
+    if (open) setNotes(value);
+  }, [open]);
+
+  return (
+    <Dialog
+      open={open}
+      onClose={onClose}
+      title={`Note for ${name}`}
+      actions={
+        <>
+          <Button variant="secondary" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button onClick={() => onSave(notes.trim() || undefined)}>Save note</Button>
+        </>
+      }
+    >
+      <NoteInput value={notes} onChange={setNotes} autoFocus />
+    </Dialog>
   );
 }
 

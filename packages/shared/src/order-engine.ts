@@ -121,7 +121,13 @@ export function sendToKitchen(order: Order, kotNo: string): { order: Order; kot:
     status: 'NEW',
     createdAt,
     station: null,
-    order: { id: order.id, orderNo: order.orderNo, type: order.type, table: order.table },
+    order: {
+      id: order.id,
+      orderNo: order.orderNo,
+      type: order.type,
+      table: order.table,
+      notes: order.notes,
+    },
     items: pending.map((i) => ({
       id: i.id,
       itemName: i.itemName,

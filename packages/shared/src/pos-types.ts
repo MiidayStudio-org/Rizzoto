@@ -110,13 +110,23 @@ export type Order = {
   kots: { id: string; kotNo: string; status: string; createdAt: string }[];
 };
 
+/** What billing answers: the order, and KOTs made for items nobody had sent yet. */
+export type Billed = Order & { newKots?: Kot[] };
+
 export type Kot = {
   id: string;
   kotNo: string;
   status: 'NEW' | 'PREPARING' | 'READY' | 'SERVED' | 'CANCELLED';
   createdAt: string;
   station: { id?: string; name: string } | null;
-  order: { id?: string; orderNo: string; type: OrderType; table: { name: string } | null };
+  order: {
+    id?: string;
+    orderNo: string;
+    type: OrderType;
+    table: { name: string } | null;
+    /** the note for the whole order */
+    notes?: string | null;
+  };
   items: {
     id: string;
     itemName: string;

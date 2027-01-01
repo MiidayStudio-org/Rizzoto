@@ -205,6 +205,11 @@ export default function KitchenPage() {
                         {minutes}m
                       </span>
                     </div>
+                    {kot.order.notes && (
+                      <p className="border-b border-line px-4 py-2 text-xs font-medium text-danger">
+                        {kot.order.notes}
+                      </p>
+                    )}
                     <ul className="min-h-0 flex-1 space-y-2 overflow-y-auto px-4 py-3">
                       {kot.items.map((item) => (
                         <li

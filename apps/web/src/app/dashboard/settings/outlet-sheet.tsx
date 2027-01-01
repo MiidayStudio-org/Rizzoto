@@ -24,6 +24,7 @@ const empty = {
   priceIncludesTax: false,
   isActive: true,
   serviceChargePercent: '',
+  maxDiscountPercent: '',
   billFooter: DEFAULT_OUTLET_SETTINGS.billFooter,
   printKot: true,
   qrOrders: true,
@@ -33,6 +34,7 @@ function settingsForm(outlet: Outlet) {
   const s = outletSettings(outlet.settings);
   return {
     serviceChargePercent: s.serviceChargePercent ? String(s.serviceChargePercent) : '',
+    maxDiscountPercent: String(s.maxDiscountPercent),
     billFooter: s.billFooter,
     printKot: s.printKot,
     qrOrders: s.qrOrders,
@@ -78,7 +80,15 @@ export function OutletSheet({
 
   const save = useMutation({
     mutationFn: () => {
-      const { isActive, serviceChargePercent, billFooter, printKot, qrOrders, ...fields } = form;
+      const {
+        isActive,
+        serviceChargePercent,
+        maxDiscountPercent,
+        billFooter,
+        printKot,
+        qrOrders,
+        ...fields
+      } = form;
       const body = {
         ...fields,
         phone: form.phone || undefined,
@@ -95,6 +105,7 @@ export function OutletSheet({
               isActive,
               settings: {
                 serviceChargePercent: Number(serviceChargePercent) || 0,
+                maxDiscountPercent: Number(maxDiscountPercent) || 0,
                 billFooter: billFooter.trim(),
                 printKot,
                 qrOrders,
@@ -276,6 +287,29 @@ export function OutletSheet({
                 )}
               </Field>
             </div>
+            <Field
+              label="Most discount without a manager"
+              hint="Anyone who can void bills may give more"
+            >
+              {(id) => (
+                <div className="relative w-[140px]">
+                  <Input
+                    id={id}
+                    value={form.maxDiscountPercent}
+                    onChange={(e) =>
+                      /^(100|\d{0,2}(\.\d{0,2})?)$/.test(e.target.value) &&
+                      setForm({ ...form, maxDiscountPercent: e.target.value })
+                    }
+                    inputMode="decimal"
+                    placeholder="0"
+                    className="tabular pr-8"
+                  />
+                  <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-sm text-ink-faint">
+                    %
+                  </span>
+                </div>
+              )}
+            </Field>
             <label className="flex items-center justify-between gap-4">
               <span className="text-[13px]">Print KOT when sent to the kitchen</span>
               <Switch checked={form.printKot} onChange={(v) => setForm({ ...form, printKot: v })} />

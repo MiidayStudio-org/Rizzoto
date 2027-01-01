@@ -35,7 +35,13 @@ export class KitchenService {
       include: {
         station: { select: { id: true, name: true } },
         order: {
-          select: { id: true, orderNo: true, type: true, table: { select: { name: true } } },
+          select: {
+            id: true,
+            orderNo: true,
+            type: true,
+            notes: true,
+            table: { select: { name: true } },
+          },
         },
         items: {
           orderBy: { createdAt: 'asc' },

@@ -120,6 +120,12 @@ export class OutletSettingsDto {
   @IsOptional()
   @IsBoolean()
   qrOrders?: boolean;
+
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(100)
+  maxDiscountPercent?: number;
 }
 
 export class UpdateOutletDto extends PartialType(CreateOutletDto) {

@@ -158,6 +158,7 @@ export function useInstantActions(menu: PosMenu) {
       lines: Draft[],
       payments: { id: string; method: PaymentMethod; amount: number; reference?: string }[],
       due: number,
+      onKots: (kots: Kot[]) => void,
     ) {
       return after(order, lines, () =>
         submit(order.id, async () => {
@@ -165,7 +166,7 @@ export function useInstantActions(menu: PosMenu) {
           const now = Number(current.grandTotal) - Number(current.paidTotal);
           if (Math.abs(now - due) > 0.009)
             throw new Error(`The amount due is now ${formatMoney(now)}. Check it and try again.`);
-          return direct.pay(current, payments);
+          return direct.pay(current, payments, onKots);
         }),
       );
     },

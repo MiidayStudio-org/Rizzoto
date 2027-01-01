@@ -3,7 +3,7 @@
 import { businessDate, financialYear, type OrderType, type PaymentMethod } from '@pos/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { api, isOffline } from '@/lib/api';
-import type { Kot, Order, OrderItem, PosMenu, Shift } from '@/lib/pos-types';
+import type { Billed, Kot, Order, OrderItem, PosMenu, Shift } from '@/lib/pos-types';
 import { useSession } from '@/lib/session';
 import { db } from '@/offline/db';
 import { orderEngine as engine } from '@pos/shared';
@@ -135,14 +135,23 @@ export function usePosActions(menu: PosMenu) {
     );
   }
 
+  function requireShift() {
+    if (can('shift.manage') && !queryClient.getQueryData<Shift | null>(['shift', outletId]))
+      throw new OfflineError('Open a cash shift before taking payments');
+  }
+
   async function bill(order: Order, drafts: Draft[]): Promise<{ order: Order; kots: Kot[] }> {
     const saved = await sendLines(order, drafts);
     if (saved.status !== 'OPEN') return { order: saved, kots: [] };
     return either<{ order: Order; kots: Kot[] }>(
       async () => {
-        const billed = await api<Order>(`/orders/${order.id}/bill`, { method: 'POST', body: {} });
+        // items nobody had sent yet went to the kitchen with the bill
+        const { newKots, ...billed } = await api<Billed>(`/orders/${order.id}/bill`, {
+          method: 'POST',
+          body: {},
+        });
         await show(billed);
-        return { order: billed, kots: [] };
+        return { order: billed, kots: newKots ?? [] };
       },
       async () => {
         if (!saved.items.some((i) => i.status !== 'CANCELLED'))
@@ -253,7 +262,17 @@ export function usePosActions(menu: PosMenu) {
     async pay(
       order: Order,
       payments: { id: string; method: PaymentMethod; amount: number; reference?: string }[],
+      onKots: (kots: Kot[]) => void,
     ): Promise<{ order: Order; change: number }> {
+      // Billed on its own first: if the payment is then refused, the kitchen
+      // still gets its ticket.
+      let current = order;
+      if (current.status === 'OPEN') {
+        if (isLocalMode()) requireShift();
+        const billed = await bill(current, []);
+        onKots(billed.kots);
+        current = billed.order;
+      }
       return either(
         async () => {
           const res = await api<{ order: Order; change: number }>(`/orders/${order.id}/payments`, {
@@ -265,12 +284,7 @@ export function usePosActions(menu: PosMenu) {
           return res;
         },
         async () => {
-          if (can('shift.manage')) {
-            const shift = queryClient.getQueryData<Shift | null>(['shift', outletId]);
-            if (!shift) throw new OfflineError('Open a cash shift before taking payments');
-          }
-          let current = order;
-          if (current.status === 'OPEN') current = (await bill(current, [])).order;
+          requireShift();
           const result = engine.pay(current, payments);
           await show(result.order);
           await queue(

@@ -1,5 +1,6 @@
 'use client';
 
+import { discountRefusal, needsManager, type OutletSettings } from '@pos/shared';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Field, Input } from '@/components/ui/field';
@@ -17,16 +18,24 @@ export function DiscountDialog({
   onSave,
   onRemove,
   busy,
+  canExceed,
+  subtotal,
+  settings,
 }: {
   order: Order;
   open: boolean;
   onClose: () => void;
   onSave: (body: { type: 'PERCENT' | 'FLAT'; value: number; reason?: string }) => void;
   onRemove: () => void;
+  /** managers are not held to the limit */
+  canExceed: boolean;
+  subtotal: number;
+  settings: OutletSettings;
 } & Saving) {
   const [type, setType] = useState<'PERCENT' | 'FLAT'>('PERCENT');
   const [value, setValue] = useState('');
   const [reason, setReason] = useState('');
+  const refused = !canExceed && needsManager({ type, value: Number(value) }, subtotal, settings);
 
   useEffect(() => {
     if (!open) return;
@@ -53,7 +62,7 @@ export function DiscountDialog({
           </Button>
           <Button
             loading={busy}
-            disabled={!Number(value) || (type === 'PERCENT' && Number(value) > 100)}
+            disabled={!Number(value) || refused || (type === 'PERCENT' && Number(value) > 100)}
             onClick={() =>
               onSave({ type, value: Number(value), reason: reason.trim() || undefined })
             }
@@ -86,16 +95,23 @@ export function DiscountDialog({
         </Field>
         {type === 'PERCENT' && (
           <div className="flex flex-wrap gap-1.5">
-            {[5, 10, 15, 20, 25].map((p) => (
-              <button
-                key={p}
-                onClick={() => setValue(String(p))}
-                className="tabular rounded-lg border border-line px-3 py-1.5 text-[13px] hover:border-line-strong"
-              >
-                {p}%
-              </button>
-            ))}
+            {[5, 10, 15, 20, 25]
+              .filter((p) => canExceed || !needsManager({ type, value: p }, subtotal, settings))
+              .map((p) => (
+                <button
+                  key={p}
+                  onClick={() => setValue(String(p))}
+                  className="tabular rounded-lg border border-line px-3 py-1.5 text-[13px] hover:border-line-strong"
+                >
+                  {p}%
+                </button>
+              ))}
           </div>
+        )}
+        {refused && (
+          <p role="alert" className="text-[13px] text-danger">
+            {discountRefusal(settings)}
+          </p>
         )}
         <Field label="Reason" optional>
           {(id) => (

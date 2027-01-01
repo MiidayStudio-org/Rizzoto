@@ -1,6 +1,6 @@
 import { ORDER_TYPES, PAYMENT_METHODS } from '@pos/shared';
 import { toast } from 'sonner';
-import type { Kot, Order } from './pos-types';
+import type { Kot, Order, OrderItem } from './pos-types';
 
 // Receipts are printed from a hidden iframe so the POS screen itself is never
 // re-laid out for print. Widths match common 80mm thermal printers.
@@ -172,8 +172,39 @@ export function kotHtml(kot: Kot) {
     <hr>
     <div class="row big"><span>${kot.order.table ? `Table ${esc(kot.order.table.name)}` : esc(ORDER_TYPES[kot.order.type])}</span><span>#${esc(kot.order.orderNo)}</span></div>
     <div class="muted">${esc(when)}</div>
+    ${kot.order.notes ? `<div><b>Note: ${esc(kot.order.notes)}</b></div>` : ''}
     <hr>
     <table class="kot">${rows}</table>
     <hr>
+  `;
+}
+
+/** For the kitchen: stop making these. */
+export function cancelHtml(order: Order, items: OrderItem[], reason: string) {
+  const when = new Date().toLocaleTimeString('en-IN', { timeStyle: 'short' });
+  const rows = items
+    .map((i) => {
+      const kot = order.kots.find((k) => k.id === i.kotId);
+      const extra = [
+        i.modifiers.length ? `+ ${i.modifiers.map((m) => esc(m.name)).join(', ')}` : '',
+        i.notes ? `* ${esc(i.notes)}` : '',
+        kot ? `KOT #${esc(kot.kotNo)}` : '',
+      ]
+        .filter(Boolean)
+        .map((t) => `<div class="note">${t}</div>`)
+        .join('');
+      return `<tr><td class="n" style="text-align:left;padding:0 8px 0 0"><b>${Number(i.quantity)}</b></td><td><s>${esc(i.itemName)}${i.variantName ? ` (${esc(i.variantName)})` : ''}</s>${extra}</td></tr>`;
+    })
+    .join('');
+
+  return `
+    <h1>*** CANCEL ***</h1>
+    <hr>
+    <div class="row big"><span>${order.table ? `Table ${esc(order.table.name)}` : esc(ORDER_TYPES[order.type])}</span><span>#${esc(order.orderNo)}</span></div>
+    <div class="muted">${esc(when)}</div>
+    <hr>
+    <table class="kot">${rows}</table>
+    <hr>
+    <div>Reason: ${esc(reason)}</div>
   `;
 }

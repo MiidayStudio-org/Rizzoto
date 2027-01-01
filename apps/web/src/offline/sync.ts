@@ -8,6 +8,8 @@ import { offlineIdentity } from './cache';
 // Replies that mean "this already happened", which is fine when replaying
 const ALREADY_DONE = ['Nothing new to send to the kitchen', 'Already voided'];
 
+export const SKIPPED = 'Skipped because an earlier step failed';
+
 export async function enqueue(mutation: Omit<Mutation, 'status' | 'createdAt'>) {
   const me = await offlineIdentity();
   await db().outbox.add({
@@ -28,16 +30,21 @@ export async function refreshCounts() {
   setOfflineState({ pending, failed });
 }
 
-let running = false;
+let running: Promise<void> | null = null;
 
 /**
  * Send the outbox to the server, oldest first. Stops at the first network
  * error and tries again later; a request the server refuses is parked as
- * failed, together with anything after it for the same order.
+ * failed, together with anything after it for the same order. Callers share
+ * one run, and each waits for it to end.
  */
 export async function flush(queryClient: QueryClient) {
-  if (running || !getOfflineState().online) return;
-  running = true;
+  if (!running && !getOfflineState().online) return;
+  running ??= send(queryClient);
+  return running;
+}
+
+async function send(queryClient: QueryClient) {
   setOfflineState({ syncing: true });
 
   try {
@@ -59,6 +66,16 @@ export async function flush(queryClient: QueryClient) {
         break;
       }
       if (next.userId !== me.user.id || next.tenantId !== me.business.id) break;
+      // never ahead of an earlier step that is waiting for someone to look at it
+      const stuck = await db()
+        .outbox.where('orderId')
+        .equals(next.orderId)
+        .filter((m) => m.status === 'failed' && m.seq! < next.seq!)
+        .count();
+      if (stuck) {
+        await db().outbox.update(next.seq!, { status: 'failed', error: SKIPPED });
+        continue;
+      }
 
       try {
         const result = await api<unknown>(next.path, { method: next.method, body: next.body });
@@ -80,14 +97,14 @@ export async function flush(queryClient: QueryClient) {
           .modify((m) => {
             if (m.status === 'pending') {
               m.status = 'failed';
-              m.error = m.seq === next.seq ? message : 'Skipped because an earlier step failed';
+              m.error = m.seq === next.seq ? message : SKIPPED;
             }
           });
       }
       await refreshCounts();
     }
   } finally {
-    running = false;
+    running = null;
     await refreshCounts();
     setOfflineState({ syncing: false });
     queryClient.invalidateQueries({ queryKey: ['orders-active'] });
@@ -110,7 +127,55 @@ export async function failedMutations() {
   return db().outbox.where('status').equals('failed').toArray();
 }
 
-export async function dismissFailed(seq: number) {
-  await db().outbox.delete(seq);
+const failedOf = (orderId: string) =>
+  db()
+    .outbox.where('orderId')
+    .equals(orderId)
+    .filter((m) => m.status === 'failed');
+
+/**
+ * Sends an order's refused steps again, in the order staff made them. With a
+ * `table`, the order goes there instead of the one that was taken. Returns the
+ * first step that still did not reach the server, if any.
+ */
+export async function retryFailed(
+  orderId: string,
+  queryClient: QueryClient,
+  table?: { id: string; name: string },
+) {
+  const me = await offlineIdentity();
+  const steps = await failedOf(orderId).sortBy('seq');
+  if (!steps.length) return undefined;
+  // the queue only sends work of whoever is signed in
+  if (steps.some((m) => m.userId !== me.user.id || m.tenantId !== me.business.id))
+    throw new Error('Someone else made this order. Ask them to sign in here and try again.');
+
+  const placing = table && steps.find((m) => tableOf(m));
+  await db().transaction('rw', db().outbox, db().orders, async () => {
+    if (placing) {
+      await db().outbox.update(placing.seq!, {
+        body: { ...(placing.body as object), tableId: table.id },
+      });
+      await db().orders.update(orderId, { tableId: table.id, table });
+    }
+    await failedOf(orderId).modify((m) => {
+      m.status = 'pending';
+      delete m.error;
+    });
+  });
+  await refreshCounts();
+  const left = () => db().outbox.where('orderId').equals(orderId).sortBy('seq');
+  await flush(queryClient);
+  // that run may already have been finishing when these steps were put back
+  if ((await left())[0]?.status === 'pending') await flush(queryClient);
+  return (await left())[0];
+}
+
+/** The table this step puts the order on, if it does. */
+export const tableOf = (m: Mutation) => (m.body as { tableId?: string } | undefined)?.tableId;
+
+/** Gives up on everything of this order that the server refused. */
+export async function discardFailed(orderId: string) {
+  await failedOf(orderId).delete();
   await refreshCounts();
 }

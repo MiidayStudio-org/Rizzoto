@@ -365,4 +365,5 @@ ipcMain.handle('settings:save', async (_e, input: Partial<Config>) => {
 });
 
 ipcMain.handle('hub:sync', () => hub?.syncNow());
+ipcMain.handle('hub:retry', (_e, seq: number) => hub?.retryFailed(seq));
 ipcMain.handle('hub:dismiss', (_e, seq: number) => hub?.dismissFailed(seq));

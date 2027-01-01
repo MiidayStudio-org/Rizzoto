@@ -6,6 +6,7 @@ contextBridge.exposeInMainWorld('rizzoto', {
   printers: () => ipcRenderer.invoke('settings:printers'),
   testPrint: (kind: 'bill' | 'kot') => ipcRenderer.invoke('settings:test-print', kind),
   syncNow: () => ipcRenderer.invoke('hub:sync'),
+  retry: (seq: number) => ipcRenderer.invoke('hub:retry', seq),
   dismiss: (seq: number) => ipcRenderer.invoke('hub:dismiss', seq),
   onStatus: (fn: (status: unknown) => void) => {
     ipcRenderer.on('hub:status', (_e, status) => fn(status));
