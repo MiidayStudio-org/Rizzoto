@@ -1,3 +1,12 @@
+/*
+ * YEH FILE KYA KARTI HAI: Rooms aur room types banana, aur rooms ki safai ka status.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - RoomsManager: rooms sambhaalne ki screen
+ * - save: room ya room type save karta hai
+ * - status: room ka status badalta hai
+ */
+
 'use client';
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';

@@ -1,3 +1,16 @@
+/*
+ * YEH FILE KYA KARTI HAI: Dish ki photo save karne, hatane aur dikhane ke API routes.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - class PhotoDto: photo ka data
+ * - pictureType: file ko dekhkar batata hai ki woh sach mein JPG, PNG ya WebP hai
+ * - class PhotosController: photo ke routes
+ * - save: dish ki nayi photo save karta hai
+ * - remove: dish ki photo hatata hai
+ * - photo: photo dikhata hai; guest menu ke liye sabko khula hai
+ * - findItem: dekhta hai ki dish isi business ki hai
+ */
+
 import {
   BadRequestException,
   Body,

@@ -1,3 +1,23 @@
+/*
+ * YEH FILE KYA KARTI HAI: Hub ke HTTP kaam ke chhote helpers.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - class HttpError: status ke saath error
+ * - readBody: request ka data padhta hai; bahut bada ya dheema ho to rokta hai
+ * - cleanup: timer aur listeners hatata hai
+ * - fail: padhna rokkar error deta hai
+ * - onAbort: request beech mein tootne par error deta hai
+ * - onData: data ka tukda jodta hai aur size dekhta hai
+ * - onEnd: poora data jodkar deta hai
+ * - requestJson: request ke JSON ko padhta hai; galat ho to error
+ * - parseJson: JSON padhta hai; galat ho to kuch nahi deta
+ * - sendJson: JSON jawab bhejta hai
+ * - sendError: error ka jawab bhejta hai
+ * - parseCookies: cookies ko alag-alag karta hai
+ * - cookieHeader: cookies ko bhejne layak text banata hai
+ * - hash: text ka SHA-256 hash banata hai
+ */
+
 import crypto from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 

@@ -1,3 +1,10 @@
+/*
+ * YEH FILE KYA KARTI HAI: Order, KOT aur invoice ke number dene wala counter.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - nextNumber: agla number deta hai; do till ek saath maangein tab bhi alag number milta hai
+ */
+
 import { Prisma } from '@prisma/client';
 
 /**

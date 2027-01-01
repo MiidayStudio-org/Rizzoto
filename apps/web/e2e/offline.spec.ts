@@ -1,3 +1,12 @@
+/*
+ * YEH FILE KYA KARTI HAI: Browser tests: internet band hone par bhi till bill banaye aur baad mein
+ *   sync kare.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - setUpCafe: test ke liye cafe banata hai
+ * - signIn: login karta hai; limit lage to dobara koshish
+ */
+
 import { expect, test, type APIRequestContext } from '@playwright/test';
 
 // A till loses its connection mid-service, keeps billing, and everything

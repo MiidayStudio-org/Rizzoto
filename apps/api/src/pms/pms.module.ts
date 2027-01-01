@@ -1,3 +1,10 @@
+/*
+ * YEH FILE KYA KARTI HAI: Hotel ki services aur controller ko jodne wala module.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - class PmsModule: hotel ka module
+ */
+
 import { Module } from '@nestjs/common';
 import { PmsController } from './pms.controller';
 import { PmsAccessService } from './pms-access.service';

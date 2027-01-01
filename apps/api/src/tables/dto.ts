@@ -1,3 +1,13 @@
+/*
+ * YEH FILE KYA KARTI HAI: Table aur area ke forms ke data ki jaanch.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - trim: text ke aage-peeche ke space hatata hai
+ * - class AreaDto: area ka data, jaise Terrace
+ * - class TableDto: table ka data
+ * - class BulkTablesDto: ek saath kai tables banane ka data, jaise T1 se T12
+ */
+
 import { Transform } from 'class-transformer';
 import {
   IsBoolean,

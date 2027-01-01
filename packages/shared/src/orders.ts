@@ -1,3 +1,14 @@
+/*
+ * YEH FILE KYA KARTI HAI: Order types, payment methods aur outlet ki settings (service charge, KOT
+ *   print, QR order, discount limit).
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - needsManager: batata hai ki discount outlet ki limit se zyada hai ya nahi, yaani manager chahiye
+ *     ya nahi
+ * - discountRefusal: limit se zyada discount par dikhane wala message banata hai
+ * - outletSettings: saved settings mein jo cheez missing ho, uski default value bhar deta hai
+ */
+
 export const ORDER_TYPES = {
   DINE_IN: 'Dine in',
   TAKEAWAY: 'Takeaway',

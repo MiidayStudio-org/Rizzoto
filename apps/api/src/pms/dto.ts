@@ -1,3 +1,21 @@
+/*
+ * YEH FILE KYA KARTI HAI: Hotel ke forms ke data ki jaanch.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - trim: text ke aage-peeche ke space hatata hai
+ * - class EnableHotelDto: outlet par hotel chalu karne ka data
+ * - class RoomTypeDto: room type ka data
+ * - class UpdateRoomTypeDto: room type badalne ka data
+ * - class RoomDto: naye room ka data
+ * - class RoomStatusDto: room ka status
+ * - class ReservationDto: booking ka data
+ * - class ChangeStayDto: booking ki tareekh ya room badalne ka data
+ * - class CancelReservationDto: booking cancel karne ka data
+ * - class FolioEntryDto: guest ke khaate ki ek entry
+ * - class CloseDayDto: hotel ka din band karne ka data
+ * - class ChargeRoomDto: restaurant bill room par daalne ka data
+ */
+
 import { PartialType } from '@nestjs/mapped-types';
 import { Transform } from 'class-transformer';
 import { HotelRoomStatus, PaymentMethod } from '@prisma/client';

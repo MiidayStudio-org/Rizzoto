@@ -1,3 +1,7 @@
+/*
+ * YEH FILE KYA KARTI HAI: Desktop hub ke browser test ki settings. Koi function nahi hai.
+ */
+
 import { defineConfig } from '@playwright/test';
 
 // The hub runs inside the test; the cloud is the dev stack (pnpm dev, with

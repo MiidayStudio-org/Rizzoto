@@ -1,3 +1,11 @@
+/*
+ * YEH FILE KYA KARTI HAI: Outlet par hotel shuru karne ka form.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - BranchSetup: hotel branch banane ka form
+ * - save: zaroorat ho to outlet banata hai, phir hotel chalu karta hai
+ */
+
 'use client';
 
 import { useState } from 'react';

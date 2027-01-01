@@ -1,3 +1,12 @@
+/*
+ * YEH FILE KYA KARTI HAI: Kitchen screen: naye KOT dikhte hain, aur chef Start ya Ready dabata hai.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - KitchenPage: saare KOT station ke hisaab se dikhata hai
+ * - useNow: har 15 second mein time badalta hai, taaki KOT ka time sahi dikhe
+ * - chime: naya KOT aane par ghanti bajata hai
+ */
+
 'use client';
 
 import { ORDER_TYPES } from '@pos/shared';

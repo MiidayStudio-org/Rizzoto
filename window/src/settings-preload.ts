@@ -1,3 +1,9 @@
+/*
+ * YEH FILE KYA KARTI HAI: Settings window ko desktop app se jodta hai: settings padhna aur save
+ *   karna (load, save), printers, testPrint, sync (syncNow, retry, dismiss) aur update (checkUpdate,
+ *   installUpdate). onStatus aur onUpdate naya haal dete hain.
+ */
+
 import { contextBridge, ipcRenderer } from 'electron';
 
 contextBridge.exposeInMainWorld('rizzoto', {

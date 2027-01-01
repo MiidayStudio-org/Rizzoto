@@ -1,3 +1,14 @@
+/*
+ * YEH FILE KYA KARTI HAI: Browser test: internet band hone par bhi tablets hub ke zariye billing
+ *   karte rahein.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - signIn: test user ka login karta hai
+ * - post: request bhejta hai aur limit lagne par dobara koshish karta hai
+ * - setUpCafe: test ke liye naya cafe banata hai
+ * - openContext: test ke liye alag browser kholta hai, print band karke
+ */
+
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

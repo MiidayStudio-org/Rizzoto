@@ -1,3 +1,33 @@
+/*
+ * YEH FILE KYA KARTI HAI: POS ke saare kaam server tak pahunchata hai. Internet na ho to till ki
+ *   apni copy badalta hai aur kaam ko baad mein bhejne ke liye line mein rakhta hai.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - class OfflineError: woh error jo offline mein kaam na ho sakne par aata hai
+ * - needsConnection: "iske liye internet chahiye" wala error banata hai
+ * - usePosActions: POS ke saare kaam ek jagah deta hai
+ * - show: badla hua order turant screen par dikhata hai
+ * - either: pehle server par koshish karta hai, connection na ho to offline karta hai
+ * - queue: kaam ko baad mein bhejne ki line mein rakhta hai
+ * - today: aaj ka business day deta hai
+ * - localNumber: offline order ya KOT ka number deta hai
+ * - localInvoiceNo: offline bill ka invoice number banata hai
+ * - localActive: till mein save chal rahe orders deta hai
+ * - checkTableFree: table khaali hai ya nahi dekhta hai
+ * - sendLines: chuni hui dishes order mein save karta hai
+ * - requireShift: shift khuli na ho to payment rokta hai
+ * - bill: bill banata hai aur bache KOT bhi deta hai
+ * - createOrder: naya order kholta hai
+ * - setQuantity: dish ki quantity badalta hai; 0 par hata deta hai
+ * - cancelSent: kitchen ja chuki dish cancel karta hai (internet zaroori)
+ * - sendKot: nayi dishes kitchen bhejta hai
+ * - pay: payment leta hai; bill na bana ho to pehle banata hai
+ * - setDiscount: discount lagata ya hatata hai
+ * - update: table, guest ya note badalta hai
+ * - voidOrder: order radd karta hai
+ * - reopen: bill wapas kholta hai (internet zaroori)
+ */
+
 'use client';
 
 import { businessDate, financialYear, type OrderType, type PaymentMethod } from '@pos/shared';

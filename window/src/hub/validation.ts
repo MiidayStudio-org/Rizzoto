@@ -1,3 +1,19 @@
+/*
+ * YEH FILE KYA KARTI HAI: Offline aaye data ki jaanch, taaki galat data save na ho.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - uuid: id sahi format mein hai ya nahi
+ * - text: text ki lambai ka check banata hai
+ * - number: number ki had aur decimal ka check banata hai
+ * - oneOf: value di hui list mein se ho, yeh check
+ * - optional: value na ho to bhi chalega
+ * - clearable: null bhi chalega, yaani purani value hatao
+ * - array: list ki lambai aur har cheez ka check
+ * - unique: list mein koi value do baar na ho
+ * - object: object ke har field ka check; anjaan field mana
+ * - validateMutation: har request ke liye sahi check lagata hai
+ */
+
 import { HttpError } from './http';
 
 type Check = (value: any) => boolean;

@@ -1,3 +1,8 @@
+/*
+ * YEH FILE KYA KARTI HAI: Help website ko apne computer par dekhne ke liye chhota server. Koi alag
+ *   function nahi hai.
+ */
+
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';

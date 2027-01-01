@@ -1,3 +1,8 @@
+/*
+ * YEH FILE KYA KARTI HAI: Poori web app ka common design: rang, light/dark theme, font aur
+ *   animation.
+ */
+
 @import 'tailwindcss';
 
 @custom-variant dark (&:where(.dark, .dark *));

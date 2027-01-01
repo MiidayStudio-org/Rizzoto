@@ -1,3 +1,13 @@
+/*
+ * YEH FILE KYA KARTI HAI: Customers page: list, search, udhaar aur customer ki details.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - CustomersPage: customers ki list wala page
+ * - CustomerSheet: customer jodne, badalne aur udhaar chukane wala side panel
+ * - refresh: badlav ke baad customer ka data dobara mangwata hai
+ * - set: form ke ek field ki value badalta hai
+ */
+
 'use client';
 
 import { formatMoney, PAYMENT_METHODS, type PaymentMethod } from '@pos/shared';

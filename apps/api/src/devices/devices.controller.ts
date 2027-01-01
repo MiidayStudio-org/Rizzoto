@@ -1,3 +1,18 @@
+/*
+ * YEH FILE KYA KARTI HAI: POS till (device) register karne aur PIN login ke API routes.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - class RegisterDto: till register karne ka data
+ * - class PinDto: PIN login ka data
+ * - class DevicesController: devices ke routes
+ * - list: outlet ke till ki list deta hai
+ * - register: is browser ko till banata hai
+ * - revoke: till ko hata deta hai
+ * - me: is till ke aakhri order, KOT aur invoice number deta hai
+ * - current: lock screen ke liye till aur staff ki list deta hai
+ * - pin: PIN se staff ka login karta hai
+ */
+
 import {
   BadRequestException,
   Body,

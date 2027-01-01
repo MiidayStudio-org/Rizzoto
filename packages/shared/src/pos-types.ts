@@ -1,3 +1,8 @@
+/*
+ * YEH FILE KYA KARTI HAI: POS ke data ke types: order, item, KOT, menu, shift. Sirf TypeScript ke
+ *   types hain, koi function nahi.
+ */
+
 import type { FoodType } from './business';
 import type { OrderType, OutletSettings, PaymentMethod } from './orders';
 

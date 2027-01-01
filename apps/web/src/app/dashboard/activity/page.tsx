@@ -1,3 +1,11 @@
+/*
+ * YEH FILE KYA KARTI HAI: Activity page: owner ko dikhata hai ki kisne kab kya badla.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - ActivityPage: activity ki list, filter aur "aur dikhao" wala page
+ * - describe: log ki entry ko aasan English vaakya mein badalta hai
+ */
+
 'use client';
 
 import { formatMoney } from '@pos/shared';

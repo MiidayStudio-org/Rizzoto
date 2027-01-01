@@ -1,3 +1,11 @@
+/*
+ * YEH FILE KYA KARTI HAI: Offline kaam jab server par aata hai, uske time aur number ki jaanch.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - clientTime: till ka bheja asli time maanta hai, par future ka ya bahut purana nahi
+ * - requireDevicePrefix: dekhta hai ki offline number usi till ke code se shuru hota hai
+ */
+
 import { BadRequestException } from '@nestjs/common';
 import type { AuthUser } from '../auth/decorators';
 

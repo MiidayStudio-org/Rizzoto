@@ -1,3 +1,16 @@
+/*
+ * YEH FILE KYA KARTI HAI: Internet na ho tab bhi tablets aur kitchen screen ko live updates deta
+ *   hai.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - class LocalEvents: live updates bhejne wala hissa
+ * - attach: ek screen ko live updates se jodta hai
+ * - emit: outlet ki screens ko badlav ki khabar deta hai
+ * - closeAll: sab connections band karta hai, taaki woh dobara jud sakein
+ * - stop: updates poori tarah band karta hai
+ * - write: sahi screens ko message likhta hai; session khatam ho to hata deta hai
+ */
+
 import type { ServerResponse } from 'node:http';
 
 type Event = { type: 'order' | 'kot' | 'table' | 'shift'; id?: string };

@@ -1,3 +1,12 @@
+/*
+ * YEH FILE KYA KARTI HAI: Tests: requests kai API objects mein sahi bantti hain ya nahi.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - objects: nakli API objects banata hai
+ * - stub: ek nakli object deta hai
+ * - send: ek test request bhejta hai
+ */
+
 const assert = require('node:assert/strict');
 const test = require('node:test');
 const { Admission, MAX_ACTIVE, routeToApi } = require('../dist/platform/api-router');

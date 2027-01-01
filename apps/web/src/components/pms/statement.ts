@@ -1,3 +1,11 @@
+/*
+ * YEH FILE KYA KARTI HAI: Hotel guest ke khaate ka print.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - hotelStatementHtml: guest ka hisaab print ke liye banata hai
+ * - amount: paise ko 2 decimal mein likhta hai
+ */
+
 import { esc } from '@/lib/print';
 import type { Folio, HotelProperty } from './types';
 

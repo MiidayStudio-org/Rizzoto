@@ -1,3 +1,22 @@
+/*
+ * YEH FILE KYA KARTI HAI: Desktop app yahan se shuru hoti hai: window, tray icon, hub, printing aur
+ *   update.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - logFile: log file ka path deta hai
+ * - log: log file mein ek line likhta hai
+ * - wait: thodi der rukta hai
+ * - start: app ki saari cheezein shuru karta hai
+ * - runHub: hub chalu karta hai; port busy ho to dobara koshish karta hai
+ * - showStatus: hub ka haal tray aur settings mein dikhata hai
+ * - showUpdate: naya version taiyaar hone ki khabar deta hai
+ * - confirmRestart: update ke liye restart karne se pehle puchhta hai
+ * - showMain: POS ki window kholta hai
+ * - openSettings: settings ki window kholta hai
+ * - createTray: tray ka icon banata hai
+ * - buildTrayMenu: tray icon ka menu banata hai
+ */
+
 import fs from 'node:fs';
 import path from 'node:path';
 import {

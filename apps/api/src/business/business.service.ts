@@ -1,3 +1,19 @@
+/*
+ * YEH FILE KYA KARTI HAI: Business aur outlet ka data, aur yeh check ki user us outlet mein kaam kar
+ *   sakta hai ya nahi.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - class BusinessService: business aur outlet ki service
+ * - getBusiness: business ki details deta hai
+ * - updateBusiness: business ki details save karta hai
+ * - listOutlets: woh outlets deta hai jo user dekh sakta hai
+ * - createOutlet: naya outlet banata hai
+ * - updateOutlet: outlet badalta hai; settings ko purani settings ke saath milata hai
+ * - outletFor: outlet tabhi deta hai jab user ko wahan ki access ho
+ * - findOutlet: outlet dhoondhta hai; na mile to error deta hai
+ * - stateName: state code se state ka naam deta hai
+ */
+
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { INDIAN_STATES, outletSettings } from '@pos/shared';
 import { AuthUser } from '../auth/decorators';

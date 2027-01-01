@@ -1,3 +1,12 @@
+/*
+ * YEH FILE KYA KARTI HAI: Login ki cookies lagane, hatane aur padhne ka kaam.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - setCookie: surakshit settings ke saath cookie lagata hai
+ * - clearCookie: cookie hatata hai
+ * - readSessionToken: session token cookie se, ya na mile to Authorization header se nikaalta hai
+ */
+
 import type { CookieOptions, Request, Response } from 'express';
 
 export const SESSION_COOKIE = 'pos_session';

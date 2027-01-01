@@ -1,3 +1,11 @@
+/*
+ * YEH FILE KYA KARTI HAI: Rizzoto ka logo.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - LogoMark: sirf "r." wala nishaan
+ * - Logo: nishaan aur naam, link ke saath
+ */
+
 import Link from 'next/link';
 import { cn } from '@/lib/cn';
 

@@ -1,3 +1,11 @@
+/*
+ * YEH FILE KYA KARTI HAI: Naya business banane wale form ke data ki jaanch.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - trim: text ke aage-peeche ke space hatata hai
+ * - class OnboardingDto: naye business aur owner ka data
+ */
+
 import { Transform } from 'class-transformer';
 import { IsEnum, IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
 import { BusinessType } from '@prisma/client';

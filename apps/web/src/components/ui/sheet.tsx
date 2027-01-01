@@ -1,3 +1,15 @@
+/*
+ * YEH FILE KYA KARTI HAI: Side se khulne wala panel aur beech ka popup.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - Sheet: right side se khulne wala panel
+ * - Dialog: beech mein khulne wala chhota popup
+ * - useMounted: page browser mein taiyaar hai ya nahi
+ * - useEscape: Esc dabane par band karta hai
+ * - onKey: dabaya gaya button Esc hai ya nahi dekhta hai
+ * - useScrollLock: panel khula ho to peeche ka page scroll nahi hone deta
+ */
+
 'use client';
 
 import { AnimatePresence } from 'motion/react';

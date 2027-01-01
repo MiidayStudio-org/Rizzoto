@@ -1,3 +1,11 @@
+/*
+ * YEH FILE KYA KARTI HAI: Web app (Next.js) ki settings.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - rewrites: /api wali requests API server ko bhejta hai
+ * - headers: har page par security headers lagata hai
+ */
+
 import path from 'node:path';
 import type { NextConfig } from 'next';
 

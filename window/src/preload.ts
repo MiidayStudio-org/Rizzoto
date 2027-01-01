@@ -1,3 +1,8 @@
+/*
+ * YEH FILE KYA KARTI HAI: POS page ko desktop app se jodta hai. Page ke liye do kaam: print (bill ya
+ *   KOT print karna) aur openSettings (settings kholna).
+ */
+
 import { contextBridge, ipcRenderer } from 'electron';
 
 // What the POS page can ask of the desktop app. The web app checks for

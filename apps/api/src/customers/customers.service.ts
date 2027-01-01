@@ -1,3 +1,18 @@
+/*
+ * YEH FILE KYA KARTI HAI: Customers ka data, unki order history aur udhaar.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - class CustomersService: customers ki service
+ * - list: customers dhoondhkar page ke hisaab se deta hai
+ * - lookup: phone se customer deta hai
+ * - get: customer ki details aur sirf allowed outlets ke orders deta hai
+ * - create: customer save karta hai
+ * - update: customer badalta hai
+ * - settleDues: customer ka udhaar kam karta hai aur cash ho to drawer mein jodta hai
+ * - toData: form ki tareekhon ko database ke format mein badalta hai
+ * - find: customer dhoondhta hai; na mile to error deta hai
+ */
+
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PaymentMethod, Prisma } from '@prisma/client';
 import { AuditService } from '../audit/audit.service';

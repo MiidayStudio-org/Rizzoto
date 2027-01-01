@@ -1,3 +1,14 @@
+/*
+ * YEH FILE KYA KARTI HAI: Staff aur role ke forms ke data ki jaanch.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - trim: text ke aage-peeche ke space hatata hai
+ * - clearable: khaali input ko null banata hai, yaani "hata do"
+ * - class CreateStaffDto: naye staff ka data
+ * - class UpdateStaffDto: staff badalne ka data
+ * - class RoleDto: role ka data
+ */
+
 import { PartialType } from '@nestjs/mapped-types';
 import { Transform } from 'class-transformer';
 import {

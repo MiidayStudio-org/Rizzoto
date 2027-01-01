@@ -1,3 +1,10 @@
+/*
+ * YEH FILE KYA KARTI HAI: API ko Cloudflare par chalane layak ek file mein build karta hai.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - setup: build ke waqt Prisma ki sahi file lagata hai
+ */
+
 import { build } from 'esbuild';
 import { createRequire, isBuiltin } from 'node:module';
 import { resolve } from 'node:path';

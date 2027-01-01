@@ -1,3 +1,29 @@
+/*
+ * YEH FILE KYA KARTI HAI: Orders aur POS menu ke API routes. Kaam OrdersService karti hai, yahan
+ *   permission check hoti hai.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - class OrdersController: orders ke routes
+ * - menu: POS ka menu deta hai
+ * - setStock: dish ko "khatam" ya "available" karta hai
+ * - active: chal rahe orders deta hai
+ * - history: purane orders deta hai
+ * - get: ek order deta hai
+ * - create: naya order kholta hai
+ * - update: order ki table, guest ya note badalta hai
+ * - addItems: order mein dishes jodta hai
+ * - updateItem: item ki quantity ya note badalta hai
+ * - cancelItem: item cancel karta hai
+ * - sendKot: naye items kitchen bhejta hai
+ * - setDiscount: discount lagata hai
+ * - removeDiscount: discount hatata hai
+ * - bill: final bill banata hai
+ * - reopen: bill wapas kholta hai
+ * - pay: payment leta hai
+ * - chargeRoom: bill hotel ke room mein jodta hai
+ * - void: order radd karta hai
+ */
+
 import {
   BadRequestException,
   Body,

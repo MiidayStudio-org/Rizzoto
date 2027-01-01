@@ -1,3 +1,7 @@
+/*
+ * YEH FILE KYA KARTI HAI: Web app ke browser tests ki settings. Koi function nahi hai.
+ */
+
 import { defineConfig } from '@playwright/test';
 
 // Runs against the dev servers (pnpm dev). The API must have DEV_LOGIN_CODE set.

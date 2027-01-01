@@ -1,3 +1,5 @@
+# YEH FILE KYA KARTI HAI: Web app ka Docker image banata hai (apne server par chalane ke liye).
+
 # Build from the repo root:  docker build -f apps/web/Dockerfile .
 FROM node:22-bookworm-slim AS base
 RUN corepack enable

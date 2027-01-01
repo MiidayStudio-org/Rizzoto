@@ -1,3 +1,10 @@
+/*
+ * YEH FILE KYA KARTI HAI: Poori app ka common button.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - Button: rang, size aur loading ke saath button
+ */
+
 import { forwardRef } from 'react';
 import { cn } from '@/lib/cn';
 import { Spinner } from './spinner';

@@ -1,3 +1,12 @@
+/*
+ * YEH FILE KYA KARTI HAI: Till ki lock screen: staff apna naam chunkar PIN daalta hai.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - LockPage: staff ki list aur PIN pad dikhata hai
+ * - onKey: keyboard se PIN likhne deta hai
+ * - Key: PIN pad ka ek button
+ */
+
 'use client';
 
 import { useQuery } from '@tanstack/react-query';

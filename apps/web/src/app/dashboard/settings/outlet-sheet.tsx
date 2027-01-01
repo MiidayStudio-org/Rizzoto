@@ -1,3 +1,13 @@
+/*
+ * YEH FILE KYA KARTI HAI: Outlet ki details aur settings ka panel: service charge, discount limit,
+ *   bill footer, KOT print.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - settingsForm: saved settings ko form ke liye taiyaar karta hai
+ * - OutletSheet: outlet banane ya badalne ka form
+ * - set: form ke ek field ki value badalta hai
+ */
+
 'use client';
 
 import { DEFAULT_OUTLET_SETTINGS, INDIAN_STATES, outletSettings } from '@pos/shared';

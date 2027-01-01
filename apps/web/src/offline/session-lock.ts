@@ -1,3 +1,14 @@
+/*
+ * YEH FILE KYA KARTI HAI: Logout ke baad purana data dikhne se rokta hai, saare tabs mein.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - sessionVersion: abhi ke session ka number deta hai
+ * - changed: session badalne ki khabar sab jagah deta hai
+ * - sessionLocked: session lock hai ya nahi
+ * - lockSession: session lock karta hai
+ * - unlockSession: naye login ke baad lock kholta hai
+ */
+
 const KEY = 'pos.sessionLocked';
 let locked = false;
 let generation = 0;

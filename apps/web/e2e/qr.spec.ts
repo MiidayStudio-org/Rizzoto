@@ -1,3 +1,11 @@
+/*
+ * YEH FILE KYA KARTI HAI: Browser tests: guest QR se order kare aur staff ko Accept karne tak alert
+ *   mile.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - notes: kitni notification aayi, ginta hai
+ */
+
 import { expect, test } from '@playwright/test';
 import { setUp } from './qr-setup';
 

@@ -1,3 +1,8 @@
+/*
+ * YEH FILE KYA KARTI HAI: Shared package ka darwaza. Baaki files ko yahan se export karta hai, taaki
+ *   sab "@pos/shared" se import kar sakein. Ismein koi function nahi hai.
+ */
+
 export * from './permissions';
 export * from './business';
 export * from './money';

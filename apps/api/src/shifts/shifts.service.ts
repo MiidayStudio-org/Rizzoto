@@ -1,3 +1,21 @@
+/*
+ * YEH FILE KYA KARTI HAI: Cash drawer ki shift: kholna, cash in/out, band karna aur hisaab.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - class ShiftsService: shift ki service
+ * - current: outlet ki khuli shift deta hai
+ * - history: purani shifts ki list deta hai
+ * - open: shift kholta hai; ek outlet par ek hi khul sakti hai
+ * - addCash: drawer mein cash in ya out likhta hai
+ * - close: shift band karta hai aur farak nikaalta hai; bina payment wale bill hon to rokta hai
+ * - get: ek shift ka poora hisaab deta hai
+ * - withSummary: payments ka jod aur drawer mein kitna cash hona chahiye, woh nikaalta hai
+ * - findOpen: khuli shift dhoondhta hai; band ho to error
+ * - userNames: user id se naam deta hai
+ * - sum: numbers ko jodta hai
+ * - round2: 2 decimal tak round karta hai
+ */
+
 import {
   BadRequestException,
   ConflictException,

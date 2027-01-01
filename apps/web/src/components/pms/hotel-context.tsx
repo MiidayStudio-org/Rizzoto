@@ -1,3 +1,13 @@
+/*
+ * YEH FILE KYA KARTI HAI: Hotel screens ka common data aur dhaancha.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - HotelLink: hotel ke andar ka link; POS mein page badle bina kholta hai
+ * - useHotel: chune hue hotel ka data deta hai
+ * - HotelLayout: hotel chunne, tabs aur permission ka dhaancha
+ * - branchSaved: naya hotel banne par uski settings kholta hai
+ */
+
 'use client';
 
 import { useQuery } from '@tanstack/react-query';

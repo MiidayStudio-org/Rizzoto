@@ -1,3 +1,12 @@
+/*
+ * YEH FILE KYA KARTI HAI: Hub ke data ko encrypt karna, jab hub bina desktop app ke chale.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - keyProtection: di hui key se encrypt aur decrypt banata hai
+ * - encrypt: text ko encrypt karta hai
+ * - decrypt: encrypted data ko wapas text banata hai
+ */
+
 import crypto from 'node:crypto';
 
 export interface Protection {

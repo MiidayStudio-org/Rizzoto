@@ -1,3 +1,15 @@
+/*
+ * YEH FILE KYA KARTI HAI: Desktop app ka naya version dhoondhna aur lagana.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - updateState: update ka abhi ka haal deta hai
+ * - updatesEnabled: update ki suvidha chalu hai ya nahi
+ * - set: haal badalkar khabar deta hai
+ * - startUpdates: update ki jaanch shuru karta hai
+ * - checkNow: abhi naya version dhoondhta hai
+ * - installNow: download hua version lagakar app dobara kholta hai
+ */
+
 import { app } from 'electron';
 import { autoUpdater } from 'electron-updater';
 import { readFileSync } from 'node:fs';

@@ -1,3 +1,12 @@
+/*
+ * YEH FILE KYA KARTI HAI: POS ki pehli screen: saari tables aur chal rahe orders.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - Floor: khaali aur busy tables dikhata hai; tap par order khulta hai
+ * - create: naya order kholta hai; double tap par do order nahi banne deta
+ * - useNow: har aadhe minute mein table ka time badalta hai
+ */
+
 'use client';
 
 import { formatMoney, ORDER_TYPES, type OrderType } from '@pos/shared';

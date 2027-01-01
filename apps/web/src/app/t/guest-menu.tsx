@@ -1,3 +1,25 @@
+/*
+ * YEH FILE KYA KARTI HAI: Table ka QR scan karne par guest ko dikhne wali screen: menu, cart, order,
+ *   waiter call aur bill.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - class GuestError: guest ki request fail hone ka error
+ * - call: guest wale API ko request bhejta hai (staff login se alag)
+ * - GuestMenu: QR ke code se menu kholta hai
+ * - Menu: menu, search aur cart dikhata hai
+ * - unit: cart ki ek dish ka daam nikaalta hai
+ * - setCart: cart badalta hai
+ * - add: dish cart mein daalta hai; wahi ho to quantity badhata hai
+ * - change: cart ki dish ki quantity ghatata ya badhata hai
+ * - Row: total ki ek line
+ * - Stepper: + aur - wala button
+ * - Visit: waiter bulane, bill maangne aur bill dekhne ka hissa
+ * - keep: guest ke visit ka naya data yaad rakhta hai
+ * - finished: batata hai ki order poora ho chuka hai ya nahi
+ * - SentOrders: bheje hue orders ka haal dikhata hai
+ * - useSaved: cart aur orders ko phone mein yaad rakhta hai
+ */
+
 'use client';
 
 import {

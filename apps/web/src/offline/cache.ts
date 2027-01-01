@@ -1,3 +1,16 @@
+/*
+ * YEH FILE KYA KARTI HAI: Server ka aakhri jawab yaad rakhta hai, taaki offline mein bhi screen
+ *   khule.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - cachedApi: server se data laata hai; connection na ho to saved copy deta hai
+ * - forgetSession: logout par saved screens hatata hai, par bina bheja kaam bachata hai
+ * - offlineIdentity: offline mein kaam kar rahe user ki pehchaan deta hai; time khatam ho to rokta
+ *     hai
+ * - authorizeOfflineOutlet: offline user is outlet mein kaam kar sakta hai ya nahi
+ * - readCache: saved data padhta hai
+ */
+
 import { api, ApiError, isOffline } from '@/lib/api';
 import { db } from './db';
 import { lockSession, sessionLocked, sessionVersion } from './session-lock';

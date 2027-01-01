@@ -1,3 +1,7 @@
+/*
+ * YEH FILE KYA KARTI HAI: Help website ke saare guides ka likha hua content. Koi function nahi hai.
+ */
+
 /* Public product guides. Keep capability claims aligned with the application. */
 window.RIZZOTO_GUIDES = [
   {

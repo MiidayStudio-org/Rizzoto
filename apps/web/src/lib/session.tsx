@@ -1,3 +1,16 @@
+/*
+ * YEH FILE KYA KARTI HAI: Login user, uska outlet aur permissions saari screens tak pahunchata hai.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - useMeQuery: server se login user ki jaankari laata hai
+ * - useLastMe: pichhli baar ka user deta hai, taaki screen jaldi khule
+ * - SessionProvider: user aur outlet ko saari screens tak pahunchata hai
+ * - setOutletId: outlet badalta hai aur yaad rakhta hai
+ * - can: user ke paas permission hai ya nahi
+ * - useSession: kisi bhi screen mein user ka data deta hai
+ * - isUnauthorized: error login na hone ka hai ya nahi
+ */
+
 'use client';
 
 import type { Permission } from '@pos/shared';

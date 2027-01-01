@@ -1,3 +1,15 @@
+/*
+ * YEH FILE KYA KARTI HAI: Dish chunne ka popup: size, add-ons, quantity aur kitchen ke liye note.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - ItemPicker: dish ke options chunne ka popup
+ * - toggle: add-on chunta ya hatata hai
+ * - NoteInput: kitchen note likhne ka input, tayyar sujhavon ke saath
+ * - KitchenNote: order mein lagi dish par note likhne ka popup
+ * - Group: options ka ek group dikhata hai
+ * - Choice: ek option ka button
+ */
+
 'use client';
 
 import { formatMoney, orderEngine, type OrderType } from '@pos/shared';

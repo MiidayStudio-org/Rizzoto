@@ -1,3 +1,12 @@
+/*
+ * YEH FILE KYA KARTI HAI: Hub ko bina desktop window ke, command se chalane ka tarika.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - arg: command mein di hui value padhta hai
+ * - run: di hui settings ke saath hub chalu karta hai
+ * - stop: hub band karke program khatam karta hai
+ */
+
 import path from 'node:path';
 import fs from 'node:fs';
 import { startHub } from './hub';

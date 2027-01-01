@@ -1,3 +1,11 @@
+/*
+ * YEH FILE KYA KARTI HAI: Restaurant ka bill hotel ke room par daalne ka panel.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - ChargeRoomSheet: ruke hue guests ki list dikhata hai
+ * - charge: chune guest ke khaate mein bill daalta hai
+ */
+
 'use client';
 
 import { useQuery } from '@tanstack/react-query';

@@ -1,3 +1,7 @@
+/*
+ * YEH FILE KYA KARTI HAI: Hotel ke data ke types. Koi function nahi hai.
+ */
+
 export type HotelProperty = {
   id: string;
   outletId: string;

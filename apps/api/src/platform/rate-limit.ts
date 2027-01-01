@@ -1,3 +1,15 @@
+/*
+ * YEH FILE KYA KARTI HAI: Cloudflare par request ki limit ginta hai, taaki koi baar-baar login jaisi
+ *   cheez try na kar sake.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - class RateLimitObject: ek key ki ginti rakhne wala Durable Object
+ * - fetch: ginti badhata hai aur batata hai ki block hai ya nahi
+ * - alarm: time poora hone par purani ginti saaf karta hai
+ * - class WorkerRateLimitStorage: NestJS ke rate limit ko us object se jodta hai
+ * - increment: ek request ginkar limit ka haal deta hai
+ */
+
 import { ServiceUnavailableException } from '@nestjs/common';
 import type { ThrottlerStorage } from '@nestjs/throttler';
 import { objectStub, workerContext } from './worker-context';

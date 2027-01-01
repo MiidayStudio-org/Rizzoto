@@ -1,3 +1,11 @@
+/*
+ * YEH FILE KYA KARTI HAI: Login ka darwaza: login hone par hi screen dikhti hai.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - SessionGate: user ka data laata hai; login na ho to login page par bhejta hai
+ * - check: dekhta hai ki session lock ya khatam to nahi hua
+ */
+
 'use client';
 
 import { useRouter } from 'next/navigation';

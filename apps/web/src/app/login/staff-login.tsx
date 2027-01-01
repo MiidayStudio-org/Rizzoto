@@ -1,3 +1,12 @@
+/*
+ * YEH FILE KYA KARTI HAI: Staff ka login: business code, employee ID aur password.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - StaffLogin: staff login ka form
+ * - set: form ke ek field ki value badalta hai
+ * - submit: details server ko bhejkar login karta hai
+ */
+
 'use client';
 
 import { useState } from 'react';

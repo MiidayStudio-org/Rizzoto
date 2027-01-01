@@ -1,3 +1,12 @@
+/*
+ * YEH FILE KYA KARTI HAI: Hotel reception: aane-jaane wale guests, bookings aur calendar.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - Reception: bookings dikhane ki screen
+ * - create: nayi booking save karta hai
+ * - newBooking: nayi booking ka form kholta hai
+ */
+
 'use client';
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';

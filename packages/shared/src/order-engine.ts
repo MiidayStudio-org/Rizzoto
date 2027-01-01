@@ -1,3 +1,24 @@
+/*
+ * YEH FILE KYA KARTI HAI: Order ka engine: bina internet ke bhi order banana, item jodna, KOT,
+ *   discount, bill aur payment karna. Offline POS aur desktop hub ise use karte hain. Yeh order ki
+ *   nayi copy lautata hai, kahin save nahi karta.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - str: amount ko round karke text banata hai, jaise server bhejta hai
+ * - priceOf: dish ka sahi daam deta hai (order type, variant ya normal price)
+ * - newOrder: naya khaali order banata hai
+ * - addItems: order mein dishes jodta hai aur total dobara nikaalta hai
+ * - setQuantity: item ki quantity badalta hai; 0 ho to item hata deta hai
+ * - sendToKitchen: jo items abhi kitchen nahi gaye, unka KOT banata hai
+ * - setDiscount: discount lagata ya hatata hai
+ * - bill: bache items kitchen bhejkar invoice number ke saath final bill banata hai
+ * - pay: payment jodta hai aur change nikaalta hai; due se zyada sirf cash mein le sakte hain
+ * - update: table, guest, covers ya note badalta hai
+ * - keep: nayi value na aayi ho to purani value rakhta hai
+ * - calculateTotals: order ki items se calculateBill ko bulata hai
+ * - recalc: har item aur poore order ke total dobara likhta hai
+ */
+
 import { calculateBill } from './bill';
 import { toPaise } from './money';
 import type { OrderType, PaymentMethod } from './orders';

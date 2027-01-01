@@ -1,3 +1,10 @@
+/*
+ * YEH FILE KYA KARTI HAI: Naya unique id banana.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - newId: random id (UUID) deta hai
+ */
+
 // crypto.randomUUID only exists on https / localhost. A till opened over
 // plain http on the shop's LAN still needs ids, so fall back to getRandomValues.
 export function newId(): string {

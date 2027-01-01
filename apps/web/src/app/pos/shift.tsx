@@ -1,3 +1,21 @@
+/*
+ * YEH FILE KYA KARTI HAI: Cash shift ki screen: kholna, cash in/out aur band karna.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - ShiftBanner: shift kholne ya sambhaalne ki patti
+ * - OpenShift: shift kholne ka popup
+ * - submit: shuruaati cash ke saath shift kholta hai
+ * - ManageShift: chal rahi shift ka popup
+ * - refresh: shift ka data dobara mangwata hai
+ * - addCash: drawer mein cash in ya out likhta hai
+ * - close: ginti ke cash ke saath shift band karta hai aur report print karta hai
+ * - Stat: ek amount ka dabba
+ * - MoneyInput: ₹ ke saath amount likhne ka input
+ * - shiftReport: shift ki print hone wali report banata hai
+ * - row: report ki ek line banata hai
+ * - time: time ko padhne layak likhta hai
+ */
+
 'use client';
 
 import { formatMoney, PAYMENT_METHODS } from '@pos/shared';

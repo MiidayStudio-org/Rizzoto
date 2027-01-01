@@ -1,3 +1,15 @@
+/*
+ * YEH FILE KYA KARTI HAI: Desktop app ki settings wali window ka kaam: server ka address, printer,
+ *   sync aur update.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - fill: printers ki list dropdown mein bharta hai
+ * - showStatus: online, offline ya sync ka haal dikhata hai
+ * - showUpdate: naye version ka haal aur button dikhata hai
+ * - cleanError: error ka message saaf karta hai
+ * - init: window khulte hi saved settings bharta hai
+ */
+
 const form = document.getElementById('form');
 const errorBox = document.getElementById('error');
 

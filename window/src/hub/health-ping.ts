@@ -1,3 +1,21 @@
+/*
+ * YEH FILE KYA KARTI HAI: Thodi-thodi der mein dekhta hai ki cloud server chal raha hai.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - retryAfter: server ne kitna rukne ko kaha, woh nikaalta hai
+ * - startHealthPing: yeh jaanch shuru karta hai
+ * - log: jaanch ki baat log mein likhta hai
+ * - probe: server ko ek request bhejkar dekhta hai
+ * - finish: jaanch ka natija ek hi baar deta hai
+ * - failure: fail hui jaanch ka natija banata hai
+ * - schedule: agli jaanch ka time lagata hai
+ * - run: ek jaanch karke agli tay karta hai
+ * - cancel: chal rahi jaanch rokta hai
+ * - pause: jaanch thodi der ke liye band karta hai
+ * - resume: jaanch dobara shuru karta hai
+ * - stop: jaanch hamesha ke liye band karta hai
+ */
+
 import type { ClientRequest } from 'node:http';
 import type { Cloud } from './cloud';
 

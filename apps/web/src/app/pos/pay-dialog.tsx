@@ -1,3 +1,14 @@
+/*
+ * YEH FILE KYA KARTI HAI: Payment ka popup: cash, UPI ya card, ek ya kai tarike se. Yeh sirf payment
+ *   likhta hai, online paisa nahi leta.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - PayDialog: payment lene ka popup
+ * - update: payment ki ek line badalta hai
+ * - submit: payments save karta hai
+ * - quickCash: cash ke aasan amount sujhata hai, jaise 500 ya 1000
+ */
+
 'use client';
 
 import { formatMoney, PAYMENT_METHODS, type PaymentMethod } from '@pos/shared';

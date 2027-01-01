@@ -1,3 +1,29 @@
+/*
+ * YEH FILE KYA KARTI HAI: POS ko tez banata hai: badlav turant screen par dikhta hai aur server par
+ *   peeche se save hota hai.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - reportFirst: sirf pehli asli galti dikhata hai, uske baad ruke kaamon ki nahi
+ * - orderLabel: order ka naam deta hai, jaise "Table T1"
+ * - reportFailure: galti ka message dikhata hai jo band karne tak rehta hai
+ * - useInstantActions: screens ke liye turant chalne wale kaam deta hai
+ * - saved: order ki server par save hui copy deta hai
+ * - saveLines: dishes ko save hone ke liye line mein bhejta hai
+ * - after: pehle dishes save karta hai, phir agla kaam
+ * - openOrder: naya order turant kholkar uska id deta hai
+ * - saveLines: dishes save karta hai; fail ho to batata hai
+ * - sendKot: KOT bhejta hai aur kitchen tak pahunchne par print ke liye deta hai
+ * - setQuantity: dish ki quantity badalta hai
+ * - setDiscount: discount badalta hai
+ * - update: table, guest ya note badalta hai
+ * - bill: pichhle badlav save hone ke baad bill banata hai
+ * - pay: pichhle badlav save hone ke baad payment leta hai
+ * - cancelSent: kitchen gayi dish cancel karta hai
+ * - voidOrder: order radd karta hai
+ * - reopen: bill wapas kholta hai
+ * - whenSaved: order ke pichhle badlav save hone ke baad doosra kaam chalata hai
+ */
+
 'use client';
 
 import { businessDate, formatMoney, ORDER_TYPES, orderEngine as engine } from '@pos/shared';

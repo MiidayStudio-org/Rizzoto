@@ -1,3 +1,18 @@
+/*
+ * YEH FILE KYA KARTI HAI: Inventory page: kitna stock bacha hai, uski history aur stock badalna.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - InventoryPage: stock ki list aur history wala page
+ * - displayUnit: gram ki jagah kg, ml ki jagah litre dikhata hai
+ * - perDisplayUnit: kg ya litre ke hisaab se average cost deta hai
+ * - Stat: upar ka ek chhota number wala dabba
+ * - History: stock kab aur kyun badla, uski list
+ * - ItemSheet: stock item jodne ya badalne ka panel
+ * - suggest: unit ke hisaab se kharidne ka unit sujhata hai, jaise gram ke liye kg
+ * - done: save hone par data refresh karke panel band karta hai
+ * - AdjustSheet: stock ginti, wastage ya opening likhne ka panel
+ */
+
 'use client';
 
 import { formatMoney } from '@pos/shared';

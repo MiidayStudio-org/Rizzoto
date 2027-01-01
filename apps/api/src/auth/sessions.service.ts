@@ -1,3 +1,17 @@
+/*
+ * YEH FILE KYA KARTI HAI: Login sessions banata, pehchanta aur band karta hai.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - class SessionsService: sessions ki service
+ * - create: naya session token banata hai; shared till ka session chhota hota hai
+ * - resolve: token se user, uski permissions aur outlets nikaalta hai
+ * - tillFor: batata hai ki user kis registered till par kaam kar raha hai
+ * - revoke: ek session band karta hai
+ * - canStream: dekhta hai ki live updates wala connection ab bhi valid session ka hai
+ * - revokeAllForUser: ek user ke saare sessions band karta hai
+ * - daysFromNow: aaj se itne din baad ki date deta hai
+ */
+
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { randomToken, sha256 } from '../common/crypto';

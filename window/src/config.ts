@@ -1,3 +1,13 @@
+/*
+ * YEH FILE KYA KARTI HAI: Desktop app ki settings file padhna aur save karna.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - file: settings file ka path deta hai
+ * - loadConfig: settings padhta hai; file na ho to default deta hai
+ * - saveConfig: settings save karta hai
+ * - cleanUrl: server ka address sahi format mein karta hai
+ */
+
 import fs from 'node:fs';
 import path from 'node:path';
 import { app } from 'electron';

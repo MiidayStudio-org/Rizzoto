@@ -1,3 +1,21 @@
+/*
+ * YEH FILE KYA KARTI HAI: Cash shift ke API routes aur unke data ki jaanch.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - trim: text ke aage-peeche ke space hatata hai
+ * - money: amount ka check banata hai (2 decimal tak)
+ * - class OpenShiftDto: shift kholne ka data
+ * - class CashDto: drawer mein cash daalne ya nikaalne ka data
+ * - class CloseShiftDto: shift band karne ka data
+ * - class ShiftsController: shift ke routes
+ * - current: khuli hui shift deta hai
+ * - history: purani shifts deta hai
+ * - get: ek shift ki details deta hai
+ * - open: shift kholta hai
+ * - cash: drawer mein cash in ya out likhta hai
+ * - close: shift band karta hai
+ */
+
 import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
 import { Transform } from 'class-transformer';
 import {

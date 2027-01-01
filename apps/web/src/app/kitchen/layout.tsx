@@ -1,3 +1,10 @@
+/*
+ * YEH FILE KYA KARTI HAI: Kitchen screen ka dhaancha.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - KitchenLayout: login na ho to PIN wale page par bhejta hai
+ */
+
 import type { Metadata } from 'next';
 import { SessionGate } from '@/components/shell/session-gate';
 

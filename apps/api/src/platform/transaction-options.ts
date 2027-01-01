@@ -1,3 +1,8 @@
+/*
+ * YEH FILE KYA KARTI HAI: Database transaction ke wait aur timeout ki settings. Koi function nahi
+ *   hai.
+ */
+
 /**
  * Prisma's default 5 s limit is too tight when every statement is a round trip
  * to a database in another region: sign-up (about 15 statements) failed with

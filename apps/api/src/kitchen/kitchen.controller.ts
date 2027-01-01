@@ -1,3 +1,22 @@
+/*
+ * YEH FILE KYA KARTI HAI: Kitchen screen aur stations ke API routes aur unke data ki jaanch.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - class StatusDto: KOT ka naya status
+ * - class StationDto: naye station ka data
+ * - class UpdateStationDto: station badalne ka data
+ * - class AssignDto: station ko di jaane wali dishes
+ * - class KitchenController: kitchen ke routes
+ * - tickets: kitchen ke KOT deta hai
+ * - setStatus: KOT ko Start, Ready ya Served karta hai
+ * - stations: stations ki list deta hai
+ * - createStation: naya station banata hai
+ * - updateStation: station badalta hai
+ * - removeStation: station hatata hai
+ * - stationItems: station ki dishes deta hai
+ * - assign: dishes ko station deta hai
+ */
+
 import {
   Body,
   Controller,

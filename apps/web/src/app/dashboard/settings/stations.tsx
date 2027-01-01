@@ -1,3 +1,14 @@
+/*
+ * YEH FILE KYA KARTI HAI: Kitchen stations ki settings, jaise Tandoor ya Bar. KOT station ke hisaab
+ *   se alag nikalta hai.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - Stations: stations ki list
+ * - StationSheet: station banane aur uski dishes chunne ka panel
+ * - refresh: stations ka data dobara mangwata hai
+ * - toggleAll: category ki saari dishes ek saath chunta ya hatata hai
+ */
+
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';

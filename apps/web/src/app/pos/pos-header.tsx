@@ -1,3 +1,12 @@
+/*
+ * YEH FILE KYA KARTI HAI: POS ki upar wali patti: outlet ka naam, user aur logout.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - PosHeader: upar ki patti dikhata hai
+ * - close: bahar click karne par menu band karta hai
+ * - signOut: session band karke PIN ya login screen par bhejta hai
+ */
+
 'use client';
 
 import { useQueryClient } from '@tanstack/react-query';

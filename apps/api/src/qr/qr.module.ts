@@ -1,3 +1,10 @@
+/*
+ * YEH FILE KYA KARTI HAI: QR order ki service aur controllers ko jodne wala module.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - class QrModule: QR ka module
+ */
+
 import { Module } from '@nestjs/common';
 import { OrdersModule } from '../orders/orders.module';
 import {

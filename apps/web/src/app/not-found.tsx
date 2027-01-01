@@ -1,3 +1,10 @@
+/*
+ * YEH FILE KYA KARTI HAI: Page na mile to dikhne wali screen.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - NotFound: "page nahi mila" dikhata hai
+ */
+
 import Link from 'next/link';
 import { Logo } from '@/components/logo';
 

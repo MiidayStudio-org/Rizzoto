@@ -1,3 +1,13 @@
+/*
+ * YEH FILE KYA KARTI HAI: Chhote common hisse.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - Badge: chhota status ka nishaan
+ * - FoodMark: veg, non-veg ya egg ka nishaan
+ * - EmptyState: list khaali hone par dikhne wala message
+ * - Skeleton: data aane tak dikhne wala khaali dabba
+ */
+
 import type { FoodType } from '@pos/shared';
 import { cn } from '@/lib/cn';
 

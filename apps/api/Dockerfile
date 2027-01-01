@@ -1,3 +1,5 @@
+# YEH FILE KYA KARTI HAI: API ka Docker image banata hai (apne server par chalane ke liye).
+
 # Build from the repo root:  docker build -f apps/api/Dockerfile .
 FROM node:22-bookworm-slim AS base
 RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates \

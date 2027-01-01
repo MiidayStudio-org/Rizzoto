@@ -1,3 +1,11 @@
+/*
+ * YEH FILE KYA KARTI HAI: Till ke offline number: order, KOT aur invoice.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - refreshTill: server se aakhri use hue number laata hai
+ * - nextTillNumber: agla number deta hai aur pehle hi save karta hai, taaki dobara na mile
+ */
+
 import { businessDate, financialYear } from '@pos/shared';
 import { api } from '@/lib/api';
 import { db, getMeta, setMeta } from './db';

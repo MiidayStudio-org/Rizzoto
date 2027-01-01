@@ -1,3 +1,10 @@
+/*
+ * YEH FILE KYA KARTI HAI: Dashboard ke har page ka dhaancha: login check, sidebar aur QR alerts.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - DashboardLayout: sidebar ke saath page ka content dikhata hai
+ */
+
 import { QrAlerts } from '@/components/qr/qr-alerts';
 import { SessionGate } from '@/components/shell/session-gate';
 import { Sidebar } from '@/components/shell/sidebar';

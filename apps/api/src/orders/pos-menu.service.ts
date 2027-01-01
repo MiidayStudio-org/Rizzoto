@@ -1,3 +1,13 @@
+/*
+ * YEH FILE KYA KARTI HAI: POS aur guest ko dikhne wala menu ek hi baar mein taiyaar karta hai.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - class PosMenuService: POS menu ki service
+ * - menu: access dekhkar outlet ka menu deta hai
+ * - build: categories, dishes, daam, tax, tables aur areas ko ek saath jodta hai
+ * - setOutOfStock: dish ko is outlet par "khatam" ya "available" karta hai
+ */
+
 import { Injectable } from '@nestjs/common';
 import type { Outlet } from '@prisma/client';
 import { AuthUser } from '../auth/decorators';

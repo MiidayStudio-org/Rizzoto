@@ -1,3 +1,13 @@
+/*
+ * YEH FILE KYA KARTI HAI: Hotel guest ka khaata: charges, payments, check-in, checkout aur badlav.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - FolioSheet: ek booking ka poora panel
+ * - mutate: server par badlav bhejta hai aur hotel ka data refresh karta hai
+ * - entry: khaate mein charge ya payment likhta hai
+ * - change: room ya checkout ki tareekh badalta hai
+ */
+
 'use client';
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';

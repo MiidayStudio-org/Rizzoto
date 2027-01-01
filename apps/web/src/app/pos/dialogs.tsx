@@ -1,3 +1,13 @@
+/*
+ * YEH FILE KYA KARTI HAI: POS ke chhote popup: discount, guest, wajah aur table badalna.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - DiscountDialog: discount daalne ka popup; limit se zyada par manager maangta hai
+ * - CustomerDialog: guest ka phone, naam aur note likhne ka popup
+ * - ReasonDialog: cancel ya void ki wajah puchhta hai
+ * - MoveTableDialog: order ko doosri table par le jaane deta hai
+ */
+
 'use client';
 
 import { discountRefusal, needsManager, type OutletSettings } from '@pos/shared';

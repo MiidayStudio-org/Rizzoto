@@ -1,3 +1,32 @@
+/*
+ * YEH FILE KYA KARTI HAI: Counter PC par chalne wala hub. Internet ho to requests cloud ko bhejta
+ *   hai; na ho to khud jawab deta hai aur baad mein sync karta hai.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - startHub: hub ka server chalu karta hai
+ * - isLocal: abhi hub khud jawab de raha hai ya cloud
+ * - changed: online/offline badalne par sabko khabar deta hai
+ * - cloudDown: cloud band hone ka nishaan lagata hai
+ * - handle: har request ko sahi jagah bhejta hai
+ * - answerLocally: request ka jawab hub ke apne data se deta hai
+ * - servePage: saved page dikhata hai
+ * - observe: guzarte data se hub ki apni copy taaza rakhta hai
+ * - syncTicketStatus: KOT ka status orders mein bhi badalta hai
+ * - refreshTill: till ke aakhri number aur details laata hai
+ * - refreshOrders: sync ke baad cloud se khule orders laata hai
+ * - tick: thodi-thodi der mein connection dekhta hai aur baaki kaam bhejta hai
+ * - status: hub ka abhi ka haal deta hai
+ * - handler: request chalata hai aur error ko sahi jawab mein badalta hai
+ * - onChange: haal badalne par chalne wala function jodta hai
+ * - setForcedOffline: hub ko jaan-boojhkar offline karta ya wapas laata hai
+ * - syncNow: turant sync karta hai
+ * - retryFailed: order ke mana hue kaam dobara bhejta hai
+ * - dismissFailed: mana hua kaam list se hatata hai
+ * - stop: hub band karta hai
+ * - sendFile: file ya page bhejta hai
+ * - lanAddresses: is computer ke network address deta hai
+ */
+
 import http, { type IncomingMessage, type ServerResponse } from 'node:http';
 import os from 'node:os';
 import https from 'node:https';

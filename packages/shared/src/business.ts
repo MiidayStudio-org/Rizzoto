@@ -1,3 +1,8 @@
+/*
+ * YEH FILE KYA KARTI HAI: Business se judi common lists aur checks: business ke types, GSTIN ka
+ *   format aur India ke states ke code. Ismein koi function nahi hai.
+ */
+
 export const BUSINESS_TYPES = {
   RESTAURANT: 'Restaurant',
   CAFE: 'Cafe',

@@ -1,3 +1,29 @@
+/*
+ * YEH FILE KYA KARTI HAI: Hotel ke saare API routes: rooms, bookings, khaata aur report.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - class PmsController: hotel ke routes
+ * - properties: hotels ki list deta hai
+ * - enable: outlet par hotel chalu karta hai
+ * - listRooms: rooms ki list deta hai
+ * - createRoom: naya room jodta hai
+ * - roomStatus: room ka status badalta hai
+ * - roomTypes: room types deta hai
+ * - createType: room type banata hai
+ * - updateType: room type badalta hai
+ * - listReservations: tareekhon ke beech ki bookings deta hai
+ * - createReservation: nayi booking karta hai
+ * - reservation: ek booking aur uska khaata deta hai
+ * - change: booking ki tareekh ya room badalta hai
+ * - checkIn: guest ka check-in karta hai
+ * - checkout: guest ka checkout karta hai
+ * - cancel: booking cancel karta hai
+ * - entry: guest ke khaate mein entry karta hai
+ * - closeDay: hotel ka din band karta hai
+ * - report: hotel ki kamaai aur rooms ki report deta hai
+ * - amount: ek tarah ki entries (jaise ROOM) ka jod nikaalta hai
+ */
+
 import {
   Body,
   Controller,

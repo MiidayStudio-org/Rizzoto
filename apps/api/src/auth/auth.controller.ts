@@ -1,3 +1,16 @@
+/*
+ * YEH FILE KYA KARTI HAI: Login aur logout ke API routes.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - class AuthController: login ke routes
+ * - requestCode: email par login code bhejta hai
+ * - verifyCode: code check karta hai; purana user ho to login, naya ho to signup par bhejta hai
+ * - staffLogin: business code, employee ID aur password se staff ka login
+ * - logout: session band karke cookie hatata hai
+ * - me: login kiye hue user ki jaankari deta hai
+ * - clientMeta: request se IP aur browser ka naam nikaalta hai
+ */
+
 import { Body, Controller, Get, HttpCode, Post, Req, Res } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';

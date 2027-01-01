@@ -1,3 +1,10 @@
+/*
+ * YEH FILE KYA KARTI HAI: Cloudflare par web app yahan se shuru hoti hai.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - fetch: photo cache se, /api wali request API ko, aur baaki page web app ko deta hai
+ */
+
 // Cloudflare entry for the web app. Pages go to the OpenNext handler; /api goes
 // straight to the API Worker over the API service binding.
 //

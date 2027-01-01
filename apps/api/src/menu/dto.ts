@@ -1,3 +1,17 @@
+/*
+ * YEH FILE KYA KARTI HAI: Menu ke forms ke data ki jaanch.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - trim: text ke aage-peeche ke space hatata hai
+ * - price: daam ka check banata hai (zyada se zyada 2 decimal)
+ * - class CategoryDto: category ka data
+ * - class VariantDto: variant ka data, jaise Half ya Full
+ * - class CreateItemDto: nayi dish ka data
+ * - class UpdateItemDto: dish badalne ka data
+ * - class ModifierOptionDto: ek add-on ka data
+ * - class ModifierGroupDto: add-on group ka data
+ */
+
 import { PartialType } from '@nestjs/mapped-types';
 import { Transform, Type } from 'class-transformer';
 import {

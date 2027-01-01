@@ -1,3 +1,11 @@
+/*
+ * YEH FILE KYA KARTI HAI: Offline logout: internet aane par server ko batata hai.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - deferLogout: yaad rakhta hai ki logout server tak pahunchana hai
+ * - retryLogout: internet aane par logout poora karta hai
+ */
+
 const KEY = 'pos.pendingLogout';
 let pending = false;
 let running: Promise<boolean> | undefined;

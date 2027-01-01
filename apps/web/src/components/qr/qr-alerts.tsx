@@ -1,3 +1,28 @@
+/*
+ * YEH FILE KYA KARTI HAI: QR order aur waiter call ka alert. Jab tak koi jawab na de, ghanti bajti
+ *   rehti hai.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - alertsOf: orders aur calls ko ek alert list mein badalta hai
+ * - countOf: kitne alert hain, woh likhta hai
+ * - QrAlerts: alert ki patti, ghanti aur list
+ * - unlock: browser mein awaaz chalu karta hai
+ * - play: ghanti bajata hai aur phone vibrate karta hai
+ * - useAnswer: waiter call ko "ho gaya" karta hai
+ * - refresh: calls aur orders ka data dobara mangwata hai
+ * - RequestCard: ek QR order, Accept aur Reject ke saath
+ * - refresh: orders aur kitchen ka data dobara mangwata hai
+ * - done: jawab dene par order ko list se hata deta hai
+ * - failed: galti dikhakar data refresh karta hai
+ * - NoticePermission: notification chalu karne ka button
+ * - useTitleFlash: browser tab ka naam badal-badal kar dhyaan kheenchta hai
+ * - useBackgroundNotice: screen peeche ho to system notification bhejta hai
+ * - check: notification bhejni hai ya nahi dekhta hai
+ * - pieces: order mein kitni dishes hain, woh likhta hai
+ * - tablesOf: alert wali tables ke naam deta hai
+ * - waited: guest kitni der se intezaar kar raha hai
+ */
+
 'use client';
 
 import { formatMoney, type QrRequest, type TableCallNotice } from '@pos/shared';

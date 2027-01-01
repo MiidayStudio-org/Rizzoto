@@ -1,3 +1,10 @@
+/*
+ * YEH FILE KYA KARTI HAI: Server shuru hote hi environment values ki jaanch.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - validateEnv: zaroori value missing ya galat ho to server ko start hone se rokta hai
+ */
+
 // Fail at boot instead of on the first request that needs a missing value.
 export function validateEnv(env: Record<string, unknown>) {
   const errors: string[] = [];

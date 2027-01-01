@@ -1,3 +1,15 @@
+/*
+ * YEH FILE KYA KARTI HAI: Browser tests: order turant screen par dikhe aur peeche se save ho.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - setUp: test ke liye business, outlet aur menu banata hai
+ * - signIn: login karta hai; limit lage to dobara koshish
+ * - active: server se chal rahe orders laata hai
+ * - slowDown: server ko jaan-boojhkar dheema karta hai
+ * - total: screen par amount dhoondhta hai
+ * - stock: dish ko "khatam" ya "available" karta hai
+ */
+
 import { expect, test, type Cookie, type Page } from '@playwright/test';
 
 // The POS must not wait for the server: with every order request held back,

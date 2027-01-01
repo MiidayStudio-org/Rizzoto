@@ -1,3 +1,13 @@
+/*
+ * YEH FILE KYA KARTI HAI: Browser se hamari API ko request bhejne ka kaam.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - class ApiError: API ka error, status ke saath
+ * - isOffline: error connection na hone ka hai ya nahi
+ * - api: request bhejta hai, jawab deta hai aur galti par ApiError deta hai
+ * - errorMessage: error se dikhane layak message nikaalta hai
+ */
+
 import { setOfflineState } from '@/offline/state';
 import { lockSession, sessionLocked, unlockSession, sessionVersion } from '@/offline/session-lock';
 import { db } from '@/offline/db';

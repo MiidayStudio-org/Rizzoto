@@ -1,3 +1,21 @@
+/*
+ * YEH FILE KYA KARTI HAI: Stock items, stock ki ginti aur dish ki recipe ka kaam.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - class InventoryService: inventory ki service
+ * - listItems: saare stock items deta hai
+ * - createItem: stock item save karta hai
+ * - updateItem: stock item badalta hai; stock chal chuka ho to unit badalne nahi deta
+ * - removeItem: item hatata hai; kisi recipe mein ho to mana karta hai
+ * - stockLevels: har item ka bacha stock deta hai
+ * - adjust: opening, wastage ya ginti ke hisaab se stock badalta hai
+ * - movements: item ka stock kab aur kyun badla, woh deta hai
+ * - getRecipes: dish aur uske variants ki recipe deta hai
+ * - saveRecipe: dish mein kitna saaman lagta hai, woh save karta hai
+ * - findItem: stock item dhoondhta hai; na mile to error
+ * - findMenuItem: dish dhoondhta hai; na mile to error
+ */
+
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service';
 import { AuthUser } from '../auth/decorators';

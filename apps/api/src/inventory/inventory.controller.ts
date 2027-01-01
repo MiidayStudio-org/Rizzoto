@@ -1,3 +1,19 @@
+/*
+ * YEH FILE KYA KARTI HAI: Stock, uski history aur recipes ke API routes.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - class InventoryController: inventory ke routes
+ * - items: stock items ki list deta hai
+ * - createItem: naya stock item jodta hai
+ * - updateItem: stock item badalta hai
+ * - removeItem: stock item hatata hai
+ * - stock: outlet mein kitna stock bacha hai, woh deta hai
+ * - adjust: stock ko haath se ghatata ya badhata hai
+ * - movements: ek item ke stock ki history deta hai
+ * - recipes: dish ki recipe deta hai
+ * - saveRecipe: dish ki recipe save karta hai
+ */
+
 import {
   Body,
   Controller,

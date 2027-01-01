@@ -1,3 +1,42 @@
+/*
+ * YEH FILE KYA KARTI HAI: Internet na hone par API ka kaam: orders, KOT, bill aur payment hub par hi
+ *   hote hain aur baad mein cloud ko jaate hain.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - needsConnection: "iske liye internet chahiye" wala error banata hai
+ * - bad: galat request ka error banata hai
+ * - class LocalApi: offline API
+ * - meFor: session se user deta hai
+ * - authorizeOutlet: user is outlet mein kaam kar sakta hai ya nahi
+ * - handle: address dekhkar sahi function chalata hai
+ * - active: chal rahe orders deta hai
+ * - order: ek order deta hai
+ * - tickets: orders se kitchen ke KOT banata hai
+ * - create: naya order kholta hai
+ * - update: table, guest ya note badalta hai
+ * - addItems: order mein dishes jodta hai
+ * - changeItem: dish ki quantity ya note badalta hai
+ * - cancelItem: jo dish kitchen nahi gayi, use hatata hai
+ * - sendKot: KOT banata hai
+ * - discount: discount lagata ya hatata hai, limit dekhkar
+ * - bill: bache items ke KOT ke saath bill banata hai
+ * - pay: payment likhta hai
+ * - void: order radd karta hai (jab kuch kitchen na gaya ho)
+ * - setTicket: KOT ka status badalta hai
+ * - can: user ke paas permission hai ya nahi
+ * - save: order save karke kaam ko sync ki line mein rakhta hai
+ * - require: permission na ho to error deta hai
+ * - checkOutlet: outlet user ka na ho to error deta hai
+ * - checkOpen: order ka bill ban chuka ho to error deta hai
+ * - checkTableFree: table busy ho to error deta hai
+ * - pendingItem: woh dish deta hai jo abhi kitchen nahi gayi
+ * - menu: saved menu deta hai
+ * - till: is counter ke till ki details deta hai
+ * - kotNo: agla KOT number deta hai
+ * - ok: safal jawab banata hai
+ * - today: aaj ka business day deta hai
+ */
+
 import {
   businessDate,
   financialYear,

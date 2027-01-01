@@ -1,3 +1,5 @@
+# YEH FILE KYA KARTI HAI: GitHub par har push ke baad checks aur tests chalata hai.
+
 name: CI
 
 on:

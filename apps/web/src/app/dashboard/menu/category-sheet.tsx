@@ -1,3 +1,10 @@
+/*
+ * YEH FILE KYA KARTI HAI: Menu ki category ka panel.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - CategorySheet: category banata, naam badalta ya hatata hai
+ */
+
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';

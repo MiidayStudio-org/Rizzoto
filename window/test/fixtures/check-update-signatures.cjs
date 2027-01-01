@@ -1,3 +1,14 @@
+/*
+ * YEH FILE KYA KARTI HAI: Windows par update ke signature ki jaanch sach mein chalti hai ya nahi,
+ *   yeh dekhne wali script.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - info: khaali nakli log function
+ * - warn: khaali nakli log function
+ * - error: khaali nakli log function
+ * - debug: khaali nakli log function
+ */
+
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');

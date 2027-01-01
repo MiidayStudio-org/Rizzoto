@@ -1,3 +1,10 @@
+/*
+ * YEH FILE KYA KARTI HAI: Bill ke upar chhapne wali details.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - useBillHeader: business aur outlet ka naam, pata waghera deta hai
+ */
+
 'use client';
 
 import { useQuery } from '@tanstack/react-query';

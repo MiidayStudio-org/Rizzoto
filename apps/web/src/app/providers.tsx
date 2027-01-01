@@ -1,3 +1,13 @@
+/*
+ * YEH FILE KYA KARTI HAI: Poori app ke common hisse: data laane wala client, theme ke hisaab se
+ *   messages waghera.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - retry: request dobara karni hai ya nahi tay karta hai
+ * - Providers: in common hisson ko saari screens par lagata hai
+ * - retry: internet aane par adhura logout poora karta hai
+ */
+
 'use client';
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';

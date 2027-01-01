@@ -1,3 +1,10 @@
+/*
+ * YEH FILE KYA KARTI HAI: Light aur dark theme ka button.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - ThemeToggle: theme badalne ka button
+ */
+
 'use client';
 
 import { AnimatePresence } from 'motion/react';

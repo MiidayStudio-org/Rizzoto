@@ -1,3 +1,13 @@
+/*
+ * YEH FILE KYA KARTI HAI: Cloudflare par outlet ke badlav ke nishaan rakhta hai, jinhe screens poll
+ *   karti hain. Ismein order ya guest ka data nahi hota.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - class OutletEventsObject: ek outlet ke nishaan rakhne wala Durable Object
+ * - fetch: naya nishaan likhta hai ya saare nishaan deta hai
+ * - outletEvents: API se us object ko call karta hai
+ */
+
 import { ServiceUnavailableException } from '@nestjs/common';
 import { objectStub, workerContext } from './worker-context';
 

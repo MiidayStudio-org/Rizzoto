@@ -1,3 +1,11 @@
+/*
+ * YEH FILE KYA KARTI HAI: Test: Cloudflare Worker wali API sahi chalti hai ya nahi.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - request: API ko request bhejta hai
+ * - post: data bhejkar status check karta hai
+ */
+
 const assert = require('node:assert/strict');
 const { test, before, after } = require('node:test');
 const { randomUUID, randomBytes, createHash } = require('node:crypto');

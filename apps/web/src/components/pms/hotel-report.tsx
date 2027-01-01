@@ -1,3 +1,11 @@
+/*
+ * YEH FILE KYA KARTI HAI: Hotel ki report aur din band karne ki screen.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - HotelReport: hotel ki kamaai aur rooms ki report
+ * - closeDay: puchhkar hotel ka din band karta hai aur raat ka kiraya chadhata hai
+ */
+
 'use client';
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';

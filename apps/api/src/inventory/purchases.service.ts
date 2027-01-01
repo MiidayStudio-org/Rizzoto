@@ -1,3 +1,21 @@
+/*
+ * YEH FILE KYA KARTI HAI: Vendor, unka baaki paisa aur kharida hua maal.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - class PurchasesService: purchase ki service
+ * - listVendors: active vendors deta hai
+ * - createVendor: vendor save karta hai
+ * - updateVendor: vendor badalta hai
+ * - payVendor: payment likhkar vendor ka baaki kam karta hai
+ * - vendorLedger: vendor se aaya maal aur di hui payments deta hai
+ * - listPurchases: outlet ki nayi purchases deta hai
+ * - getPurchase: ek purchase ki saari lines deta hai
+ * - createPurchase: maal aane par stock badhata hai, average cost badalta hai aur vendor ka baaki
+ *     jodta hai
+ * - findVendor: vendor dhoondhta hai; na mile to error
+ * - round2: 2 decimal tak round karta hai
+ */
+
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PaymentMethod } from '@prisma/client';
 import { AuditService } from '../audit/audit.service';

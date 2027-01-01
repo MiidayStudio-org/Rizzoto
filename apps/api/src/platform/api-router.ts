@@ -1,3 +1,14 @@
+/*
+ * YEH FILE KYA KARTI HAI: Cloudflare par requests ko kai API objects mein baantta hai, taaki ek par
+ *   zyada bojh na pade.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - class Admission: ek object mein ek saath kitni requests chalengi, uski ginti
+ * - run: jagah ho to kaam chalata hai, warna mana kar deta hai
+ * - routeToApi: request ko ek API object par bhejta hai; woh full ho to doosre par
+ * - copy: request ki copy banata hai, taaki doosre object par dobara bhej sakein
+ */
+
 import type { ObjectNamespace } from './worker-context';
 
 export const API_SHARDS = 16;

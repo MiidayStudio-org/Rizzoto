@@ -1,3 +1,14 @@
+/*
+ * YEH FILE KYA KARTI HAI: Offline kiya kaam cloud ko bhejta hai.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - drain: line ka kaam purane se naye kram mein bhejta hai
+ * - rewrite: hub ke KOT id ki jagah cloud wala id lagata hai
+ * - rememberKot: cloud ke KOT id yaad rakhta hai
+ * - park: mana hue kaam aur us order ke baaki kaam ko alag rakhta hai
+ * - keepServerCopy: sab bhejne ke baad cloud ki copy ko sahi maanta hai
+ */
+
 import type { Kot, Order } from '@pos/shared';
 import { isDown, type Cloud } from './cloud';
 import { parseJson } from './http';

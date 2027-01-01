@@ -1,3 +1,13 @@
+/*
+ * YEH FILE KYA KARTI HAI: Naya business banane ka form, kadam-dar-kadam.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - OnboardingPage: business setup ka poora form
+ * - set: form ke ek field ki value badalta hai
+ * - next: agle kadam par jaata hai; aakhri par business banata hai
+ * - Heading: kadam ki heading dikhata hai
+ */
+
 'use client';
 
 import { BUSINESS_TYPES, INDIAN_STATES, type BusinessType } from '@pos/shared';

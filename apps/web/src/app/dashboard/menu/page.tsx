@@ -1,3 +1,12 @@
+/*
+ * YEH FILE KYA KARTI HAI: Menu page: categories, dishes aur add-ons.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - MenuPage: menu ka poora page, search ke saath
+ * - CategoryButton: category ka ek button
+ * - ItemRow: dish ki ek line: naam aur daam
+ */
+
 'use client';
 
 import { formatMoney } from '@pos/shared';

@@ -1,3 +1,15 @@
+/*
+ * YEH FILE KYA KARTI HAI: Add-ons ki screen, jaise Extra toppings ya Spice level.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - useModifierGroups: server se add-on groups laata hai
+ * - AddOns: add-on groups ki list dikhata hai
+ * - rule: batata hai ki kitne add-on chunne hain, jaise "Must pick 1"
+ * - GroupSheet: add-on group banane ya badalne ka panel
+ * - done: save hone par menu refresh karke panel band karta hai
+ * - update: ek option ki line badalta hai
+ */
+
 'use client';
 
 import { formatMoney } from '@pos/shared';

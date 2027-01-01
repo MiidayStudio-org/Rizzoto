@@ -1,3 +1,13 @@
+/*
+ * YEH FILE KYA KARTI HAI: Test: database full ho to API 503 deti hai, taaki till order sambhaal kar
+ *   rakhe.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - answer: error filter ka diya jawab pakadta hai
+ * - status: nakli jawab ka status yaad rakhta hai
+ * - json: nakli jawab ka data yaad rakhta hai
+ */
+
 const assert = require('node:assert/strict');
 const test = require('node:test');
 const { Logger } = require('@nestjs/common');

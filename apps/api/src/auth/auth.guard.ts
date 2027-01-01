@@ -1,3 +1,12 @@
+/*
+ * YEH FILE KYA KARTI HAI: Har API request ka pehredaar: login hai ya nahi aur permission hai ya
+ *   nahi.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - class AuthGuard: request ko andar aane dene wala guard
+ * - canActivate: public route ko jaane deta hai, baaki par session aur permission check karta hai
+ */
+
 import {
   CanActivate,
   ExecutionContext,

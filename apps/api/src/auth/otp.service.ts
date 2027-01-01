@@ -1,3 +1,13 @@
+/*
+ * YEH FILE KYA KARTI HAI: Email wala login code banata, bhejta aur check karta hai.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - class OtpService: login code ki service
+ * - send: naya code banakar email karta hai; kam samay mein zyada maangne par rokta hai
+ * - verify: code sahi aur time ke andar hai ya nahi dekhta hai; galat koshishon ki ginti rakhta hai
+ * - hash: code ko hash karta hai, taaki database mein asli code na rahe
+ */
+
 import { BadRequestException, HttpException, HttpStatus, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { hmac, randomDigits, safeEqual } from '../common/crypto';

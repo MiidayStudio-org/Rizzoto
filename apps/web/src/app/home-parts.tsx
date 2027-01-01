@@ -1,3 +1,12 @@
+/*
+ * YEH FILE KYA KARTI HAI: Website ke pehle page ke animation wale hisse.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - Reveal: scroll karne par content ko dheere se dikhata hai
+ * - BillPreview: namoone ka bill dikhata hai jo scroll ke saath hilta hai
+ * - Steps: Rizzoto kaise kaam karta hai, uske kadam dikhata hai
+ */
+
 'use client';
 
 import { useScroll, useTransform } from 'motion/react';

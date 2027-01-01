@@ -1,3 +1,19 @@
+/*
+ * YEH FILE KYA KARTI HAI: Kitchen ke KOT aur stations (jaise Tandoor, Main Kitchen) ka kaam.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - class KitchenService: kitchen ki service
+ * - tickets: chal rahe KOT deta hai; served wale kuch minute tak dikhte hain
+ * - setStatus: KOT aur uske items ka status aage badhata hai; galti par ek kadam peeche bhi
+ * - listStations: outlet ke stations deta hai
+ * - createStation: station banata hai
+ * - updateStation: station ka naam ya status badalta hai
+ * - removeStation: station hatata hai aur uski dishes ko bina station ke karta hai
+ * - assignItems: tay karta hai ki kaunsi dish kis station par jaayegi
+ * - stationItems: ek station ki dishes ke id deta hai
+ * - findStation: station dhoondhta hai aur access dekhta hai
+ */
+
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { KotStatus, OrderItemStatus } from '@prisma/client';
 import { AuthUser } from '../auth/decorators';

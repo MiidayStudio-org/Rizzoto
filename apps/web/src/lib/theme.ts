@@ -1,3 +1,17 @@
+/*
+ * YEH FILE KYA KARTI HAI: Light aur dark theme.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - current: abhi ki theme deta hai
+ * - subscribe: theme badalne par screens ko batata hai
+ * - onSystem: phone ya computer ki theme badle to apnata hai
+ * - onStorage: doosre tab mein theme badle to yahan bhi badalta hai
+ * - readSaved: user ki chuni theme padhta hai
+ * - apply: theme ko page par lagata hai
+ * - useTheme: theme aur use badalne ka function deta hai
+ * - toggle: light se dark ya dark se light karta hai
+ */
+
 'use client';
 
 import { useCallback, useSyncExternalStore } from 'react';

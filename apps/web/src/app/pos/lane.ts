@@ -1,3 +1,27 @@
+/*
+ * YEH FILE KYA KARTI HAI: Har order ke kaam ko ek line mein chalata hai, taaki badlav sahi kram mein
+ *   server tak jaayein.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - class SkippedError: pehla kaam fail hone par ruke hue kaam ka error
+ * - warnBeforeClosing: kaam baaki ho to browser band karne se pehle chetavni deta hai
+ * - changed: sab screens ko batata hai ki kuch badla
+ * - subscribe: badlav sunne wale ko jodta hai
+ * - useLanes: badlav hone par screen ko dobara banwata hai
+ * - submit: order ki line mein naya kaam daalta hai
+ * - runAfter: pichhla kaam poora hone ke baad agla chalata hai
+ * - submitNew: naya order turant dikhata hai aur peeche se banata hai
+ * - isCreating: order abhi ban raha hai ya nahi
+ * - wasNotCreated: order banne mein fail hua tha ya nahi
+ * - isSaving: kuch save hona baaki hai ya nahi
+ * - withPending: saved order ke upar baaki badlav laga kar deta hai
+ * - withPendingList: saare chal rahe orders deta hai, jo abhi ban rahe hain woh bhi
+ * - allSaved: sab kuch save hone tak rukta hai
+ * - getDrafts: order ki bina bheji dishes deta hai
+ * - setDrafts: order ki bina bheji dishes badalta hai
+ * - forgetDrafts: saari bina bheji dishes hata deta hai
+ */
+
 'use client';
 
 import { useSyncExternalStore } from 'react';

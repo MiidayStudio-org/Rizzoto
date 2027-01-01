@@ -1,3 +1,8 @@
+/*
+ * YEH FILE KYA KARTI HAI: calculateBill ke tests: discount, GST, service charge aur round off sahi
+ *   aate hain ya nahi.
+ */
+
 import { describe, expect, it } from 'vitest';
 import { calculateBill } from '../src/bill';
 import { businessDate, financialYear } from '../src/dates';

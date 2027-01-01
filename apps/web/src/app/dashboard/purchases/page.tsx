@@ -1,3 +1,17 @@
+/*
+ * YEH FILE KYA KARTI HAI: Purchases page: kharida hua maal aur vendors.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - PurchasesPage: purchases aur vendors ki list wala page
+ * - newLine: purchase ki nayi khaali line banata hai
+ * - PurchaseSheet: nayi purchase likhne ka panel
+ * - update: purchase ki ek line badalta hai
+ * - lineTotal: ek line ka total tax ke saath nikaalta hai
+ * - VendorSheet: vendor ki details, khaata aur payment ka panel
+ * - refresh: vendor ka data dobara mangwata hai
+ * - set: form ke ek field ki value badalta hai
+ */
+
 'use client';
 
 import { formatMoney, PAYMENT_METHODS, type PaymentMethod } from '@pos/shared';

@@ -1,3 +1,15 @@
+/*
+ * YEH FILE KYA KARTI HAI: Business aur outlet ke forms ke data ki jaanch.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - trim: text ke aage-peeche ke space hatata hai
+ * - gstin: GSTIN ke space hatakar bade akshar karta hai; khaali ho to null
+ * - class UpdateBusinessDto: business badalne ka data
+ * - class CreateOutletDto: naye outlet ka data
+ * - class OutletSettingsDto: outlet settings ka data (service charge, KOT print, discount limit...)
+ * - class UpdateOutletDto: outlet badalne ka data
+ */
+
 import { PartialType } from '@nestjs/mapped-types';
 import { Transform, Type } from 'class-transformer';
 import {

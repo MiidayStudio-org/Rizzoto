@@ -1,3 +1,8 @@
+/*
+ * YEH FILE KYA KARTI HAI: Test: Windows installer ki settings sahi hain aur code signing zaroori
+ *   hai.
+ */
+
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const { createRequire } = require('node:module');

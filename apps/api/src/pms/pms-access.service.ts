@@ -1,3 +1,15 @@
+/*
+ * YEH FILE KYA KARTI HAI: Hotel ki access ka check aur badlav ke waqt lock.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - parseHotelDate: tareekh check karta hai; galat ho to user ko saaf error deta hai
+ * - class PmsAccessService: hotel access ki service
+ * - list: woh hotels deta hai jo user dekh sakta hai
+ * - property: hotel dhoondhta hai aur access dekhta hai
+ * - lock: hotel ko pakad kar rakhta hai, taaki do badlav ek saath na hon
+ * - reservation: booking ko uske guest, room aur entries ke saath deta hai
+ */
+
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { hotelDate } from '@pos/shared';

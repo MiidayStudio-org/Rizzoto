@@ -1,3 +1,24 @@
+/*
+ * YEH FILE KYA KARTI HAI: Reports page: sales, dishes, GST aur cash shifts. Data CSV mein bhi nikal
+ *   sakta hai.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - ReportsPage: tareekh aur report chunne wala page
+ * - SalesView: sale ki report dikhata hai
+ * - ItemsView: dish ke hisaab se bikri dikhata hai
+ * - exportItems: dish ki report CSV mein download karta hai
+ * - TaxView: GST ki report dikhata hai
+ * - exportRegister: invoices ki list CSV mein download karta hai
+ * - ShiftsView: cash shifts ki report dikhata hai
+ * - Tile: ek bada number wala dabba
+ * - Card: heading wala ek dabba
+ * - Loading: data aane tak dikhne wala khaali dhaancha
+ * - Empty: data na hone par dikhne wala message
+ * - hourLabel: ghante ko 7pm jaisa likhta hai
+ * - firstHour: sabse pehla ghanta jismein sale hui
+ * - lastHour: sabse aakhri ghanta jismein sale hui
+ */
+
 'use client';
 
 import {

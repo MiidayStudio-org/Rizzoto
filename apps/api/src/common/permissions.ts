@@ -1,3 +1,11 @@
+/*
+ * YEH FILE KYA KARTI HAI: Code ke andar permission check karne ke helpers.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - hasPermission: user ke paas permission hai ya nahi; owner ke paas hamesha hai
+ * - requirePermission: permission na ho to error deta hai
+ */
+
 import { ForbiddenException } from '@nestjs/common';
 import type { Permission } from '@pos/shared';
 import type { AuthUser } from '../auth/decorators';

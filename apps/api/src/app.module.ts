@@ -1,3 +1,11 @@
+/*
+ * YEH FILE KYA KARTI HAI: API ka main module. Saare modules (orders, menu, staff, hotel...) ko jodta
+ *   hai aur login guard, rate limit aur error filter poori API par lagata hai.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - class AppModule: poori API ko ek saath baandhta hai
+ */
+
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';

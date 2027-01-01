@@ -1,3 +1,12 @@
+/*
+ * YEH FILE KYA KARTI HAI: QR order ke alert ki ghanti.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - unlockSound: browser mein awaaz chalu karta hai
+ * - soundBlocked: awaaz band hai ya nahi batata hai
+ * - ring: tez ghanti bajata hai
+ */
+
 let audio: AudioContext | undefined;
 
 /** Browsers keep sound off until the page has been touched once. */

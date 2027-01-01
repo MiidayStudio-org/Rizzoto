@@ -1,3 +1,12 @@
+/*
+ * YEH FILE KYA KARTI HAI: Staff ka panel: naam, role, outlet, password aur PIN.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - StaffSheet: staff jodne ya badalne ka form
+ * - set: form ke ek field ki value badalta hai
+ * - toggleOutlet: staff ko ek outlet deta ya hatata hai
+ */
+
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';

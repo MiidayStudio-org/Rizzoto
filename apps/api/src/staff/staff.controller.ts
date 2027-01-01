@@ -1,3 +1,18 @@
+/*
+ * YEH FILE KYA KARTI HAI: Staff aur roles ke API routes.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - class StaffController: staff ke routes
+ * - list: staff ki list deta hai
+ * - create: naya staff jodta hai
+ * - update: staff badalta hai
+ * - remove: staff hatata hai
+ * - roles: roles ki list deta hai
+ * - createRole: role banata hai
+ * - updateRole: role badalta hai
+ * - removeRole: role hatata hai
+ */
+
 import {
   Body,
   Controller,

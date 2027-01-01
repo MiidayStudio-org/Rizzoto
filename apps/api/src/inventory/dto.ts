@@ -1,3 +1,16 @@
+/*
+ * YEH FILE KYA KARTI HAI: Stock aur recipe ke forms ke data ki jaanch.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - trim: text ke aage-peeche ke space hatata hai
+ * - qty: quantity ka check banata hai (point ke baad zyada se zyada 3 ank)
+ * - class InventoryItemDto: stock item ka data
+ * - class UpdateInventoryItemDto: stock item badalne ka data
+ * - class AdjustmentDto: stock ghatane-badhane ka data
+ * - class IngredientDto: recipe ke ek saaman ka data
+ * - class RecipeDto: poori recipe ka data
+ */
+
 import { PartialType } from '@nestjs/mapped-types';
 import { Transform, Type } from 'class-transformer';
 import {

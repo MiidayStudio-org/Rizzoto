@@ -1,3 +1,13 @@
+/*
+ * YEH FILE KYA KARTI HAI: Browser ke andar ka database (IndexedDB), jismein offline data rehta hai.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - class PosDb: database aur uski tables
+ * - db: database kholta hai, pehli baar zaroorat padne par
+ * - getMeta: chhoti saved value padhta hai
+ * - setMeta: chhoti value save karta hai
+ */
+
 import Dexie, { type Table } from 'dexie';
 import type { Order } from '@/lib/pos-types';
 

@@ -1,3 +1,13 @@
+/*
+ * YEH FILE KYA KARTI HAI: Forms ke common inputs.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - Input: ek line ka input
+ * - Textarea: kai line ka input
+ * - Select: list se chunne wala input
+ * - Field: input ke saath label aur hint dikhata hai
+ */
+
 import { forwardRef, useId } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { cn } from '@/lib/cn';

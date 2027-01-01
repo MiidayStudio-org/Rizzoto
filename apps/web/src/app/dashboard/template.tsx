@@ -1,3 +1,10 @@
+/*
+ * YEH FILE KYA KARTI HAI: Dashboard ka page badalne par halka animation.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - Template: naye page ko dheere se dikhata hai
+ */
+
 'use client';
 
 import * as m from 'motion/react-m';

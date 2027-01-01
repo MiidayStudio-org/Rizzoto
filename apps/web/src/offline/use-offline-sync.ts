@@ -1,3 +1,12 @@
+/*
+ * YEH FILE KYA KARTI HAI: POS khula ho tab tak connection aur sync par nazar rakhta hai.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - useOfflineSync: connection dekhta hai aur baaki kaam bhejta hai
+ * - goOnline: internet aane par sync shuru karta hai
+ * - goOffline: till ko offline mode mein daalta hai
+ */
+
 'use client';
 
 import { useQueryClient } from '@tanstack/react-query';

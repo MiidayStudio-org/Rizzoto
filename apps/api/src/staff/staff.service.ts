@@ -1,3 +1,30 @@
+/*
+ * YEH FILE KYA KARTI HAI: Staff aur roles ka kaam. Koi bhi apne se zyada permission wala staff na
+ *   bana sakta hai na badal sakta hai.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - class StaffService: staff ki service
+ * - list: saara staff deta hai
+ * - create: naya staff banata hai, employee ID ke saath
+ * - update: staff ki details, role, password ya PIN badalta hai
+ * - remove: staff ko hatata hai aur uske login band karta hai
+ * - listRoles: roles deta hai
+ * - createRole: role banata hai (sirf owner)
+ * - updateRole: role badalta hai (sirf owner)
+ * - removeRole: role hatata hai; kisi staff ke paas ho to mana karta hai
+ * - find: staff dhoondhta hai; na mile to error
+ * - findRole: role dhoondhta hai; na mile to error
+ * - checkRole: dekhta hai ki yeh role dena allowed hai
+ * - requireOwner: owner na ho to error deta hai
+ * - checkPermissions: apni permission se zyada dene se rokta hai
+ * - checkScope: apne outlets ke bahar staff manage karne se rokta hai
+ * - checkTarget: zyada permission wale staff ko badalne se rokta hai
+ * - checkOutlets: dekhta hai ki outlets isi business ke hain
+ * - nextEmployeeCode: agla employee ID deta hai, jaise E005
+ * - outletLinks: staff ko outlets se jodne ka data banata hai
+ * - present: staff ka data deta hai, par password aur PIN ka hash kabhi nahi bhejta
+ */
+
 import {
   BadRequestException,
   ForbiddenException,

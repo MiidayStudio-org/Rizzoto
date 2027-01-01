@@ -1,3 +1,10 @@
+/*
+ * YEH FILE KYA KARTI HAI: Dashboard ke page ki heading.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - PageHeader: title, jaankari aur buttons dikhata hai
+ */
+
 export function PageHeader({
   title,
   description,

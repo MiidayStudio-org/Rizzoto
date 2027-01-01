@@ -1,3 +1,20 @@
+/*
+ * YEH FILE KYA KARTI HAI: Tests: hub ka offline data, permission, billing aur sync surakshit aur
+ *   sahi hai ya nahi.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - protection: test ke liye encryption banata hai
+ * - rejects: dekhta hai ki kaam sahi error ke saath mana hua
+ * - directory: test ke liye temporary folder banata hai
+ * - fixture: test ke liye hub ka data aur user banata hai
+ * - call: offline API ko request bhejta hai
+ * - unchanged: dekhta hai ki galat request se data nahi badla
+ * - give: order par discount lagata hai
+ * - request: nakli request banata hai
+ * - listen: test server ko khaali port par chalata hai
+ * - request: hub ko asli request bhejta hai
+ */
+
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const fs = require('node:fs');

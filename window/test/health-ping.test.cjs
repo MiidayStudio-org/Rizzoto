@@ -1,3 +1,14 @@
+/*
+ * YEH FILE KYA KARTI HAI: Tests: cloud server ki jaanch (health ping) sahi chalti hai ya nahi.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - sleep: thodi der rukta hai
+ * - until: shart poori hone tak rukta hai
+ * - server: test ke liye nakli server chalata hai
+ * - ping: us server par health ping shuru karta hai
+ * - healthy: "sab theek hai" wala jawab deta hai
+ */
+
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const http = require('node:http');

@@ -1,3 +1,27 @@
+/*
+ * YEH FILE KYA KARTI HAI: Order ki poori screen: menu, dishes, KOT, bill, discount, cancel aur
+ *   payment.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - OrderScreen: ek order ki screen
+ * - setDrafts: bina bheji dishes badalta hai
+ * - run: kaam chalata hai aur galti ho to message dikhata hai
+ * - printKots: KOT print karta hai (setting chalu ho to)
+ * - printCancelled: kitchen ke liye cancel parchi print karta hai
+ * - sendKot: dishes kitchen bhejta hai, phir KOT print karta hai
+ * - printBill: bill banakar print karta hai
+ * - openPayment: dishes save karke payment popup kholta hai
+ * - patch: table, guest ya note badalta hai
+ * - addDraft: chuni dish ko order mein jodta hai; wahi dish ho to quantity badhata hai
+ * - onPick: dish par tap hone par options kholta hai ya seedha jodta hai
+ * - leave: bina bheji dishes hon to jaane se pehle puchhta hai
+ * - statusOf: dish ka haal batata hai, jaise Saving ya Sending
+ * - Line: order ki ek dish ki line
+ * - Row: total ki ek line
+ * - IconButton: chhota icon wala button
+ * - MenuItem: menu (teen dot) ka ek option
+ */
+
 'use client';
 
 import { formatMoney, ORDER_TYPES } from '@pos/shared';

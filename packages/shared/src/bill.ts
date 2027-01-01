@@ -1,3 +1,17 @@
+/*
+ * YEH FILE KYA KARTI HAI: Bill ka poora hisaab yahin hota hai: subtotal, discount, GST, service
+ *   charge, round off aur total. Server, POS aur desktop hub teeno isi ko use karte hain, isliye
+ *   total har jagah same aata hai.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - paise: rupaye ko paise mein badalta hai, taaki point wale numbers ki galti na ho
+ * - rupees: paise ko wapas rupaye mein badalta hai
+ * - allocate: ek amount (jaise discount) ko items mein unke hisse ke hisaab se baantta hai, aur jod
+ *     hamesha poora rakhta hai
+ * - calculateBill: items, discount, tax aur service charge lekar poora bill aur har line ka hisaab
+ *     nikaalta hai
+ */
+
 // Bill maths shared by the POS screen and the API, so the total the cashier
 // sees is exactly the total that gets saved. Everything runs in paise.
 

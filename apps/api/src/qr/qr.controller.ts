@@ -1,3 +1,25 @@
+/*
+ * YEH FILE KYA KARTI HAI: QR order ke API routes: guest ke liye (bina login) aur staff ke liye
+ *   (login ke saath).
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - class QrGuestController: guest ke routes
+ * - menu: table ke QR code se menu deta hai
+ * - order: guest ka order leta hai
+ * - status: guest ke orders ka haal deta hai
+ * - visit: guest ka bill aur call ka haal deta hai
+ * - call: waiter bulata hai ya bill maangta hai
+ * - class TableCallsController: waiter call ke routes
+ * - done: staff batata hai ki call dekh li
+ * - class QrStaffController: QR orders ke staff wale routes
+ * - waiting: jawab ka intezaar kar rahe orders aur calls deta hai
+ * - accept: guest ka order maanta hai
+ * - reject: guest ka order mana karta hai
+ * - class QrCodesController: QR code ke routes
+ * - codes: saari tables ke QR code deta hai; jo nahi hain unhe banata hai
+ * - replace: table ka purana QR band karke naya banata hai
+ */
+
 import {
   Body,
   Controller,

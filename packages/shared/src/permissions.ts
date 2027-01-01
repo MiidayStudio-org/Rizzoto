@@ -1,3 +1,8 @@
+/*
+ * YEH FILE KYA KARTI HAI: Saari permissions ki list aur default roles (Owner, Manager, Cashier,
+ *   Waiter, Chef) ke paas kaunsi permission hai. Ismein koi function nahi hai.
+ */
+
 export const PERMISSIONS = {
   'hotel.view': 'View hotel reservations and guest accounts',
   'hotel.manage': 'Configure hotel rooms and rates',

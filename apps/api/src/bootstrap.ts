@@ -1,3 +1,12 @@
+/*
+ * YEH FILE KYA KARTI HAI: NestJS app banakar uski common settings lagata hai. Normal server aur
+ *   Cloudflare dono isi ko use karte hain.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - createApplication: app banata hai aur cookies, same-origin check, data ki jaanch jaisi cheezein
+ *     lagata hai
+ */
+
 import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';

@@ -1,3 +1,17 @@
+/*
+ * YEH FILE KYA KARTI HAI: Hotel ki booking se checkout tak ka kaam.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - class HotelReservationsService: booking ki service
+ * - list: tareekhon ke beech ki bookings deta hai
+ * - available: dekhta hai ki room un dinon mein khaali hai
+ * - create: nayi booking save karta hai
+ * - checkIn: guest ko room deta hai
+ * - change: booking ki tareekh ya room badalta hai
+ * - cancel: aane se pehle booking cancel karta hai
+ * - checkout: hisaab poora hone par guest ko checkout karta hai
+ */
+
 import {
   BadRequestException,
   ConflictException,

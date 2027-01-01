@@ -1,3 +1,10 @@
+/*
+ * YEH FILE KYA KARTI HAI: Dish ki photo chhoti karna.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - shrinkPhoto: phone ki badi photo ko chhoti JPEG banata hai
+ */
+
 const SIZE = 640;
 /** What the server takes. */
 const MAX_BYTES = 120_000;

@@ -1,3 +1,5 @@
+# YEH FILE KYA KARTI HAI: Apne computer par development ke liye PostgreSQL database chalata hai.
+
 services:
   postgres:
     image: postgres:17-alpine

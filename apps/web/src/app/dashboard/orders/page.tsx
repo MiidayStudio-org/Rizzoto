@@ -1,3 +1,15 @@
+/*
+ * YEH FILE KYA KARTI HAI: Orders page: purane orders dekhna, dhoondhna aur bill dobara print karna.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - OrdersPage: orders ki list, tareekh aur status ke filter ke saath
+ * - reset: filter badalne par pehle page par wapas le jaata hai
+ * - StatusBadge: order ka status rang ke saath dikhata hai
+ * - OrderSheet: ek order ki poori details ka panel
+ * - Detail: ek jaankari ka naam aur value dikhata hai
+ * - Total: total ki ek line dikhata hai
+ */
+
 'use client';
 
 import {

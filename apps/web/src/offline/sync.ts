@@ -1,3 +1,20 @@
+/*
+ * YEH FILE KYA KARTI HAI: Offline kiya kaam internet aane par server ko bhejta hai.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - enqueue: kaam ko bhejne ki line mein daalta hai
+ * - refreshCounts: kitna baaki aur kitna fail hai, dobara ginta hai
+ * - flush: line ka kaam bhejna shuru karta hai; ek waqt mein ek hi baar
+ * - send: purane se naye ke kram mein ek-ek kaam bhejta hai
+ * - keepServerCopy: sab bhejne ke baad server ki copy ko sahi maanta hai
+ * - failedMutations: server ne jo kaam mana kiye, unki list deta hai
+ * - failedOf: ek order ke mana hue kaam dhoondhta hai
+ * - retryFailed: mana hue kaam dobara bhejta hai, chaho to doosri table par
+ * - left: order ka jo kaam abhi baaki hai, woh deta hai
+ * - tableOf: kaam kis table ke liye tha, woh deta hai
+ * - discardFailed: order ke mana hue kaam hamesha ke liye hata deta hai
+ */
+
 import type { QueryClient } from '@tanstack/react-query';
 import { api, ApiError, isOffline } from '@/lib/api';
 import type { Order } from '@/lib/pos-types';

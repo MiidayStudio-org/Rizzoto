@@ -1,3 +1,6 @@
+// YEH FILE KYA KARTI HAI: Database ka naksha: saari tables (business, outlet, staff, menu, order,
+//   stock, hotel...) aur unke rishte. Yahan badlav karne par migration bhi banani padti hai.
+
 generator client {
   provider = "prisma-client-js"
 }

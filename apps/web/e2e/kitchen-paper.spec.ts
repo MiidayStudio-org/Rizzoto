@@ -1,3 +1,16 @@
+/*
+ * YEH FILE KYA KARTI HAI: Browser tests: KOT aur cancel parchi sahi print hoti hain, aur mana hua
+ *   offline order bachaya ja sakta hai.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - openPos: POS kholta hai aur har print ko yaad rakhta hai
+ * - kots: print hui KOT parchiyan deta hai
+ * - dialog: khula hua popup dhoondhta hai
+ * - addDosa: order mein Masala Dosa jodta hai
+ * - payCash: cash payment karta hai
+ * - floor: tables ka haal laata hai
+ */
+
 import { expect, test, type Page } from '@playwright/test';
 import { setUp } from './qr-setup';
 

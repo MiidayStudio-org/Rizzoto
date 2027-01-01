@@ -1,3 +1,8 @@
+/*
+ * YEH FILE KYA KARTI HAI: QR order ke types: guest ka menu, uska order, waiter call aur staff ko
+ *   dikhne wali requests. Koi function nahi hai.
+ */
+
 import type { FoodType } from './business';
 import type { PosItem } from './pos-types';
 

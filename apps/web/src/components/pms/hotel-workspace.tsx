@@ -1,3 +1,10 @@
+/*
+ * YEH FILE KYA KARTI HAI: POS ke andar hi poora hotel chalane ki screen.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - HotelWorkspace: page badle bina hotel ki sahi screen dikhata hai
+ */
+
 'use client';
 
 import { useState } from 'react';

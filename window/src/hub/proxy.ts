@@ -1,3 +1,12 @@
+/*
+ * YEH FILE KYA KARTI HAI: Request ko cloud tak aage bhejta hai.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - forward: request cloud ko bhejta hai aur jawab wapas deta hai
+ * - responseHeaders: cloud ke jawab ke headers saaf karta hai
+ * - keepDeviceCookie: till ki cookie ko hub mein yaad rakhta hai
+ */
+
 import type { IncomingMessage, OutgoingHttpHeaders, ServerResponse } from 'node:http';
 import { isDown, type Cloud } from './cloud';
 import { cookieHeader, DEVICE_COOKIE, parseCookies } from './http';

@@ -1,3 +1,13 @@
+/*
+ * YEH FILE KYA KARTI HAI: QR se guest jo bhejta hai, us data ki jaanch.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - trim: text ke aage-peeche ke space hatata hai
+ * - class GuestItemDto: guest ki chuni ek dish
+ * - class GuestOrderDto: guest ka poora order
+ * - class GuestCallDto: waiter ya bill maangne ka data
+ */
+
 import { Transform, Type } from 'class-transformer';
 import { TableCallKind } from '@prisma/client';
 import {

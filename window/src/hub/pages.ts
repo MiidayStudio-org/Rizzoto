@@ -1,3 +1,15 @@
+/*
+ * YEH FILE KYA KARTI HAI: POS ke pages ko disk par save rakhta hai, taaki offline mein bhi khulein.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - class Pages: saved pages
+ * - wanted: yeh page save karna hai ya nahi
+ * - get: saved page deta hai
+ * - put: page save karta hai
+ * - warm: zaroori pages pehle se download karta hai
+ * - file: page ki file ka path deta hai
+ */
+
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';

@@ -1,3 +1,13 @@
+/*
+ * YEH FILE KYA KARTI HAI: Reports ke liye tareekh chunne ka hissa.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - today: aaj ki calendar tareekh deta hai
+ * - businessToday: aaj ka business day deta hai (raat 12 ke baad pichhla din)
+ * - presetRange: "Today", "7 days" jaise option ki tareekhein deta hai
+ * - DateRange: tareekh chunne ke buttons aur inputs
+ */
+
 'use client';
 
 import { addDays, businessDate, localDate } from '@pos/shared';

@@ -1,3 +1,11 @@
+/*
+ * YEH FILE KYA KARTI HAI: Login page: owner ya staff.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - LoginPage: owner aur staff ke login ke beech chunne deta hai
+ * - onDone: login ke baad dashboard ya business setup par bhejta hai
+ */
+
 'use client';
 
 import { AnimatePresence } from 'motion/react';

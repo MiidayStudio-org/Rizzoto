@@ -1,3 +1,8 @@
+/*
+ * YEH FILE KYA KARTI HAI: Help website ki files ko dist folder mein copy karta hai. Koi function
+ *   nahi hai.
+ */
+
 import { mkdir, copyFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';

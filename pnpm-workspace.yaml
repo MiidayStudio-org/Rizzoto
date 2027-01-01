@@ -1,3 +1,5 @@
+# YEH FILE KYA KARTI HAI: Batata hai ki is project mein kaun-kaun se packages hain.
+
 packages:
   - apps/*
   - packages/*

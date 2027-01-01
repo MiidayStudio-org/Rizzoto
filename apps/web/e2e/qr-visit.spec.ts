@@ -1,3 +1,8 @@
+/*
+ * YEH FILE KYA KARTI HAI: Browser test: guest waiter bulata hai, bill dekhta hai aur staff ko paisa
+ *   deta hai. Koi apna function nahi hai.
+ */
+
 import { expect, test } from '@playwright/test';
 import { setUp } from './qr-setup';
 

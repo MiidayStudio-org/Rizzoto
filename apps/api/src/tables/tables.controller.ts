@@ -1,3 +1,20 @@
+/*
+ * YEH FILE KYA KARTI HAI: Tables aur areas ke API routes.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - class UpdateAreaDto: area badalne ka data
+ * - class UpdateTableDto: table badalne ka data
+ * - class TablesController: tables ke routes
+ * - floor: saare areas aur tables deta hai
+ * - createArea: area banata hai
+ * - updateArea: area badalta hai
+ * - removeArea: area hatata hai
+ * - createTable: ek table banata hai
+ * - createMany: ek saath kai tables banata hai
+ * - updateTable: table badalta hai
+ * - removeTable: table hatata hai
+ */
+
 import {
   Body,
   Controller,

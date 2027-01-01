@@ -1,3 +1,10 @@
+/*
+ * YEH FILE KYA KARTI HAI: Tables page: areas, tables aur unke QR code.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - TablesPage: saari tables dikhata hai aur badalne deta hai
+ */
+
 'use client';
 
 import { useQuery } from '@tanstack/react-query';

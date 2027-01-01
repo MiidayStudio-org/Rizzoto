@@ -1,3 +1,15 @@
+/*
+ * YEH FILE KYA KARTI HAI: Restaurant ki tareekh ka hisaab: business day, financial year aur din
+ *   jodna.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - businessDate: batata hai ki koi samay kis business day mein aata hai, jaise raat 1:30 ki sale
+ *     pichhle din mein ginna
+ * - localDate: kisi samay ki tareekh outlet ke timezone mein YYYY-MM-DD banakar deta hai
+ * - financialYear: tareekh se Indian financial year deta hai, jaise "2026-27"
+ * - addDays: tareekh mein din jodta ya ghatata hai
+ */
+
 /**
  * The trading day an instant belongs to. A sale at 1:30 am with a 05:00 day
  * start still counts towards the previous day's takings.

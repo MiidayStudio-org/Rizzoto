@@ -1,3 +1,10 @@
+/*
+ * YEH FILE KYA KARTI HAI: Table ke QR code se khulne wala page. Login nahi chahiye.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - Page: GuestMenu dikhata hai
+ */
+
 import type { Metadata } from 'next';
 import { GuestMenu } from './guest-menu';
 

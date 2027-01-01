@@ -1,3 +1,10 @@
+/*
+ * YEH FILE KYA KARTI HAI: Loading ka ghoomta nishaan.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - Spinner: ghoomta hua gola dikhata hai
+ */
+
 import { cn } from '@/lib/cn';
 
 export function Spinner({ className }: { className?: string }) {

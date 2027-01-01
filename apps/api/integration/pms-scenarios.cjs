@@ -1,3 +1,17 @@
+/*
+ * YEH FILE KYA KARTI HAI: Hotel ke API tests: booking, check-in, khaata, checkout aur report, asli
+ *   database ke saath.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - day: aaj se itne din aage ya peeche ki tareekh deta hai
+ * - room: test ke liye room banata hai
+ * - payload: booking ka data banata hai
+ * - book: booking karta hai
+ * - enter: guest ka check-in karta hai
+ * - payment: payment ka data banata hai
+ * - account: booking ka API address deta hai
+ */
+
 const assert = require('node:assert/strict');
 const { randomUUID } = require('node:crypto');
 const { hotelToday, hotelDate, hotelDateKey, addHotelDays, HOTEL_DEFAULT_ROLES } = require('@pos/shared');

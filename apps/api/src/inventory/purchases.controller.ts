@@ -1,3 +1,24 @@
+/*
+ * YEH FILE KYA KARTI HAI: Vendor aur purchase ke API routes aur unke data ki jaanch.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - trim: text ke aage-peeche ke space hatata hai
+ * - class VendorDto: vendor ka data
+ * - class UpdateVendorDto: vendor badalne ka data
+ * - class VendorPaymentDto: vendor ko di payment ka data
+ * - class PurchaseLineDto: purchase ki ek line ka data
+ * - class PurchaseDto: poori purchase ka data
+ * - class PurchasesController: purchase ke routes
+ * - vendors: vendors ki list deta hai
+ * - createVendor: naya vendor jodta hai
+ * - updateVendor: vendor badalta hai
+ * - ledger: vendor ka khaata deta hai
+ * - payVendor: vendor ko di payment likhta hai
+ * - list: purchases ki list deta hai
+ * - get: ek purchase ki details deta hai
+ * - create: nayi purchase likhta hai
+ */
+
 import {
   Body,
   Controller,

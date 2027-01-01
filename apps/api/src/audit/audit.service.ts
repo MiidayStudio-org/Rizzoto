@@ -1,3 +1,13 @@
+/*
+ * YEH FILE KYA KARTI HAI: Zaroori kaamon ka record rakhta hai: kisne, kab, kya badla.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - class AuditService: activity log likhne aur padhne ki service
+ * - log: ek nayi entry likhta hai; chaho to usi database transaction ke andar
+ * - list: entries filter karke deta hai, nayi pehle
+ * - toJson: value ko database mein rakhne layak JSON banata hai
+ */
+
 import { Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { AuthUser } from '../auth/decorators';

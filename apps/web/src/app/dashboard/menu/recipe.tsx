@@ -1,3 +1,11 @@
+/*
+ * YEH FILE KYA KARTI HAI: Dish ki recipe likhne ka hissa, jisse bikne par stock apne aap ghatta hai.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - RecipeEditor: ek plate mein kitna saaman lagta hai, woh likhne deta hai
+ * - update: recipe ki ek line badalta hai
+ */
+
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';

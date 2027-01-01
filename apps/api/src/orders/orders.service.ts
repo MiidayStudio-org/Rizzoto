@@ -1,3 +1,51 @@
+/*
+ * YEH FILE KYA KARTI HAI: POS ka sabse bada hissa: order kholne se lekar KOT, discount, bill,
+ *   payment aur void tak sab yahin hota hai. Zaroori kaam database transaction mein hote hain, taaki
+ *   do till ek saath kaam karein to bhi hisaab sahi rahe.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - class OrdersService: orders ki service
+ * - get: ek order ki poori details deta hai
+ * - active: outlet ke chal rahe orders deta hai
+ * - history: purane orders ko tareekh, status ya search se deta hai
+ * - create: naya order kholta hai aur table ko busy karta hai; dobara aayi request par naya order
+ *     nahi banata
+ * - update: table, type, guest, covers ya note badalta hai
+ * - addItems: dishes jodta hai; daam hamesha server ke menu se leta hai
+ * - addGuestItems: QR se aaya order table ke order mein jodkar kitchen bhejta hai
+ * - updateItem: jo item kitchen nahi gaya, uski quantity ya note badalta hai
+ * - cancelItem: naya item hata deta hai; kitchen gaye item ke liye permission aur wajah maangta hai
+ * - sendKot: bache items ke KOT banata hai
+ * - setDiscount: discount lagata hai; outlet ki limit se zyada ke liye manager chahiye
+ * - removeDiscount: discount hatata hai
+ * - chargeRoom: restaurant ka bill hotel guest ke khaate mein daalta hai
+ * - bill: bache items ka KOT aur invoice number ke saath bill banata hai; naye KOT print ke liye
+ *     saath bhejta hai
+ * - checkFlatDiscount: dishes hatane ke baad fixed discount limit se upar to nahi gaya, yeh dekhta
+ *     hai
+ * - reopen: bill radd karke order dobara kholta hai; purana invoice cancelled rehta hai
+ * - pay: payment leta hai, change nikaalta hai, aur poora paisa aane par order band karta hai
+ * - void: order radd karta hai; paisa, stock aur customer ka hisaab wapas karta hai
+ * - priceItems: dishes ko menu se milakar unka daam aur tax lagata hai
+ * - insertItems: items aur unke add-ons database mein daalta hai
+ * - refundFromDrawer: wapas diya cash aaj ke drawer se kam karta hai
+ * - lockActive: order ko pakad kar rakhta hai, taaki doosri screen usi waqt use na badle
+ * - recalculate: har line aur poore order ka total dobara nikaalta hai
+ * - createKots: bache items ko station ke hisaab se KOT mein baantta hai
+ * - closeOut: poori payment ke baad table khaali karta hai, stock ghatata hai aur customer ka hisaab
+ *     badalta hai
+ * - pickModifiers: chune hue add-ons sahi hain ya nahi dekhta hai
+ * - claimTable: table khaali ho to order ke naam karta hai; busy ho to error deta hai
+ * - releaseTable: table ko wapas khaali karta hai
+ * - loadActive: chal raha order deta hai; band ho chuka ho to error
+ * - findItem: order ka item dhoondhta hai; na mile to error
+ * - upsertCustomer: phone se customer dhoondhta hai; na ho to bana deta hai
+ * - notify: doosri screens ko batata hai ki order ya table badla hai
+ * - present: order ko screen ke liye aasan roop deta hai
+ * - sumOf: payments ka jod nikaalta hai
+ * - isoDate: date ko YYYY-MM-DD banata hai
+ */
+
 import {
   BadRequestException,
   ConflictException,

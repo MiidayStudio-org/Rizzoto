@@ -1,3 +1,12 @@
+/*
+ * YEH FILE KYA KARTI HAI: QR wale tests ki taiyaari.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - setUp: do dish, do table aur khuli shift wala cafe banata hai
+ * - signIn: login karta hai; limit lage to dobara koshish
+ * - post: API ko data bhejta hai
+ */
+
 import { expect, type Page } from '@playwright/test';
 
 const CODE = process.env.E2E_LOGIN_CODE ?? '111111';

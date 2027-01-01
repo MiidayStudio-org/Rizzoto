@@ -1,3 +1,12 @@
+/*
+ * YEH FILE KYA KARTI HAI: Purana bekaar data saaf karta hai, jaise expire ho chuke code aur
+ *   sessions.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - class CleanupService: safai ki service
+ * - run: purani rows ko thoda-thoda karke delete karta hai
+ */
+
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { PrismaService } from '../prisma/prisma.service';

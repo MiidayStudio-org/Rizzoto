@@ -1,3 +1,8 @@
+/*
+ * YEH FILE KYA KARTI HAI: Hotel ka browser test: asli web app kholkar hotel ki screens chalata hai.
+ *   Yeh function security.test.cjs se bulaya jaata hai.
+ */
+
 const assert = require('node:assert/strict');
 const { spawn, spawnSync } = require('node:child_process');
 const { createRequire } = require('node:module');

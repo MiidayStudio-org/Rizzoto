@@ -1,3 +1,11 @@
+/*
+ * YEH FILE KYA KARTI HAI: Tests: hub sirf hamare hi server ko request bhejta hai, kahin aur nahi.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - listen: test server ko khaali port par chalata hai
+ * - request: hub ko test request bhejta hai
+ */
+
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const http = require('node:http');

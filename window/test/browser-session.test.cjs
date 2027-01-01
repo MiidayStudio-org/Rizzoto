@@ -1,3 +1,14 @@
+/*
+ * YEH FILE KYA KARTI HAI: Tests: browser ka offline logout, saved data aur sync surakshit hain ya
+ *   nahi.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - setup: asli files ki jagah test wali nakli files lagata hai
+ * - fixture: test ke liye nakli browser aur database banata hai
+ * - invalidateQueries: khaali nakli function
+ * - invalidateQueries: khaali nakli function
+ */
+
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const path = require('node:path');

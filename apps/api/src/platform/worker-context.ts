@@ -1,3 +1,20 @@
+/*
+ * YEH FILE KYA KARTI HAI: Cloudflare Worker par har request ka apna database connection aur context
+ *   rakhta hai.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - isWorker: batata hai ki API Cloudflare par chal rahi hai ya nahi
+ * - workerContext: abhi ki request ka context deta hai
+ * - withWorkerContext: context ke saath kaam chalata hai aur baad mein database connection band
+ *     karta hai
+ * - objectStub: naam se Durable Object tak pahunchta hai
+ * - databaseUrl: Hyperdrive ya normal database ka address deta hai
+ * - requestDatabase: is request ka database connection banata ya wapas deta hai
+ * - workerDatabase: aisa PrismaService deta hai jo har call ko usi request ke connection par bhejta
+ *     hai
+ * - get: call ko isi request ke database connection par bhejta hai
+ */
+
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../../generated/worker';

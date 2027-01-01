@@ -1,3 +1,12 @@
+/*
+ * YEH FILE KYA KARTI HAI: Doosri website se aane wali likhne wali requests ko rokta hai (CSRF se
+ *   bachav).
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - sameOrigin: aisa check banata hai jo sirf hamari web app ke Origin se aane wale badlav allow
+ *     kare
+ */
+
 import type { NextFunction, Request, Response } from 'express';
 
 const SAFE = new Set(['GET', 'HEAD', 'OPTIONS']);

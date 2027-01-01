@@ -1,3 +1,21 @@
+/*
+ * YEH FILE KYA KARTI HAI: Outlet ke areas aur tables ka kaam.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - class TablesService: tables ki service
+ * - floor: areas aur tables kram se deta hai
+ * - createArea: area save karta hai
+ * - updateArea: area badalta hai
+ * - removeArea: area hatata hai; uski tables bina area ke reh jaati hain
+ * - createTable: table save karta hai
+ * - createMany: T1, T2, T3 jaisi kai tables ek saath banata hai
+ * - updateTable: table badalta hai
+ * - removeTable: table hatata hai; purane orders hon to sirf chhupata hai
+ * - checkFree: table par chal raha order ho to hatane se rokta hai
+ * - findArea: area dhoondhta hai aur access dekhta hai
+ * - findTable: table dhoondhta hai aur access dekhta hai
+ */
+
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { AuthUser } from '../auth/decorators';
 import { BusinessService } from '../business/business.service';

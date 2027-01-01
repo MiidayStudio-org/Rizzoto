@@ -1,3 +1,14 @@
+/*
+ * YEH FILE KYA KARTI HAI: Random token, hash aur surakshit milaan ke helpers.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - randomToken: lamba random token banata hai
+ * - sha256: text ka SHA-256 hash banata hai
+ * - hmac: secret key ke saath hash banata hai
+ * - randomDigits: random ankon wala code banata hai
+ * - safeEqual: do values ko is tarah milata hai ki time se kuch leak na ho
+ */
+
 import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from 'crypto';
 
 export const randomToken = () => randomBytes(32).toString('base64url');

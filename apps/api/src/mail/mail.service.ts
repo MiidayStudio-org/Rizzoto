@@ -1,3 +1,13 @@
+/*
+ * YEH FILE KYA KARTI HAI: Login code ka email Resend se bhejta hai.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - class MailService: email ki service
+ * - sendLoginCode: login code email karta hai; key na ho (local) to code sirf log mein likhta hai
+ * - loginCodeHtml: email ka design banata hai
+ * - senderFrom: MAIL_FROM ki value ko saaf karta hai, jaise extra quotes hatana
+ */
+
 import { Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Resend } from 'resend';

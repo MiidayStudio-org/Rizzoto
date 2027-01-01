@@ -1,3 +1,13 @@
+/*
+ * YEH FILE KYA KARTI HAI: Doosri jagah badlav hone par screen ko apne aap refresh karta hai.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - useLive: outlet ke live updates sunta hai
+ * - poll: thodi-thodi der mein server se puchhta hai ki kuch badla kya
+ * - connect: live stream ka connection kholta hai
+ * - start: stream ya poll mein se sahi tarika chunta hai
+ */
+
 'use client';
 
 import { useQueryClient } from '@tanstack/react-query';

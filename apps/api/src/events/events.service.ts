@@ -1,3 +1,13 @@
+/*
+ * YEH FILE KYA KARTI HAI: Order, KOT ya table badalne ki khabar doosri screens tak pahunchata hai.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - class EventsService: live updates ki service
+ * - emit: badlav ki khabar bhejta hai
+ * - stream: ek screen ke liye live connection kholta hai
+ * - checkLimit: ek user ya server par bahut zyada connections hone se rokta hai
+ */
+
 import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
 import { EventEmitter } from 'events';
 import {

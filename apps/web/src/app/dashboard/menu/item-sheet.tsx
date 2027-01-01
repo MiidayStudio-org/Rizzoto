@@ -1,3 +1,17 @@
+/*
+ * YEH FILE KYA KARTI HAI: Dish jodne ya badalne ka panel: naam, daam, GST, variants, photo aur
+ *   recipe.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - newRow: variant ki ek nayi line banata hai
+ * - toForm: dish ke data ko form ke liye taiyaar karta hai
+ * - ItemSheet: dish ka poora form
+ * - set: form ke ek field ki value badalta hai
+ * - setVariant: ek variant ka naam ya daam badalta hai
+ * - PhotoInput: dish ki photo chunne aur hatane ka hissa
+ * - PriceInput: ₹ ke saath daam likhne ka input
+ */
+
 'use client';
 
 import { FOOD_TYPES, type FoodType } from '@pos/shared';

@@ -1,3 +1,14 @@
+/*
+ * YEH FILE KYA KARTI HAI: Reports ke API routes.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - range: from aur to tareekh sahi hain ya nahi dekhta hai
+ * - class ReportsController: reports ke routes
+ * - sales: sales ki report deta hai
+ * - items: kaunsi dish kitni biki, woh report deta hai
+ * - tax: GST ki report deta hai
+ */
+
 import { BadRequestException, Controller, Get, ParseUUIDPipe, Query } from '@nestjs/common';
 import { AuthUser, Can, CurrentUser } from '../auth/decorators';
 import { isDay } from '../common/dates';

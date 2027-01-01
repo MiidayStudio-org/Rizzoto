@@ -1,3 +1,15 @@
+/*
+ * YEH FILE KYA KARTI HAI: Tests: manager apne se zyada permission na le sake aur owner ka account na
+ *   badal sake.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - fixture: test ke liye nakli database aur staff banata hai
+ * - presentable: staff ka namoona data deta hai
+ * - denied: dekhta hai ki kaam mana hua aur kuch save nahi hua
+ * - class TestModule: test ke liye chhota API module
+ * - request: test API ko request bhejta hai
+ */
+
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
 require('reflect-metadata');

@@ -1,3 +1,5 @@
+# YEH FILE KYA KARTI HAI: Apne server par poora Rizzoto chalane ki settings.
+
 # Production stack on a single server.
 #   cp .env.production.example .env.production   (fill it in)
 #   docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build

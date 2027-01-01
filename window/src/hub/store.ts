@@ -1,3 +1,17 @@
+/*
+ * YEH FILE KYA KARTI HAI: Hub ka apna data (orders, menu, sync ki line), encrypt karke disk par.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - class Store: hub ka data
+ * - save: thodi der mein disk par save karta hai
+ * - flush: turant disk par save karta hai
+ * - menu: outlet ka saved menu deta hai
+ * - putOrder: order save karta hai
+ * - ordersFor: ek outlet ke orders deta hai
+ * - queue: kaam ko cloud bhejne ki line mein rakhta hai
+ * - nextNumber: agla number deta hai aur turant save karta hai, taaki dobara na mile
+ */
+
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Kot, Order, PosMenu } from '@pos/shared';

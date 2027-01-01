@@ -1,3 +1,31 @@
+/*
+ * YEH FILE KYA KARTI HAI: Menu ka asli kaam: categories, dishes, variants, add-ons aur tax groups.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - checkLimits: add-on group ki kam se kam aur zyada se zyada ginti sahi hai ya nahi dekhta hai
+ * - class MenuService: menu ki service
+ * - listCategories: categories aur unki dishes ki ginti deta hai
+ * - createCategory: category save karta hai
+ * - updateCategory: category badalta hai
+ * - removeCategory: category hatata hai; andar dishes hon to mana karta hai
+ * - reorderCategories: categories ka naya kram save karta hai
+ * - listItems: dishes ko category ya naam se dhoondhkar deta hai
+ * - createItem: dish, uske variants aur add-ons save karta hai
+ * - updateItem: dish badalta hai; daam badle to activity log mein likhta hai
+ * - prices: dish aur variants ke daam ek text mein jodta hai, taaki purane aur naye daam mila sakein
+ * - listModifierGroups: add-on groups deta hai
+ * - createModifierGroup: add-on group save karta hai
+ * - updateModifierGroup: add-on group aur uske options badalta hai
+ * - removeModifierGroup: add-on group band karta hai
+ * - checkModifierGroups: dekhta hai ki diye gaye add-on groups isi business ke hain
+ * - removeItem: dish ko chhupa deta hai, taaki purane orders sahi rahein
+ * - listTaxGroups: GST groups deta hai
+ * - syncVariants: form ke hisaab se variants banata, badalta ya band karta hai
+ * - findCategory: category dhoondhta hai; na mile to error
+ * - findItem: dish dhoondhta hai; na mile to error
+ * - findTaxGroup: tax group dhoondhta hai; na mile to error
+ */
+
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { AuditService } from '../audit/audit.service';

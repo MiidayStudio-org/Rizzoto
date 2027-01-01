@@ -1,3 +1,17 @@
+/*
+ * YEH FILE KYA KARTI HAI: Login ka asli kaam: email code, staff password, logout aur user ki
+ *   jaankari.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - class AuthService: login ki service
+ * - sendCode: email par code bhejne ka kaam OtpService ko deta hai
+ * - verifyCode: sahi code par purane user ka session banata hai, naye email ko signup token deta hai
+ * - staffLogin: staff ka password check karke session banata hai; baar-baar galat ho to account lock
+ *     hota hai
+ * - logout: chal raha session band karta hai
+ * - me: user, role, permissions, business aur uske outlets deta hai
+ */
+
 import { ForbiddenException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { PasswordService } from './password.service';
 import { randomToken, sha256 } from '../common/crypto';

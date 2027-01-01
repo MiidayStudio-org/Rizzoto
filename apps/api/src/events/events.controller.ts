@@ -1,3 +1,14 @@
+/*
+ * YEH FILE KYA KARTI HAI: Live updates ke API routes, jinse screens apne aap refresh hoti hain.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - class EventsController: live updates ke routes
+ * - transport: batata hai ki updates stream se aayenge ya poll karke
+ * - poll: outlet mein kya badla, uske nishaan deta hai
+ * - legacy: purane app ke liye stream ka shuruaati jawab deta hai
+ * - stream: live updates ka lagataar connection deta hai
+ */
+
 import { Controller, Get, Header, ParseUUIDPipe, Query, Sse } from '@nestjs/common';
 import { SkipThrottle } from '@nestjs/throttler';
 import { AuthUser, CurrentUser } from '../auth/decorators';

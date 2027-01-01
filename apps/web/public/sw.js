@@ -1,3 +1,12 @@
+/*
+ * YEH FILE KYA KARTI HAI: Service worker: internet na ho tab bhi POS, kitchen aur lock page khulte
+ *   hain.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - cacheFirst: pehle saved file deta hai, na ho to download karta hai
+ * - networkFirst: pehle naya page laata hai, connection na ho to saved page deta hai
+ */
+
 // Lets the POS and kitchen screens open without a connection.
 // Static build files are cached forever (their names change every build);
 // pages are fetched fresh when possible and served from cache when not.

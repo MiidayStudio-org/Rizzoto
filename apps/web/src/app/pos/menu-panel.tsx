@@ -1,3 +1,11 @@
+/*
+ * YEH FILE KYA KARTI HAI: POS mein dishes ki list, category aur search ke saath.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - MenuPanel: dishes dikhata hai; tap par order mein judti hain
+ * - onKey: "/" dabane par search khol deta hai
+ */
+
 'use client';
 
 import { formatMoney, type OrderType } from '@pos/shared';

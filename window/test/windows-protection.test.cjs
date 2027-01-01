@@ -1,3 +1,8 @@
+/*
+ * YEH FILE KYA KARTI HAI: Test: Windows ki encryption asli Electron mein chalti hai. Sirf Windows
+ *   par chalta hai. Koi apna function nahi hai.
+ */
+
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const { spawnSync } = require('node:child_process');

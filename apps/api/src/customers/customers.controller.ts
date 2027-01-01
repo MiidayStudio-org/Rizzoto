@@ -1,3 +1,20 @@
+/*
+ * YEH FILE KYA KARTI HAI: Customers ke API routes aur unke data ki jaanch.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - trim: text ke aage-peeche ke space hatata hai
+ * - class CustomerDto: naye customer ka data
+ * - class UpdateCustomerDto: customer badalne ka data
+ * - class SettleDto: udhaar chukane ka data
+ * - class CustomersController: customers ke routes
+ * - list: customers ki list, search aur udhaar ke filter ke saath
+ * - lookup: phone number se customer dhoondhta hai
+ * - get: ek customer aur uske orders deta hai
+ * - create: naya customer jodta hai
+ * - update: customer ki details badalta hai
+ * - settle: udhaar ki payment likhta hai
+ */
+
 import {
   Body,
   Controller,

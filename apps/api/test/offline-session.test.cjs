@@ -1,3 +1,8 @@
+/*
+ * YEH FILE KYA KARTI HAI: Test: offline kaam karne ki ijaazat zyada se zyada 12 ghante chalti hai.
+ *   Koi apna function nahi hai.
+ */
+
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
 require('reflect-metadata');

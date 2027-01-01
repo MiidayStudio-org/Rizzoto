@@ -1,3 +1,12 @@
+/*
+ * YEH FILE KYA KARTI HAI: Page khulne se pehle cookie dekhkar sahi page par bhejta hai. Asli login
+ *   check API karti hai.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - middleware: login na ho to login ya lock page par bhejta hai
+ * - go: doosre page par redirect karta hai
+ */
+
 import { NextResponse, type NextRequest } from 'next/server';
 
 // Only checks that cookies exist. The API still validates the session on

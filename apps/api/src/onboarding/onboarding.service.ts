@@ -1,3 +1,16 @@
+/*
+ * YEH FILE KYA KARTI HAI: Naye business ka poora setup: business, outlet, roles, owner aur GST
+ *   groups.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - class OnboardingService: signup ki service
+ * - pendingEmail: signup token se email deta hai
+ * - complete: ek hi baar mein poora business banata hai aur login session deta hai
+ * - findSignup: signup token valid hai ya nahi dekhta hai
+ * - newBusinessCode: staff login ke liye chhota business code banata hai, jaise SHAR4821
+ * - outletCode: sheher ke naam se outlet code banata hai, jaise IND01
+ */
+
 import {
   ConflictException,
   Injectable,

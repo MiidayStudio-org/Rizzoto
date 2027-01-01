@@ -1,3 +1,10 @@
+/*
+ * YEH FILE KYA KARTI HAI: Landing page par naram scroll.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - SmoothScroll: andar ke content ko smooth scroll deta hai
+ */
+
 'use client';
 
 import { ReactLenis } from 'lenis/react';

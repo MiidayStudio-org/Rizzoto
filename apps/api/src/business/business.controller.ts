@@ -1,3 +1,15 @@
+/*
+ * YEH FILE KYA KARTI HAI: Business aur outlets ki settings ke API routes.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - class BusinessController: business ke routes
+ * - get: business ki details deta hai
+ * - update: business ki details badalta hai
+ * - outlets: user ke outlets ki list deta hai
+ * - createOutlet: naya outlet banata hai
+ * - updateOutlet: outlet ki details aur settings badalta hai
+ */
+
 import {
   Body,
   Controller,

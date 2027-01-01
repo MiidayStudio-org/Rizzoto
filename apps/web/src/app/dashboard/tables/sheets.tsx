@@ -1,3 +1,16 @@
+/*
+ * YEH FILE KYA KARTI HAI: Table aur area ke forms ke panel.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - useFloorRefresh: tables ka data dobara mangwane wala function deta hai
+ * - nextNumber: agla khaali table number sujhata hai, jaise T9
+ * - BulkTablesSheet: ek saath kai tables banane ka form
+ * - set: form ke ek field ki value badalta hai
+ * - digits: field mein sirf ank likhne deta hai
+ * - TableSheet: ek table banane, badalne ya hatane ka form
+ * - AreaSheet: area banane, badalne ya hatane ka form
+ */
+
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';

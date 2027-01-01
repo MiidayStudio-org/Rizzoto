@@ -1,3 +1,32 @@
+/*
+ * YEH FILE KYA KARTI HAI: QR order ka asli kaam: guest menu dekhe aur order kare, staff Accept ya
+ *   Reject kare, waiter call aur bill. Staff ke Accept karne se pehle kuch bhi kitchen nahi jaata.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - newToken: QR code ke liye random token banata hai
+ * - freshSince: batata hai ki kab se pehle ki request purani maani jaayegi
+ * - class QrService: QR order ki service
+ * - menu: table ke QR se guest ka menu deta hai
+ * - order: guest ka order save karke staff ko alert bhejta hai; limit bhi dekhta hai
+ * - status: guest ko uske orders ka haal deta hai
+ * - call: waiter call ya bill ki request banata hai
+ * - visit: guest ko uski calls aur bill dikhata hai
+ * - waiting: staff ke jawab ka intezaar kar rahi requests deta hai
+ * - answerCall: call ko "ho gaya" karta hai
+ * - accept: order ko table ke bill mein jodta hai aur KOT banata hai
+ * - reject: order mana karta hai, wajah ke saath
+ * - codes: tables ke QR code banata aur deta hai
+ * - replaceCode: purana code hatakar naya deta hai
+ * - findTable: QR token se table aur outlet dhoondhta hai
+ * - visitAt: is guest ki calls aur bill ek saath deta hai
+ * - billFor: bill sirf usi phone ko dikhata hai jo isi order ka hissa hai
+ * - findRequest: QR order dhoondhta hai aur access dekhta hai
+ * - lockWaiting: request ko pakadta hai; koi aur jawab de chuka ho to error
+ * - states: orders ka haal guest ke samajhne layak banata hai
+ * - linesOf: saved order ki lines deta hai
+ * - codeUrl: QR ke andar jaane wala link banata hai
+ */
+
 import {
   BadRequestException,
   ConflictException,

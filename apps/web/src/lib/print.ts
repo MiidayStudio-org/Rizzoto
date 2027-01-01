@@ -1,3 +1,17 @@
+/*
+ * YEH FILE KYA KARTI HAI: Bill, KOT aur cancel parchi ka print (80mm printer ke liye).
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - esc: text ko HTML ke liye surakshit banata hai
+ * - amount: paise ko 2 decimal mein likhta hai
+ * - printHtml: parchi print karta hai; desktop app mein seedha printer par
+ * - printPage: poore page ka print dialog kholta hai
+ * - cleanup: print ke baad chhupa hua frame hata deta hai
+ * - billHtml: bill ka print banata hai
+ * - kotHtml: KOT ka print banata hai
+ * - cancelHtml: kitchen ke liye "cancel" parchi banata hai
+ */
+
 import { ORDER_TYPES, PAYMENT_METHODS } from '@pos/shared';
 import { toast } from 'sonner';
 import type { Kot, Order, OrderItem } from './pos-types';

@@ -1,3 +1,11 @@
+/*
+ * YEH FILE KYA KARTI HAI: Browser test: naya restaurant signup se lekar bill aur report tak poora
+ *   chale.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - dialog: khula hua popup dhoondhta hai
+ */
+
 import { expect, test, type Page } from '@playwright/test';
 
 // One long walk through a new restaurant's first day: sign up, set up the menu

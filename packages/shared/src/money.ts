@@ -1,3 +1,12 @@
+/*
+ * YEH FILE KYA KARTI HAI: Paise dikhane aur badalne ke chhote helpers.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - formatMoney: number ko ₹ wale Indian format mein dikhata hai; value na ho to "—" deta hai
+ * - toPaise: rupaye ko paise mein badalta hai, taaki jodte waqt galti na ho
+ * - toRupees: paise ko rupaye mein badalta hai
+ */
+
 const inr = new Intl.NumberFormat('en-IN', {
   style: 'currency',
   currency: 'INR',

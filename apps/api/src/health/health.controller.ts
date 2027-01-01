@@ -1,3 +1,11 @@
+/*
+ * YEH FILE KYA KARTI HAI: Server theek chal raha hai ya nahi, yeh batane wala route.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - class HealthController: health ka route
+ * - check: database tak pahunch dekhkar "ok" ya error deta hai
+ */
+
 import { Controller, Get, ServiceUnavailableException } from '@nestjs/common';
 import { SkipThrottle } from '@nestjs/throttler';
 import { Public } from '../auth/decorators';

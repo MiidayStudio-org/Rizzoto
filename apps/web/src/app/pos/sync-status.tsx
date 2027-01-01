@@ -1,3 +1,13 @@
+/*
+ * YEH FILE KYA KARTI HAI: Batata hai ki till offline hai, sync ho raha hai ya kuch bhej nahi paaya.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - SyncStatus: sync ka haal dikhane wali patti
+ * - NotSynced: jo orders server ne nahi maane, unhe dobara bhejne ya hatane ka popup
+ * - reload: fail hue kaamon ki list dobara laata hai
+ * - retry: order ko dobara bhejta hai, chaho to doosri table par
+ */
+
 'use client';
 
 import { useQueryClient } from '@tanstack/react-query';

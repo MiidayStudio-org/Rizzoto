@@ -1,3 +1,38 @@
+/*
+ * YEH FILE KYA KARTI HAI: Poori API ka bada test: login, permission, orders, payment, stock, QR aur
+ *   hotel, asli database ke saath.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - until: shart poori hone tak rukta hai
+ * - request: API ko request bhejkar status check karta hai
+ * - loginCode: server ke log se login code nikaalta hai
+ * - onboard: test ke liye naya business banata hai
+ * - staff: test staff banata hai
+ * - staffCredentials: staff ke login ka data deta hai
+ * - staffSession: staff ka login karta hai
+ * - order: test order banata hai
+ * - billedOrder: bill bana hua order deta hai
+ * - payment: payment ka data banata hai
+ * - openStream: live updates ka connection kholta hai
+ * - closeStream: woh connection band karta hai
+ * - startApi: test ke liye API server chalata hai
+ * - stopApi: woh server band karta hai
+ * - drawer: khuli cash shift deta hai
+ * - onHand: test saaman ka bacha stock deta hai
+ * - heard: menu badalne ki kitni khabar aayi, ginta hai
+ * - qrTable: QR code wali test table banata hai
+ * - guestOrder: guest ke order ka data banata hai
+ * - guestState: guest ko dikhne wala order ka haal deta hai
+ * - waitingAt: table ke jawab ka intezaar karte orders deta hai
+ * - alertsAt: table ke saare alert deta hai
+ * - visit: guest ki calls aur bill deta hai
+ * - billedTable: aisi table banata hai jiska bill ban chuka ho
+ * - call: waiter call ya bill ki request bhejta hai
+ * - send: photo upload karta hai
+ * - withRole: di hui permissions wala staff banata hai
+ * - give: order par discount lagata hai
+ */
+
 const assert = require('node:assert/strict');
 const { before, after, test } = require('node:test');
 const { spawn } = require('node:child_process');

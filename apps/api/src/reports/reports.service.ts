@@ -1,3 +1,15 @@
+/*
+ * YEH FILE KYA KARTI HAI: Sales, dish aur GST ki report seedhe database se banata hai.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - num: value ko number banata hai; khaali ho to 0
+ * - class ReportsService: reports ki service
+ * - sales: kul sale, din ke hisaab se sale aur payment method ka hisaab deta hai
+ * - items: dish ke hisaab se bikri deta hai
+ * - tax: GST rate ke hisaab se tax aur invoices ki list deta hai
+ * - scope: business, outlet aur tareekh ka filter banata hai
+ */
+
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { AuthUser } from '../auth/decorators';

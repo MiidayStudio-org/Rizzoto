@@ -1,3 +1,10 @@
+/*
+ * YEH FILE KYA KARTI HAI: Website ka pehla (landing) page.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - Home: Rizzoto ka parichay dikhata hai
+ */
+
 import Link from 'next/link';
 import { Logo } from '@/components/logo';
 import { SmoothScroll } from '@/components/smooth-scroll';

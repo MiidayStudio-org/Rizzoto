@@ -1,3 +1,18 @@
+/*
+ * YEH FILE KYA KARTI HAI: Till ka registration, lock screen, PIN login aur offline numbering.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - class DevicesService: devices ki service
+ * - list: outlet ke active till deta hai
+ * - register: naya till banakar uska code (jaise D1) aur token deta hai
+ * - revoke: till ko band karta hai
+ * - fromToken: token se till pehchanta hai
+ * - lockScreen: is till ko kaun-kaun staff PIN se khol sakta hai, woh deta hai
+ * - pinLogin: PIN check karke login karta hai; baar-baar galat PIN par lock lagata hai
+ * - numbering: till ne jo aakhri number use kiye woh deta hai, taaki offline number na takrayein
+ * - last: numbers mein se sabse bada number nikaalta hai
+ */
+
 import { Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { PasswordService } from '../auth/password.service';
 import { AuthUser } from '../auth/decorators';

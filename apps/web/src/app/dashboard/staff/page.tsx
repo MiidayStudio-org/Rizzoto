@@ -1,3 +1,10 @@
+/*
+ * YEH FILE KYA KARTI HAI: Staff page: staff ki list aur unke roles.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - StaffPage: staff aur roles wala page
+ */
+
 'use client';
 
 import { useQuery } from '@tanstack/react-query';

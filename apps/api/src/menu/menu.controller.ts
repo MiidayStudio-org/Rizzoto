@@ -1,3 +1,25 @@
+/*
+ * YEH FILE KYA KARTI HAI: Menu ke API routes: category, dish, add-on aur tax.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - class UpdateCategoryDto: category badalne ka data
+ * - class MenuController: menu ke routes
+ * - categories: categories ki list deta hai
+ * - createCategory: category banata hai
+ * - reorder: categories ka kram badalta hai
+ * - updateCategory: category badalta hai
+ * - removeCategory: category hatata hai
+ * - items: dishes ki list deta hai
+ * - createItem: nayi dish jodta hai
+ * - updateItem: dish badalta hai
+ * - removeItem: dish hatata hai
+ * - modifierGroups: add-on groups deta hai
+ * - createModifierGroup: add-on group banata hai
+ * - updateModifierGroup: add-on group badalta hai
+ * - removeModifierGroup: add-on group hatata hai
+ * - taxGroups: GST ke groups deta hai
+ */
+
 import {
   Body,
   Controller,

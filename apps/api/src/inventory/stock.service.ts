@@ -1,3 +1,15 @@
+/*
+ * YEH FILE KYA KARTI HAI: Stock badalne ki ek hi jagah. Har badlav ki history bhi likhta hai.
+ *   Hamesha database transaction ke andar chalana hai.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - class StockService: stock ki service
+ * - lock: item ka stock pakad kar rakhta hai, taaki do sale ek saath use galat na karein
+ * - move: stock ghatata-badhata hai aur history likhta hai
+ * - consumeForOrder: biki dishes ka saaman recipe ke hisaab se ghatata hai; void par wapas jodta hai
+ * - round3: 3 decimal tak round karta hai
+ */
+
 import { Injectable } from '@nestjs/common';
 import { Prisma, StockMovementType } from '@prisma/client';
 

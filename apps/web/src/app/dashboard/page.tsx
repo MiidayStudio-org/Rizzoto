@@ -1,3 +1,19 @@
+/*
+ * YEH FILE KYA KARTI HAI: Dashboard ka pehla page: aaj ki sale, chal rahe orders aur setup ki madad.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - HomePage: pehla page banata hai
+ * - GettingStarted: naye business ko batata hai ki setup mein kya baaki hai
+ * - Sales: pichhle 7 din ki sale dikhata hai
+ * - show: data aane tak number ki jagah "—" dikhata hai
+ * - RunningOrders: abhi chal rahe orders dikhata hai
+ * - StaffCode: staff login ka business code dikhata hai
+ * - copy: business code ko clipboard mein copy karta hai
+ * - greeting: samay ke hisaab se Good morning/afternoon/evening deta hai
+ * - lastDays: pichhle kuch dinon ki tareekhein deta hai
+ * - weekday: tareekh se din ka naam deta hai, jaise Mon
+ */
+
 'use client';
 
 import { addDays, formatMoney, ORDER_TYPES } from '@pos/shared';

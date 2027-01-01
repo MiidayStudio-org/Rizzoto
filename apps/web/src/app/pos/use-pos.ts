@@ -1,3 +1,17 @@
+/*
+ * YEH FILE KYA KARTI HAI: POS ke liye data laane wale helpers: menu, orders, shift.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - usePosMenu: POS ka menu laata hai; offline ho to saved copy
+ * - useActiveOrders: chal rahe orders deta hai
+ * - local: till ki apni copy se orders deta hai
+ * - useOrder: ek order deta hai, baaki badlav ke saath
+ * - useShift: khuli shift deta hai
+ * - draftUnit: dish ka daam add-ons ke saath nikaalta hai
+ * - previewBill: bina bheji dishes jodkar bill ka total dikhata hai
+ * - elapsed: kitna time hua, jaise "1h 5m"
+ */
+
 'use client';
 
 import { calculateBill, orderEngine, type OrderType } from '@pos/shared';

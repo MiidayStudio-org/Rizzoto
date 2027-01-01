@@ -1,3 +1,10 @@
+/*
+ * YEH FILE KYA KARTI HAI: Business ke paas hotel hai ya nahi, yeh check.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - useHasHotel: hotel ho tabhi true deta hai, taaki baaki ko hotel ki screen na dikhe
+ */
+
 'use client';
 
 import { useQuery } from '@tanstack/react-query';

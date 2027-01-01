@@ -1,3 +1,13 @@
+/*
+ * YEH FILE KYA KARTI HAI: Settings page: business, outlets, kitchen stations aur till.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - SettingsPage: settings ka poora page
+ * - Section: heading ke saath settings ka ek hissa
+ * - BusinessForm: business ki details ka form
+ * - set: form ke ek field ki value badalta hai
+ */
+
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';

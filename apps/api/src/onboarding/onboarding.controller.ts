@@ -1,3 +1,12 @@
+/*
+ * YEH FILE KYA KARTI HAI: Naya business banane ke API routes.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - class OnboardingController: signup ke routes
+ * - status: batata hai ki kis email ka signup baaki hai
+ * - complete: business banakar owner ko login karta hai
+ */
+
 import { Body, Controller, Get, Post, Req, Res } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { clearCookie, SESSION_COOKIE, setCookie, SIGNUP_COOKIE } from '../auth/cookies';

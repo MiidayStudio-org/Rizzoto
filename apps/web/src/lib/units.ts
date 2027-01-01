@@ -1,3 +1,11 @@
+/*
+ * YEH FILE KYA KARTI HAI: Stock ki quantity ko aasan unit mein dikhana.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - formatQty: 2500 g ko 2.5 kg jaisa dikhata hai
+ * - trim: 3 decimal tak round karta hai
+ */
+
 export type BaseUnit = 'G' | 'ML' | 'PCS';
 
 export const UNIT_LABEL: Record<BaseUnit, string> = { G: 'g', ML: 'ml', PCS: 'pcs' };

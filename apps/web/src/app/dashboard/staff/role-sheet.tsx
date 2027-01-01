@@ -1,3 +1,12 @@
+/*
+ * YEH FILE KYA KARTI HAI: Role ka panel: role ko kya-kya karne ki permission hai.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - RoleSheet: role banane ya badalne ka form
+ * - toggle: ek permission deta ya hatata hai
+ * - refresh: roles ka data dobara mangwata hai
+ */
+
 'use client';
 
 import { PERMISSION_GROUPS, PERMISSIONS, type Permission } from '@pos/shared';

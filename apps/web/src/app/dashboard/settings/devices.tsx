@@ -1,3 +1,10 @@
+/*
+ * YEH FILE KYA KARTI HAI: POS till (device) ki settings.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - Devices: till ki list; is browser ko till banata hai ya till hatata hai
+ */
+
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';

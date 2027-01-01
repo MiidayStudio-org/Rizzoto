@@ -1,3 +1,15 @@
+/*
+ * YEH FILE KYA KARTI HAI: Hotel ki tareekhon ke helpers. Hotel mein din ginte hain, ghante nahi.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - hotelDate: YYYY-MM-DD text ko check karke date banata hai; galat ho to error deta hai
+ * - hotelDateKey: date ko wapas YYYY-MM-DD text banata hai
+ * - addHotelDays: hotel ki date mein din jodta hai
+ * - hotelNights: check-in aur checkout ke beech ki raatein ginta hai
+ * - hotelToday: hotel ke timezone mein aaj ki tareekh deta hai
+ * - value: tareekh ke tukdon mein se saal, mahina ya din nikaalta hai
+ */
+
 /** Hotel dates are calendar dates in the property's timezone, not timestamps. */
 export function hotelDate(value: string): Date {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) throw new Error('Use a date in YYYY-MM-DD format');

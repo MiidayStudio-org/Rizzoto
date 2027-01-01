@@ -1,3 +1,11 @@
+/*
+ * YEH FILE KYA KARTI HAI: Test: bani hui Windows app sach mein khulti hai aur restart ke baad data
+ *   padh paati hai. Sirf Windows par chalta hai.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - launch: installed app ko test ke liye kholta hai
+ */
+
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const fs = require('node:fs');

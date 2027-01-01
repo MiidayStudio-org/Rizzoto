@@ -1,3 +1,10 @@
+/*
+ * YEH FILE KYA KARTI HAI: Poori website ka sabse bahar wala dhaancha: font, theme aur providers.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - RootLayout: har page ko html aur body ke andar rakhta hai
+ */
+
 import { GeistMono } from 'geist/font/mono';
 import { GeistSans } from 'geist/font/sans';
 import type { Metadata, Viewport } from 'next';

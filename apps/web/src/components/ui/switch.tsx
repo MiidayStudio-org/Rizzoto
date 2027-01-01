@@ -1,3 +1,11 @@
+/*
+ * YEH FILE KYA KARTI HAI: On/off switch aur checkbox.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - Switch: on/off button
+ * - Checkbox: tick karne wala dabba
+ */
+
 'use client';
 
 import * as m from 'motion/react-m';

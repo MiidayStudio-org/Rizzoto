@@ -1,3 +1,17 @@
+/*
+ * YEH FILE KYA KARTI HAI: Hotel chalu karna, rooms, room types aur room ka status.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - class HotelRoomsService: rooms ki service
+ * - enable: outlet par hotel chalu karta hai
+ * - list: rooms aur unki haalat deta hai
+ * - types: room types deta hai
+ * - createType: room type save karta hai
+ * - updateType: room type badalta hai
+ * - create: naya room save karta hai
+ * - status: room ko saaf, ganda ya maintenance mein karta hai
+ */
+
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { hotelDate, hotelToday } from '@pos/shared';
 import { AuthUser } from '../../auth/decorators';

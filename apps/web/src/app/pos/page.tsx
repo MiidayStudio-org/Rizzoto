@@ -1,3 +1,10 @@
+/*
+ * YEH FILE KYA KARTI HAI: POS ka main page: tables, order screen ya hotel.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - PosPage: user ki permission ke hisaab se sahi screen dikhata hai
+ */
+
 'use client';
 
 import { AnimatePresence } from 'motion/react';

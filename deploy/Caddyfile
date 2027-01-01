@@ -1,3 +1,6 @@
+# YEH FILE KYA KARTI HAI: Apne server par Caddy ki settings: HTTPS aur requests ko web app tak
+#   bhejna.
+
 {$DOMAIN} {
 	# live order updates are a long-lived stream: no compression, no buffering
 	@events path /api/events*

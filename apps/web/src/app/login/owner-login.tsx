@@ -1,3 +1,15 @@
+/*
+ * YEH FILE KYA KARTI HAI: Owner ka login: email par aaye code se.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - OwnerLogin: email lene aur code mangwane wala form
+ * - sendCode: email par login code bhejta hai
+ * - CodeForm: 6 ank ka code likhne wala form
+ * - verify: code ko server par check karta hai
+ * - fill: likhe ya paste kiye ank sahi dabbon mein bharta hai
+ * - onKeyDown: backspace aur arrow se dabbon ke beech le jaata hai
+ */
+
 'use client';
 
 import { AnimatePresence } from 'motion/react';

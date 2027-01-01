@@ -1,3 +1,7 @@
+/*
+ * YEH FILE KYA KARTI HAI: Dashboard ke data ke types. Koi function nahi hai.
+ */
+
 import type { BusinessType, FoodType, OutletSettings } from '@pos/shared';
 
 export type Me = {

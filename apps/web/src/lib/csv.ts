@@ -1,3 +1,11 @@
+/*
+ * YEH FILE KYA KARTI HAI: Data ko CSV (Excel) file mein nikaalna.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - downloadCsv: rows ki CSV file download karta hai
+ * - cell: ek value ko CSV ke liye surakshit banata hai
+ */
+
 /** Download rows as a CSV that opens cleanly in Excel. */
 export function downloadCsv(filename: string, rows: (string | number | null | undefined)[][]) {
   const cell = (v: string | number | null | undefined) => {

@@ -1,3 +1,8 @@
+/*
+ * YEH FILE KYA KARTI HAI: Windows par encrypt aur decrypt sach mein chalta hai ya nahi, yeh dekhne
+ *   wali chhoti script.
+ */
+
 // Real Windows OS encryption smoke test; creates no application window.
 const assert = require('node:assert/strict');
 const { app, safeStorage } = require('electron');

@@ -1,3 +1,17 @@
+/*
+ * YEH FILE KYA KARTI HAI: Table ke QR code dikhana, print karna aur naya banana.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - draw: link se QR ki tasveer (SVG) banata hai
+ * - codesKey: QR data ko browser ki yaad mein rakhne ka naam banata hai
+ * - useQrCodes: server se tables ke QR code laata hai
+ * - QrSheet: QR codes ka panel; sab ya ek table ka
+ * - print: QR cards print karta hai
+ * - askReplace: puchhkar table ka naya QR banata hai; purana band ho jaata hai
+ * - CodeImage: QR ki tasveer dikhata hai
+ * - cardsHtml: print ke liye A4 par QR cards ka page banata hai
+ */
+
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';

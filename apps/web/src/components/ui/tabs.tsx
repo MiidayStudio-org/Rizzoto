@@ -1,3 +1,10 @@
+/*
+ * YEH FILE KYA KARTI HAI: Tabs ke buttons.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - Tabs: options mein se ek chunne wale tabs
+ */
+
 'use client';
 
 import * as m from 'motion/react-m';

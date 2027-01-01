@@ -1,3 +1,17 @@
+/*
+ * YEH FILE KYA KARTI HAI: Dashboard ki side wali patti aur uske links.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - Sidebar: side patti; phone par khulne wala menu
+ * - SidebarContent: links, outlet aur user dikhata hai
+ * - allowed: sirf woh links deta hai jinki permission hai
+ * - isActive: batata hai ki abhi kaunsa page khula hai
+ * - toggleMore: "More" wale links kholta ya band karta hai
+ * - logout: session band karke login page par bhejta hai
+ * - NavList: links ka ek group
+ * - initials: naam ke pehle akshar deta hai, jaise VT
+ */
+
 'use client';
 
 import type { Permission } from '@pos/shared';

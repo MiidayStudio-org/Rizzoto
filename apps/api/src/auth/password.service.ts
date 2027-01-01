@@ -1,3 +1,12 @@
+/*
+ * YEH FILE KYA KARTI HAI: Password aur PIN ko surakshit tarike se rakhna aur milana.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - class PasswordService: password ki service
+ * - hash: password ka bcrypt hash banata hai
+ * - compare: password ko saved hash se milata hai
+ */
+
 import { Injectable } from '@nestjs/common';
 import bcrypt from 'bcryptjs';
 

@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# YEH FILE KYA KARTI HAI: Desktop app ka naya version GitHub release par daalta hai, taaki installed
+#   apps update ho sakein.
+
 # Publishes a new Rizzoto installer as a release on the public repo installed
 # apps update from. Runs in CI after `electron-builder`; does nothing if this
 # version is already out, so it is safe on every push. The release is made as

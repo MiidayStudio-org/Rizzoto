@@ -1,3 +1,16 @@
+/*
+ * YEH FILE KYA KARTI HAI: Hotel guest ka khaata (folio): room ka kiraya, charges, payments aur din
+ *   band karna.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - class HotelFoliosService: guest khaate ki service
+ * - get: guest ka khaata aur baaki amount deta hai
+ * - nightlyTotal: ek raat ka kiraya tax ke saath nikaalta hai
+ * - postNights: jo raatein abhi khaate mein nahi chadhi, unka kiraya jodta hai
+ * - add: charge, payment, credit ya refund ki entry karta hai
+ * - closeDay: hotel ka din band karta hai aur us din ke room charges chadhata hai
+ */
+
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { addHotelDays, hotelDateKey, hotelNights, hotelToday, toPaise } from '@pos/shared';
 import { HotelReservation, Prisma } from '@prisma/client';

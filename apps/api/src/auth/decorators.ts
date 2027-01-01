@@ -1,3 +1,11 @@
+/*
+ * YEH FILE KYA KARTI HAI: Routes par lagane wale chhote nishaan (decorators) aur login user ka type.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - Public: route ko bina login ke khula rakhta hai
+ * - Can: batata hai ki route ke liye kaunsi permission chahiye; owner ko sab allowed hai
+ */
+
 import { createParamDecorator, ExecutionContext, SetMetadata } from '@nestjs/common';
 import type { Permission } from '@pos/shared';
 

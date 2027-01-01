@@ -1,3 +1,11 @@
+/*
+ * YEH FILE KYA KARTI HAI: Outlet badalne ka menu.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - OutletSwitcher: outlets ki list dikhakar chunne deta hai
+ * - onClick: bahar click karne par menu band karta hai
+ */
+
 'use client';
 
 import { AnimatePresence } from 'motion/react';

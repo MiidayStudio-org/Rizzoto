@@ -1,3 +1,16 @@
+/*
+ * YEH FILE KYA KARTI HAI: Cloudflare par API yahan se shuru hoti hai. Request ko API object tak
+ *   bhejta hai aur time par safai chalata hai.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - initialize: NestJS app ek hi baar banata hai
+ * - class ApiObject: API chalane wala Durable Object
+ * - fetch: request ko jagah hone par chalata hai
+ * - handle: request ko NestJS app tak pahunchata hai
+ * - fetch: bahar se aayi request ko saaf karke API object par bhejta hai
+ * - scheduled: tay samay par purane data ki safai chalata hai
+ */
+
 import { handleAsNodeRequest } from 'cloudflare:node';
 import {
   databaseUrl,

@@ -1,3 +1,8 @@
+/*
+ * YEH FILE KYA KARTI HAI: Desktop app ka code build karta hai (esbuild se). Koi apna function nahi
+ *   hai.
+ */
+
 import { build } from 'esbuild';
 import { mkdir, writeFile } from 'node:fs/promises';
 

@@ -1,3 +1,10 @@
+/*
+ * YEH FILE KYA KARTI HAI: Bina dialog ke seedha printer par print.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - printSilently: bill ya KOT ko chune hue printer par bhejta hai
+ */
+
 import { BrowserWindow } from 'electron';
 
 // Bills and KOTs go straight to the printer without the print dialog. The

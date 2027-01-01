@@ -1,3 +1,15 @@
+/*
+ * YEH FILE KYA KARTI HAI: API ke saare errors yahan pakde jaate hain aur user ko saaf message bheja
+ *   jaata hai.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - class AllExceptionsFilter: aakhri error pakadne wala filter
+ * - catch: error ka type dekhkar sahi status aur message deta hai; anjaan error ko log karke chhupa
+ *     deta hai
+ * - outOfCapacity: batata hai ki error database ya Worker ke full hone ka hai ya nahi
+ * - duplicateMessage: "pehle se maujood hai" wale error ka samajh aane wala message banata hai
+ */
+
 import {
   ArgumentsHost,
   Catch,

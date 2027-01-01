@@ -1,3 +1,15 @@
+/*
+ * YEH FILE KYA KARTI HAI: Help website ka kaam: guides dikhana, menu aur search.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - closeMenu: phone wala menu band karta hai
+ * - updateOutline: page ki headings ki list banata hai
+ * - render: chuna hua guide dikhata hai
+ * - search: guides mein shabd dhoondhta hai
+ * - score: tay karta hai ki kaunsa natija upar aaye
+ * - openSearch: search ka popup kholta hai
+ */
+
 (() => {
   'use strict';
   const guides = window.RIZZOTO_GUIDES;

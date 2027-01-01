@@ -1,3 +1,11 @@
+/*
+ * YEH FILE KYA KARTI HAI: Reports ke simple chart.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - Bars: khade bar wala chart
+ * - Shares: hisse dikhane wala lambi patti ka chart, jaise payment methods
+ */
+
 'use client';
 
 import { formatMoney } from '@pos/shared';

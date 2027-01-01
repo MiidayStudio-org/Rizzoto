@@ -1,3 +1,12 @@
+/*
+ * YEH FILE KYA KARTI HAI: Menu, daam, table ya outlet badle to khule POS ko naya menu lene ko kehta
+ *   hai.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - class MenuChangedInterceptor: menu badalne ki khabar dene wala interceptor
+ * - intercept: badlav safal hone ke baad outlets ko "menu" event bhejta hai
+ */
+
 import { CallHandler, ExecutionContext, Injectable, NestInterceptor } from '@nestjs/common';
 import { mergeMap } from 'rxjs';
 import type { AuthUser } from '../auth/decorators';

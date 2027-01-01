@@ -1,3 +1,21 @@
+/*
+ * YEH FILE KYA KARTI HAI: Order, item, discount, bill aur payment ke data ki jaanch.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - trim: text ke aage-peeche ke space hatata hai
+ * - class CreateOrderDto: naye order ka data
+ * - class UpdateOrderDto: order badalne ka data; null se detail hatti hai
+ * - class NewItemDto: order mein jodi jaane wali ek dish
+ * - class AddItemsDto: order mein jodi jaane wali saari dishes
+ * - class UpdateItemDto: item ki quantity ya note
+ * - class ReasonDto: wajah, jo dena zaroori hai
+ * - class OptionalReasonDto: wajah, jo dena zaroori nahi
+ * - class DiscountDto: discount ka data
+ * - class PaymentDto: ek payment ka data
+ * - class BillDto: bill ka data; offline till apna invoice number bhejta hai
+ * - class PayDto: saari payments aur tip ka data
+ */
+
 import { Transform, Type } from 'class-transformer';
 import {
   ArrayMaxSize,

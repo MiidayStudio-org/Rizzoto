@@ -1,3 +1,10 @@
+/*
+ * YEH FILE KYA KARTI HAI: Normal Node server yahan se shuru hota hai.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - bootstrap: app banakar port par chalu karta hai
+ */
+
 import { Logger } from '@nestjs/common';
 import { createApplication } from './bootstrap';
 

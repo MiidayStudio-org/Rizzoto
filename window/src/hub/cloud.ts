@@ -1,3 +1,16 @@
+/*
+ * YEH FILE KYA KARTI HAI: Hub ki taraf se cloud server se baat karta hai.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - class Cloud: cloud se baat karne wala hissa
+ * - resolveTarget: dekhta hai ki address sirf hamare server ka ho
+ * - open: check ke baad connection kholta hai
+ * - request: request bhejkar poora jawab deta hai
+ * - json: data laata hai; jawab sahi na ho to kuch nahi deta
+ * - reachable: cloud tak pahunch ho rahi hai ya nahi
+ * - isDown: status dekhkar batata hai ki cloud band hai (502, 503, 504)
+ */
+
 import http, { type IncomingHttpHeaders, type IncomingMessage } from 'node:http';
 import https from 'node:https';
 import { cookieHeader, DEVICE_COOKIE, HttpError, parseJson, SESSION_COOKIE } from './http';

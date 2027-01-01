@@ -1,3 +1,14 @@
+/*
+ * YEH FILE KYA KARTI HAI: Till online hai ya offline, aur kitna kaam bhejna baaki hai.
+ *
+ * FUNCTIONS (kaunsa kya karta hai):
+ * - getOfflineState: abhi ka haal deta hai
+ * - setOfflineState: haal badalkar screens ko batata hai
+ * - subscribe: badlav sunne wale ko jodta hai
+ * - useOfflineState: screen mein offline ka haal deta hai
+ * - isLocalMode: till ko apni copy se kaam karna hai ya nahi
+ */
+
 'use client';
 
 import { useSyncExternalStore } from 'react';
