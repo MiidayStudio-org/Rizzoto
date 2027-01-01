@@ -2,7 +2,6 @@ const assert = require('node:assert/strict');
 const { test, before, after } = require('node:test');
 const { randomUUID, randomBytes, createHash } = require('node:crypto');
 const { PrismaClient } = require('@prisma/client');
-const { startRazorpay, KEY_ID, KEY_SECRET } = require('./support/razorpay.cjs');
 const bcrypt = require('bcryptjs');
 const { hotelToday, hotelDate, hotelDateKey, addHotelDays } = require('@pos/shared');
 
@@ -107,10 +106,6 @@ after(async () => {
     await db.hotelRoomType.deleteMany({ where: hotel });
     await db.hotelDayClosing.deleteMany({ where: hotel });
     await db.hotelProperty.deleteMany({ where: { tenantId } });
-    await db.onlinePayment.deleteMany({ where: { tenantId } });
-    await db.onlinePaymentAccount.deleteMany({ where: { tenantId } });
-    await db.payment.deleteMany({ where: { tenantId } });
-    await db.invoice.deleteMany({ where: { tenantId } });
     await db.orderItem.deleteMany({ where: { tenantId } });
     await db.kot.deleteMany({ where: { tenantId } });
     await db.order.deleteMany({ where: { tenantId } });
@@ -286,34 +281,6 @@ test('a guest orders by QR without signing in and the till is told at once', asy
   assert.equal(call.data.calls.WAITER, 'WAITING');
   const { calls } = (await request('GET', `/qr-orders?outletId=${outletId}`)).data;
   assert.equal((await request('POST', `/table-calls/${calls[0].id}/done`)).status, 204);
-
-  // wrangler dev is told to look for Razorpay here (RAZORPAY_API_URL)
-  const razorpay = await startRazorpay(
-    Number(new URL(process.env.RAZORPAY_API_URL ?? 'http://127.0.0.1:4100').port),
-  );
-  try {
-    const connected = await request('PUT', `/outlets/${outletId}/razorpay`, {
-      keyId: KEY_ID,
-      keySecret: KEY_SECRET,
-    });
-    assert.equal(connected.status, 200, JSON.stringify(connected.data));
-    const bill = await request('POST', `/orders/${accepted.data.orderId}/bill`, {});
-    assert.ok(bill.status < 300, JSON.stringify(bill.data));
-    const guest = { guestId: order.guestId };
-    const pay = await request('POST', `/qr/${token}/pay`, guest, null);
-    assert.equal(pay.status, 200, JSON.stringify(pay.data));
-    razorpay.pay(pay.data.orderId);
-    const checks = await Promise.all(
-      [1, 2, 3].map(() => request('POST', `/qr/${token}/pay/check`, guest, null)),
-    );
-    assert.ok(
-      checks.every((c) => c.data.bill.paid),
-      JSON.stringify(checks.map((c) => c.data)),
-    );
-    assert.equal(await db.payment.count({ where: { orderId: accepted.data.orderId } }), 1);
-  } finally {
-    await razorpay.stop();
-  }
 });
 
 test('outlet invalidations are visible to a different session and API shard', async () => {

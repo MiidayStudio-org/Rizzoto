@@ -1,6 +1,5 @@
 import { Module } from '@nestjs/common';
 import { OrdersModule } from '../orders/orders.module';
-import { PaymentsModule } from '../payments/payments.module';
 import {
   QrCodesController,
   QrGuestController,
@@ -10,7 +9,7 @@ import {
 import { QrService } from './qr.service';
 
 @Module({
-  imports: [OrdersModule, PaymentsModule],
+  imports: [OrdersModule],
   controllers: [QrGuestController, QrStaffController, TableCallsController, QrCodesController],
   providers: [QrService],
 })

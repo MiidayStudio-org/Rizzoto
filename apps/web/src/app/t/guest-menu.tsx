@@ -32,7 +32,6 @@ import { Dialog, Sheet } from '@/components/ui/sheet';
 import { Switch } from '@/components/ui/switch';
 import { cn } from '@/lib/cn';
 import { newId } from '@/lib/id';
-import { openCheckout, type Checkout } from './checkout';
 
 const { priceOf } = orderEngine;
 /** An order from an earlier visit is of no interest. */
@@ -559,29 +558,6 @@ function Visit({ code, guestId, ordered }: { code: string; guestId: string; orde
     onError: (err) => toast.error(err.message),
   });
 
-  const check = () => call<QrVisit>(`${path}/pay/check`, { guestId });
-  const pay = useMutation({
-    mutationFn: async () => {
-      const checkout = await call<Checkout>(`${path}/pay`, { guestId });
-      const done = await openCheckout(checkout);
-      // the bank may take a moment; closing the window can also follow a payment
-      for (let i = 0; i < (done ? 10 : 1); i++) {
-        if (i) await new Promise((resolve) => setTimeout(resolve, 3_000));
-        const visit = await check().catch(() => null);
-        if (visit) keep(visit);
-        if (visit?.bill?.paid) return;
-      }
-      if (done)
-        throw new Error(
-          'Your payment is not confirmed yet. Please do not pay again; tell the staff.',
-        );
-    },
-    onError: (err) => {
-      toast.error(err.message, { duration: 10_000 });
-      void queryClient.invalidateQueries({ queryKey: key });
-    },
-  });
-
   const bill = data?.bill;
   return (
     <>
@@ -643,20 +619,6 @@ function Visit({ code, guestId, ordered }: { code: string; guestId: string; orde
             <p className="mt-3 flex items-center gap-2 text-[13px] text-veg">
               <CheckCircle2 className="size-4" /> Payment received
             </p>
-          ) : bill.online ? (
-            <>
-              <Button
-                size="lg"
-                className="mt-4 w-full"
-                loading={pay.isPending}
-                onClick={() => pay.mutate()}
-              >
-                Pay {formatMoney(bill.due)}
-              </Button>
-              <p className="mt-2 text-center text-xs text-ink-faint">
-                UPI or card, by Razorpay. You can also pay at the counter.
-              </p>
-            </>
           ) : (
             <p className="mt-3 text-[13px] text-ink-soft">
               Please pay the staff or at the counter.

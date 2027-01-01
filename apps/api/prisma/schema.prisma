@@ -791,48 +791,6 @@ model MenuPhoto {
   menuItem MenuItem @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
 }
 
-/// The restaurant's own Razorpay account; guests' money goes straight to it.
-model OnlinePaymentAccount {
-  outletId    String   @id @db.Uuid
-  tenantId    String   @db.Uuid
-  keyId       String
-  secret      String // encrypted
-  updatedById String   @db.Uuid
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-}
-
-enum OnlinePaymentStatus {
-  CREATED // shown to the guest, not paid yet
-  PAID // received and on the bill
-  UNAPPLIED // received, but the bill had changed or was settled; staff decide
-  HANDLED // staff dealt with an UNAPPLIED one
-}
-
-model OnlinePayment {
-  id                String              @id @db.Uuid // also the id of the Payment it becomes
-  tenantId          String              @db.Uuid
-  outletId          String              @db.Uuid
-  orderId           String              @db.Uuid
-  tableName         String
-  keyId             String
-  providerOrderId   String              @unique
-  providerPaymentId String?
-  method            String?
-  amount            Decimal             @db.Decimal(12, 2)
-  status            OnlinePaymentStatus @default(CREATED)
-  problem           String?
-  checkedAt         DateTime            @default(now())
-  paidAt            DateTime?
-  seenAt            DateTime?
-  handledById       String?             @db.Uuid
-  createdAt         DateTime            @default(now())
-  updatedAt         DateTime            @updatedAt
-
-  @@index([outletId, status, createdAt])
-  @@index([orderId])
-}
-
 model Customer {
   id            String    @id @default(uuid(7)) @db.Uuid
   tenantId      String    @db.Uuid

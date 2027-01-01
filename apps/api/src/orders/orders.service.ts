@@ -12,7 +12,7 @@ import {
   toPaise,
   type TaxRate,
 } from '@pos/shared';
-import { OrderStatus, OrderType, PaymentMethod, Prisma } from '@prisma/client';
+import { OrderStatus, OrderType, Prisma } from '@prisma/client';
 import { AuditService } from '../audit/audit.service';
 import { AuthUser } from '../auth/decorators';
 import { BusinessService } from '../business/business.service';
@@ -791,83 +791,6 @@ export class OrdersService {
     return { order: await this.get(user, id), change: result.change };
   }
 
-  /**
-   * Money a guest has already paid online. `claim` and `save` run in the same
-   * transaction: claim returns an answer when this payment was dealt with
-   * before, save records the outcome. It never refuses, because the money is
-   * here either way; `problem` says why it is not on the bill.
-   */
-  async addOnlinePayment<T>(
-    input: {
-      id: string;
-      orderId: string;
-      paise: number;
-      method: PaymentMethod;
-      reference: string;
-    },
-    claim: (tx: Tx) => Promise<T | null>,
-    save: (tx: Tx, problem: string | null) => Promise<T>,
-  ): Promise<T> {
-    const { order, answer, applied, settled } = await this.prisma.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT id FROM "Order" WHERE id = ${input.orderId}::uuid FOR UPDATE`;
-      const order = await tx.order.findUniqueOrThrow({ where: { id: input.orderId } });
-      const before = await claim(tx);
-      if (before !== null) return { order, answer: before, applied: false, settled: false };
-
-      const due = toPaise(order.grandTotal.toString()) - toPaise(order.paidTotal.toString());
-      const problem =
-        order.status === 'PAID' || order.status === 'CHARGED'
-          ? 'The bill was already settled another way'
-          : order.status === 'VOID'
-            ? 'The order was voided'
-            : order.status === 'OPEN'
-              ? 'The bill was reopened after the guest started paying'
-              : input.paise > due
-                ? 'The bill is now lower than what the guest paid'
-                : null;
-      if (problem)
-        return { order, answer: await save(tx, problem), applied: false, settled: false };
-
-      const [shift, invoice] = await Promise.all([
-        tx.shift.findFirst({ where: { outletId: order.outletId, status: 'OPEN' } }),
-        tx.invoice.findFirst({ where: { orderId: order.id, status: 'ISSUED' } }),
-      ]);
-      const paidAt = new Date();
-      await tx.payment.create({
-        data: {
-          id: input.id,
-          tenantId: order.tenantId,
-          outletId: order.outletId,
-          orderId: order.id,
-          invoiceId: invoice?.id,
-          // no drawer is involved, so a closed shift does not stop it
-          shiftId: shift?.id,
-          method: input.method,
-          amount: input.paise / 100,
-          reference: input.reference,
-          receivedById: order.waiterId ?? order.createdById,
-          paidAt,
-        },
-      });
-      const settled = input.paise >= due;
-      await tx.order.update({
-        where: { id: order.id },
-        data: {
-          paidTotal: { increment: input.paise / 100 },
-          ...(settled && { status: 'PAID', closedAt: paidAt }),
-        },
-      });
-      if (settled) await this.closeOut(tx, { userId: order.waiterId ?? order.createdById }, order);
-      return { order, answer: await save(tx, null), applied: true, settled };
-    });
-
-    if (applied) {
-      this.notify(order.outletId, order.id, settled && Boolean(order.tableId));
-      this.events.emit({ outletId: order.outletId, type: 'shift' });
-    }
-    return answer;
-  }
-
   async void(user: AuthUser, id: string, reason: string) {
     let order = await this.prisma.order.findFirst({
       where: { id, tenantId: user.tenantId },
@@ -1230,7 +1153,7 @@ export class OrdersService {
   /** Runs once an order is fully paid. */
   private async closeOut(
     tx: Tx,
-    user: Pick<AuthUser, 'userId'>,
+    user: AuthUser,
     order: {
       id: string;
       tenantId: string;

@@ -49,8 +49,6 @@ jobs:
       WEB_URL: http://localhost:3000
       OTP_SECRET: ci-only-secret-not-used-anywhere-else
       DEV_LOGIN_CODE: '111111'
-      # the payment test runs a stand-in for Razorpay here
-      RAZORPAY_API_URL: http://127.0.0.1:4100
       API_URL: http://localhost:4000
       NEXT_OUTPUT: standalone
       ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
@@ -80,7 +78,6 @@ jobs:
           OTP_SECRET=workers-ci-only-secret-not-used-anywhere-else
           RESEND_API_KEY=re_ci_no_delivery
           MAIL_FROM=Rizzoto <login@example.invalid>
-          RAZORPAY_API_URL=$RAZORPAY_API_URL
           EOF
           pnpm --filter api cf:build
           (cd apps/api && node node_modules/wrangler/bin/wrangler.js dev --port 8790 --ip 127.0.0.1 --local > ../../worker.log 2>&1 &)

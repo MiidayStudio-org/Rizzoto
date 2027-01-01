@@ -67,12 +67,10 @@ export class GuestOrderDto {
   items: GuestItemDto[];
 }
 
-export class GuestDto {
+export class GuestCallDto {
   @IsUUID()
   guestId: string;
-}
 
-export class GuestCallDto extends GuestDto {
   @IsEnum(TableCallKind)
   kind: TableCallKind;
 }

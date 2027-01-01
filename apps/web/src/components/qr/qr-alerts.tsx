@@ -1,11 +1,6 @@
 'use client';
 
-import {
-  formatMoney,
-  type OnlinePaymentNotice,
-  type QrRequest,
-  type TableCallNotice,
-} from '@pos/shared';
+import { formatMoney, type QrRequest, type TableCallNotice } from '@pos/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AnimatePresence } from 'motion/react';
 import * as m from 'motion/react-m';
@@ -31,7 +26,6 @@ type Waiting = {
   enabled: boolean;
   requests: QrRequest[];
   calls?: TableCallNotice[];
-  payments?: OnlinePaymentNotice[];
 };
 
 /** Anything a table needs from staff, in the words of the banner. */
@@ -46,7 +40,7 @@ type Alert = {
   answer?: { label: string; path: string };
 };
 
-function alertsOf({ requests, calls = [], payments = [] }: Waiting): Alert[] {
+function alertsOf({ requests, calls = [] }: Waiting): Alert[] {
   return [
     ...requests.map((r) => ({
       id: r.id,
@@ -70,16 +64,6 @@ function alertsOf({ requests, calls = [], payments = [] }: Waiting): Alert[] {
         path: `/table-calls/${c.id}/done`,
       },
     })),
-    ...payments.map((p) => ({
-      id: p.id,
-      table: p.table.name,
-      title: p.problem
-        ? `Check online payment · Table ${p.table.name}`
-        : `Table ${p.table.name} paid ${formatMoney(p.amount)} online`,
-      detail: p.problem ?? (p.test ? 'Test payment, no real money' : 'The bill is settled'),
-      createdAt: p.createdAt,
-      answer: p.problem ? undefined : { label: 'OK', path: `/online-payments/${p.id}/seen` },
-    })),
   ].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 }
 
@@ -87,7 +71,7 @@ const countOf = (alerts: Alert[]) =>
   `${alerts.length} ${alerts.every((a) => a.isOrder) ? 'QR order' : 'alert'}${alerts.length > 1 ? 's' : ''}`;
 
 /**
- * Guests' QR orders, calls and payments, on whatever screen staff have open. It keeps ringing until
+ * Guests' QR orders and calls, on whatever screen staff have open. It keeps ringing until
  * someone answers, because whoever is free may not be looking at the screen.
  * `live`: the screen also gets instant updates, so this asks less often.
  */
@@ -238,9 +222,6 @@ export function QrAlerts({ live = false }: { live?: boolean }) {
       >
         <div className="space-y-4">
           <NoticePermission />
-          {data?.payments?.map((p) => (
-            <PaymentCard key={p.id} payment={p} waiting={waited(p, now)} />
-          ))}
           {alerts
             .filter((a) => data?.calls?.some((c) => c.id === a.id))
             .map((a) => (
@@ -285,7 +266,6 @@ function useAnswer() {
           old && {
             ...old,
             calls: old.calls?.filter((c) => c.id !== id),
-            payments: old.payments?.filter((p) => p.id !== id),
           },
       );
       refresh();
@@ -295,64 +275,6 @@ function useAnswer() {
       refresh();
     },
   });
-}
-
-function PaymentCard({ payment, waiting }: { payment: OnlinePaymentNotice; waiting: string }) {
-  const { can } = useSession();
-  const answer = useAnswer();
-  const send = (what: 'seen' | 'retry' | 'handled') =>
-    answer.mutate({ id: payment.id, path: `/online-payments/${payment.id}/${what}` });
-
-  return (
-    <section
-      aria-label={`Online payment, table ${payment.table.name}`}
-      className="rounded-2xl border border-line p-4"
-    >
-      <div className="flex items-baseline justify-between gap-3">
-        <h3 className="text-[15px] font-semibold">
-          Table {payment.table.name} paid {formatMoney(payment.amount)} online
-        </h3>
-        <span className="tabular text-xs text-ink-faint">{waiting}</span>
-      </div>
-      {payment.test && (
-        <p className="mt-1 text-[13px] font-medium text-danger">Test payment, no real money</p>
-      )}
-      <p className="mt-1 text-[13px] break-words text-ink-soft">
-        {payment.problem ? (
-          <>
-            {payment.problem}, so this money is not on any bill. If the guest still has to pay,
-            print the bill and add it. If not, refund it in Razorpay. Payment: {payment.reference}
-          </>
-        ) : (
-          'The bill is settled.'
-        )}
-      </p>
-      {!payment.problem ? (
-        <Button className="mt-3 w-full" loading={answer.isPending} onClick={() => send('seen')}>
-          OK
-        </Button>
-      ) : can('bill.settle') ? (
-        <div className="mt-3 flex gap-2">
-          <Button
-            variant="secondary"
-            className="flex-1"
-            disabled={answer.isPending}
-            onClick={() => {
-              if (window.confirm('Has this payment been refunded or settled? It leaves this list.'))
-                send('handled');
-            }}
-          >
-            It is sorted out
-          </Button>
-          <Button className="flex-1" disabled={answer.isPending} onClick={() => send('retry')}>
-            Add to the bill
-          </Button>
-        </div>
-      ) : (
-        <p className="mt-2 text-[13px] font-medium">Please tell the cashier.</p>
-      )}
-    </section>
-  );
 }
 
 function RequestCard({ request, waiting }: { request: QrRequest; waiting: string }) {

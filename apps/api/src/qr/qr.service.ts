@@ -23,7 +23,6 @@ import { canAccessOutlet } from '../common/access';
 import { EventsService } from '../events/events.service';
 import { OrdersService } from '../orders/orders.service';
 import { PosMenuService } from '../orders/pos-menu.service';
-import { OnlinePaymentsService } from '../payments/online-payments.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { GuestCallDto, GuestOrderDto } from './dto';
 
@@ -55,7 +54,6 @@ export class QrService {
     private orders: OrdersService,
     private posMenu: PosMenuService,
     private events: EventsService,
-    private payments: OnlinePaymentsService,
   ) {}
 
   // ---- guests ----------------------------------------------------------------
@@ -194,33 +192,18 @@ export class QrService {
       return true;
     });
     if (made) this.events.emit({ outletId: outlet.id, type: 'qr' });
-    return this.visitAt(table.id, outlet.id, dto.guestId);
+    return this.visitAt(table.id, dto.guestId);
   }
 
   async visit(token: string, guestId: string): Promise<QrVisit> {
-    const { table, outlet } = await this.findTable(token);
-    return this.visitAt(table.id, outlet.id, guestId);
-  }
-
-  async pay(token: string, guestId: string) {
-    const { table, outlet } = await this.findTable(token);
-    const order = await this.billFor(table.id, guestId);
-    if (!order) throw new BadRequestException('Please ask the staff for the bill first');
-    return { ...(await this.payments.start(order.id)), name: outlet.name };
-  }
-
-  async checkPaid(token: string, guestId: string): Promise<QrVisit> {
-    const { table, outlet } = await this.findTable(token);
-    const order = await this.billFor(table.id, guestId);
-    if (order) await this.payments.checkOrder(order.id);
-    return this.visitAt(table.id, outlet.id, guestId);
+    const { table } = await this.findTable(token);
+    return this.visitAt(table.id, guestId);
   }
 
   // ---- staff -----------------------------------------------------------------
 
   async waiting(user: AuthUser, outletId: string) {
     await this.business.outletFor(user, outletId);
-    const payments = await this.payments.notices(outletId);
     const [codes, rows, calls] = await Promise.all([
       this.prisma.tableQrCode.count({ where: { outletId } }),
       this.prisma.qrOrder.findMany({
@@ -255,7 +238,6 @@ export class QrService {
           table: c.table,
           createdAt: c.createdAt.toISOString(),
         })),
-      payments,
     };
   }
 
@@ -391,7 +373,7 @@ export class QrService {
     return { table, outlet, accepting: outletSettings(outlet.settings).qrOrders };
   }
 
-  private async visitAt(tableId: string, outletId: string, guestId: string): Promise<QrVisit> {
+  private async visitAt(tableId: string, guestId: string): Promise<QrVisit> {
     const [calls, order] = await Promise.all([
       this.prisma.tableCall.findMany({
         where: { tableId, guestId, createdAt: { gt: freshSince() } },
@@ -400,7 +382,6 @@ export class QrService {
       }),
       this.billFor(tableId, guestId),
     ]);
-    const online = order?.status === 'BILLED' && (await this.payments.available(outletId));
     const justNow = Date.now() - 5 * 60_000;
     const visit: QrVisit = { calls: {}, bill: null };
     for (const { kind, handledAt } of calls) {
@@ -409,7 +390,6 @@ export class QrService {
       else delete visit.calls[kind];
     }
     if (order) {
-      const total = Number(order.grandTotal);
       visit.bill = {
         number: order.invoices[0]?.invoiceNo ?? `#${order.orderNo}`,
         lines: order.items.map((i) => ({
@@ -424,10 +404,8 @@ export class QrService {
         serviceCharge: Number(order.serviceCharge),
         tax: Number(order.taxTotal),
         roundOff: Number(order.roundOff),
-        total,
-        due: Math.round((total - Number(order.paidTotal)) * 100) / 100,
+        total: Number(order.grandTotal),
         paid: order.status === 'PAID',
-        online,
       };
     }
     return visit;

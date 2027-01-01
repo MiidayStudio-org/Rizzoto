@@ -62,18 +62,6 @@ export type TableCallNotice = {
   createdAt: string;
 };
 
-/** A guest paid online. With a problem, the money is not on any bill yet. */
-export type OnlinePaymentNotice = {
-  id: string;
-  table: { name: string };
-  amount: number;
-  /** paid with Razorpay test keys: no real money */
-  test: boolean;
-  problem: string | null;
-  reference: string | null;
-  createdAt: string;
-};
-
 /** What the guest's phone keeps up to date besides its orders. */
 export type QrVisit = {
   calls: Partial<Record<TableCallKind, 'WAITING' | 'SEEN'>>;
@@ -87,9 +75,6 @@ export type QrVisit = {
     tax: number;
     roundOff: number;
     total: number;
-    due: number;
     paid: boolean;
-    /** the restaurant takes payments from the phone */
-    online: boolean;
   } | null;
 };

@@ -5,7 +5,6 @@ const { randomUUID, randomBytes } = require('node:crypto');
 const net = require('node:net');
 const path = require('node:path');
 const { PrismaClient } = require('@prisma/client');
-const { startRazorpay, KEY_ID, KEY_SECRET } = require('./support/razorpay.cjs');
 
 // This suite starts the real API. Never point it at a shop's database.
 const databaseUrl = process.env.SECURITY_DATABASE_URL;
@@ -27,7 +26,7 @@ let api,
   logs = '',
   requestNumber = 0;
 let owner, outsider, business, outletA, outletB, role, menuItem, ingredient;
-let webOrigin, razorpay;
+let webOrigin;
 const streams = new Set();
 
 async function until(condition, message, timeout = 10_000) {
@@ -207,7 +206,6 @@ async function closeStream(stream) {
 }
 
 async function startApi() {
-  razorpay ??= await startRazorpay();
   server = spawn(process.execPath, ['dist/main.js'], {
     cwd: path.resolve(__dirname, '..'),
     env: {
@@ -219,7 +217,6 @@ async function startApi() {
       WEB_URL: webOrigin ?? api,
       DEV_LOGIN_CODE: '',
       RESEND_API_KEY: '',
-      RAZORPAY_API_URL: razorpay.url,
     },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
@@ -348,7 +345,6 @@ before(
 after(async () => {
   await Promise.all([...streams].map(closeStream));
   await stopApi();
-  await razorpay.stop();
   await db.$disconnect();
 });
 
@@ -980,12 +976,8 @@ test('17: one phone, one table and old requests are limited; pausing and new cod
 });
 
 const alertsAt = async (table) => {
-  const { calls, payments } = (await request(owner, 'GET', `/qr-orders?outletId=${outletA.id}`))
-    .data;
-  return {
-    calls: calls.filter((c) => c.table.id === table.id),
-    payments: payments.filter((p) => p.table.name === table.name),
-  };
+  const { calls } = (await request(owner, 'GET', `/qr-orders?outletId=${outletA.id}`)).data;
+  return { calls: calls.filter((c) => c.table.id === table.id) };
 };
 const visit = async (token, guestId) =>
   (await request(null, 'GET', `/qr/${token}/visit?guestId=${guestId}`)).data;
@@ -1000,13 +992,6 @@ async function billedTable(name) {
   await request(owner, 'POST', `/orders/${orderId}/bill`, {});
   return { ...at, guestId, orderId };
 }
-const connect = (keySecret = KEY_SECRET, status = 200, actor = owner) =>
-  request(actor, 'PUT', `/outlets/${outletA.id}/razorpay`, { keyId: KEY_ID, keySecret }, status);
-const startPay = async (at, status = 200) =>
-  (await request(null, 'POST', `/qr/${at.token}/pay`, { guestId: at.guestId }, status)).data;
-const checkPay = async (at) =>
-  (await request(null, 'POST', `/qr/${at.token}/pay/check`, { guestId: at.guestId })).data;
-
 test('18: calling a waiter alerts staff once until someone answers', async () => {
   const { table, token } = await qrTable('CALL-1');
   const guestId = randomUUID();
@@ -1042,7 +1027,6 @@ test('18: only phones of this visit see the bill', async () => {
     bill.subtotal,
   );
   assert.equal(bill.paid, false);
-  assert.equal(bill.online, false);
   assert.equal((await visit(at.token, stranger)).bill, null);
 
   // asking is not enough, staff have to answer
@@ -1083,166 +1067,6 @@ test('18: dish photos are checked, public by address and only changed by this re
   await request(outsider, 'DELETE', route, undefined, 404);
   await request(owner, 'DELETE', route, undefined, 204);
   assert.equal((await fetch(`${api}${second}`)).status, 404);
-});
-
-test('19: Razorpay keys are checked, encrypted, hidden and only for the owner', async () => {
-  await connect('wrongSecret12345', 400);
-  await connect(KEY_SECRET, [403, 404], outsider);
-  const waiter = { name: 'Only takes orders', permissions: ['order.take'] };
-  const waiterRole = (await request(owner, 'POST', '/roles', waiter, 201)).data;
-  const person = await staff('Keys waiter');
-  await request(owner, 'PATCH', `/staff/${person.id}`, { roleId: waiterRole.id });
-  await connect(KEY_SECRET, 403, await staffSession(person));
-  const at = await billedTable('PAY-0');
-  await startPay(at, 400); // nothing connected yet
-  await connect();
-  const shown = (await request(owner, 'GET', `/outlets/${outletA.id}/razorpay`)).data;
-  assert.deepEqual(shown, { account: { keyId: KEY_ID, test: true } });
-  const row = await db.onlinePaymentAccount.findUniqueOrThrow({ where: { outletId: outletA.id } });
-  assert.ok(!row.secret.includes(KEY_SECRET));
-  const logged = await db.auditLog.findMany({ where: { action: { startsWith: 'online_pay' } } });
-  assert.ok(logged.length && !JSON.stringify(logged).includes(KEY_SECRET));
-});
-
-test('19: a bill is settled only when Razorpay has the money, and exactly once', async () => {
-  const at = await billedTable('PAY-1');
-  assert.equal((await visit(at.token, at.guestId)).bill.online, true);
-  await request(null, 'POST', `/qr/${at.token}/pay`, { guestId: randomUUID() }, 400);
-
-  // two taps and two phones share one Razorpay order, which can be paid only once
-  const started = await Promise.all([startPay(at), startPay(at), startPay(at)]);
-  assert.equal(new Set(started.map((s) => s.orderId)).size, 1);
-  assert.equal(started[0].amount, 20_000);
-  assert.ok(!JSON.stringify(started).includes(KEY_SECRET));
-
-  // the phone claiming success means nothing
-  assert.equal((await checkPay(at)).bill.paid, false);
-  razorpay.pay(started[0].orderId, { status: 'failed' });
-  assert.equal((await checkPay(at)).bill.paid, false);
-
-  const paid = razorpay.pay(started[0].orderId);
-  const answers = await Promise.all([checkPay(at), checkPay(at), checkPay(at), checkPay(at)]);
-  assert.ok(answers.every((a) => a.bill.paid && a.bill.due === 0));
-  const payments = await db.payment.findMany({ where: { orderId: at.orderId } });
-  assert.equal(payments.length, 1);
-  assert.equal(Number(payments[0].amount), 200);
-  assert.equal(payments[0].method, 'UPI');
-  assert.equal(payments[0].reference, paid.id);
-  const saved = (await request(owner, 'GET', `/orders/${at.orderId}`)).data;
-  assert.equal(saved.status, 'PAID');
-  assert.equal(Number(saved.paidTotal), 200);
-  assert.equal(
-    (await db.diningTable.findUniqueOrThrow({ where: { id: at.table.id } })).status,
-    'AVAILABLE',
-  );
-
-  const [notice] = (await alertsAt(at.table)).payments;
-  assert.equal(notice.amount, 200);
-  assert.equal(notice.problem, null);
-  await request(outsider, 'POST', `/online-payments/${notice.id}/seen`, undefined, 404);
-  await request(owner, 'POST', `/online-payments/${notice.id}/seen`, undefined, 204);
-  assert.equal((await alertsAt(at.table)).payments.length, 0);
-});
-
-test('19: a guest who closes the page after paying is found by the staff screens', async () => {
-  const at = await billedTable('PAY-2');
-  const { orderId } = await startPay(at);
-  // this restaurant lets guests pay Razorpay's fee on top
-  razorpay.pay(orderId, { status: 'authorized', amount: 20_472 });
-  const longAgo = () =>
-    db.onlinePayment.update({
-      where: { providerOrderId: orderId },
-      data: { checkedAt: new Date(Date.now() - 60_000) },
-    });
-  // while Razorpay is down, staff still get their alerts
-  razorpay.state.silent = true;
-  await longAgo();
-  const asked = Date.now();
-  assert.equal((await alertsAt(at.table)).payments.length, 0);
-  assert.ok(Date.now() - asked < 5_000);
-  razorpay.state.silent = false;
-  await longAgo();
-  const before = razorpay.calls.captures;
-  await Promise.all([alertsAt(at.table), alertsAt(at.table), alertsAt(at.table)]);
-  assert.equal(razorpay.calls.captures, before + 1);
-  assert.equal((await alertsAt(at.table)).payments.length, 1);
-  const saved = (await request(owner, 'GET', `/orders/${at.orderId}`)).data;
-  assert.equal(saved.status, 'PAID');
-  assert.equal(Number(saved.paidTotal), 200);
-});
-
-test('19: money that no longer fits the bill is kept for staff, never lost or doubled', async () => {
-  // settled in cash while the guest was paying
-  const cash = await billedTable('PAY-3');
-  const first = await startPay(cash);
-  await request(owner, 'POST', `/orders/${cash.orderId}/payments`, {
-    payments: [{ method: 'CASH', amount: 200 }],
-  });
-  // only approved so far: it is not taken, Razorpay gives it back
-  const approved = razorpay.pay(first.orderId, { status: 'authorized' });
-  await request(null, 'POST', `/qr/${cash.token}/pay/check`, { guestId: cash.guestId });
-  assert.equal(approved.status, 'authorized');
-  approved.status = 'captured';
-  await request(null, 'POST', `/qr/${cash.token}/pay/check`, { guestId: cash.guestId });
-  let [notice] = (await alertsAt(cash.table)).payments;
-  assert.match(notice.problem, /already settled/);
-  assert.equal(await db.payment.count({ where: { orderId: cash.orderId } }), 1);
-  await request(owner, 'POST', `/online-payments/${notice.id}/retry`, undefined, 400);
-  await request(owner, 'POST', `/online-payments/${notice.id}/handled`, undefined, 204);
-  await request(owner, 'POST', `/online-payments/${notice.id}/handled`, undefined, 409);
-  assert.equal((await alertsAt(cash.table)).payments.length, 0);
-
-  // reopened while the guest was paying, then billed again
-  const again = await billedTable('PAY-4');
-  const { orderId } = await startPay(again);
-  await request(owner, 'POST', `/orders/${again.orderId}/reopen`, { reason: 'Wrong dish' });
-  razorpay.pay(orderId);
-  await db.onlinePayment.update({
-    where: { providerOrderId: orderId },
-    data: { checkedAt: new Date(Date.now() - 60_000) },
-  });
-  [notice] = (await alertsAt(again.table)).payments;
-  assert.match(notice.problem, /reopened/);
-  await request(owner, 'POST', `/orders/${again.orderId}/bill`, {});
-  const tries = await Promise.all(
-    [1, 2, 3].map(() =>
-      request(owner, 'POST', `/online-payments/${notice.id}/retry`, undefined, [204, 400, 409]),
-    ),
-  );
-  assert.ok(tries.some((t) => t.status === 204));
-  assert.equal(await db.payment.count({ where: { orderId: again.orderId } }), 1);
-  const saved = (await request(owner, 'GET', `/orders/${again.orderId}`)).data;
-  assert.equal(saved.status, 'PAID');
-});
-
-test('19: a cashier and a guest paying at the same moment never both count', async () => {
-  const at = await billedTable('PAY-5');
-  const { orderId } = await startPay(at);
-  razorpay.pay(orderId);
-  await Promise.all([
-    checkPay(at),
-    request(
-      owner,
-      'POST',
-      `/orders/${at.orderId}/payments`,
-      { payments: [{ method: 'CASH', amount: 200 }] },
-      [200, 400],
-    ),
-  ]);
-  const saved = (await request(owner, 'GET', `/orders/${at.orderId}`)).data;
-  assert.equal(Number(saved.paidTotal), 200);
-  assert.equal(await db.payment.count({ where: { orderId: at.orderId } }), 1);
-
-  // keys stay while a guest may be paying
-  const paying = await billedTable('PAY-6');
-  await startPay(paying);
-  await request(owner, 'DELETE', `/outlets/${outletA.id}/razorpay`, undefined, 409);
-  await db.onlinePayment.updateMany({
-    where: { outletId: outletA.id, status: 'CREATED' },
-    data: { createdAt: new Date(Date.now() - 31 * 60_000) },
-  });
-  await request(owner, 'DELETE', `/outlets/${outletA.id}/razorpay`, undefined, 204);
-  assert.equal((await visit(paying.token, paying.guestId)).bill.online, false);
 });
 
 test('16: password lockout persists across IPs, API restart, expiry and credential reset', async () => {

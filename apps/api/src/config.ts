@@ -16,9 +16,6 @@ export function validateEnv(env: Record<string, unknown>) {
     errors.push('DEV_LOGIN_CODE should be 6 digits');
   }
 
-  // the Workers tests run in production mode, with a stand-in on this computer
-  if (prod && env.RAZORPAY_API_URL && !String(env.RAZORPAY_API_URL).startsWith('http://127.0.0.1:'))
-    errors.push('RAZORPAY_API_URL is only for tests');
   if (prod && !env.WEB_URL) errors.push('WEB_URL is required in production');
   if (prod && !env.RESEND_API_KEY) errors.push('RESEND_API_KEY is required in production');
 

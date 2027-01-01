@@ -341,21 +341,13 @@ cd apps/web && npx wrangler dev -c wrangler.jsonc -c ../api/wrangler.jsonc --por
   screen of staff who take orders rings. Requests expire after 30 minutes, each table and
   phone can have only a few waiting, and a code can be replaced if it is misused. Needs a
   connection, and a screen that is open and signed in. Guests can also call a waiter or ask for
-  the bill (`TableCall`), which alerts the same screens. Dish photos are shrunk in the browser
+  the bill (`TableCall`), which alerts the same screens. The phone shows the printed bill but takes
+  no payment: owners collect it their own way and record the method on the POS. Dish photos are shrunk in the browser
   and kept in Postgres (`MenuPhoto`, up to 120 KB), so no file storage is needed.
-- **Paying from the phone.** Each outlet can connect its own Razorpay account (Settings →
-  outlet → Online payment). The secret is encrypted with a key made from `OTP_SECRET`, so after
-  changing `OTP_SECRET` connect Razorpay again. A guest who ordered from the phone, or whose
-  request for the bill staff answered, sees the printed bill and can pay it. Nothing the phone
-  says is believed: the server asks Razorpay and only then records the payment. There is no
-  webhook; if the guest closes the page, the staff screens' regular check finds the payment.
-  Money that no longer fits the bill (settled in cash meanwhile, bill reopened) is shown to
-  staff and never added by itself. Refunds are made in Razorpay: voiding an order here does not
-  send money back. Tests use a stand-in through `RAZORPAY_API_URL`, refused in production.
 - **Audit.** Voids, discounts, item cancels, price changes, cash in/out and shift closes are
   written to `AuditLog`. Owners see them under Activity.
 
 ## Not built yet
 
 Several tills sharing orders while offline (needs a local hub), SaaS subscriptions and payments, a platform admin panel, loyalty points,
-refunding online payments from the app, Zomato/Swiggy, and attendance/payroll.
+Zomato/Swiggy, and attendance/payroll.

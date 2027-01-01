@@ -120,12 +120,6 @@ function describe({ action, before, after }: Entry): string {
       return `cancelled ${b.quantity} × ${b.item} after it was sent to the kitchen${reason}`;
     case 'invoice.cancel':
       return `reopened bill ${(b.invoices as string[] | undefined)?.join(', ') ?? ''}${reason}`;
-    case 'online_payments.connect':
-      return `connected Razorpay ${a.keyId}`;
-    case 'online_payments.disconnect':
-      return 'disconnected Razorpay';
-    case 'online_payment.handled':
-      return `sorted out an online payment of ${formatMoney(a.amount as number)} (${a.reference})`;
     case 'menu.price_change':
       return `changed the price of ${a.name ?? 'an item'} from ${formatMoney(b.basePrice as string)} to ${formatMoney(a.basePrice as string)}`;
     case 'cash.pay_in':
