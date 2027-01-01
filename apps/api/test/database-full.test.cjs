@@ -33,5 +33,6 @@ test('a full database answers 503, so tills keep the order and send it again', (
   );
   assert.equal(full.status, 503);
   assert.match(full.body.message, /busy/);
+  assert.equal(answer(new Error('Too many subrequests by single Worker invocation.')).status, 503);
   assert.equal(answer(new Error('anything else')).status, 500);
 });

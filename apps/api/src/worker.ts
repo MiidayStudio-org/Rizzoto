@@ -7,6 +7,7 @@ import {
 } from './platform/worker-context';
 import type { INestApplication } from '@nestjs/common';
 import { createHash } from 'node:crypto';
+import { Admission, API_SHARDS, routeToApi } from './platform/api-router';
 export { RateLimitObject } from './platform/rate-limit';
 export { OutletEventsObject } from './platform/outlet-events';
 
@@ -40,12 +41,18 @@ function initialize(env: WorkerBindings) {
 
 /** Nest and Prisma run under the DO CPU budget, not the edge's 10 ms budget. */
 export class ApiObject {
+  private admission = new Admission();
+
   constructor(
     private execution: Execution,
     private env: WorkerBindings,
   ) {}
 
-  async fetch(request: Request): Promise<Response> {
+  fetch(request: Request): Promise<Response> {
+    return this.admission.run(() => this.handle(request));
+  }
+
+  private handle(request: Request): Promise<Response> {
     return withWorkerContext(
       { env: this.env, waitUntil: (task) => this.execution.waitUntil(task) },
       async () => {
@@ -95,11 +102,16 @@ export default {
     const ip = request.headers.get('cf-connecting-ip') ?? 'unknown';
     headers.set('x-forwarded-for', ip);
     const identity = headers.get('authorization') ?? headers.get('cookie') ?? ip;
-    const shard = createHash('sha256').update(identity).digest()[0] % 16;
+    const shard = createHash('sha256').update(identity).digest()[0] % API_SHARDS;
     try {
       // API objects hold no state, so a new hint can simply use new names.
-      const name = env.DO_LOCATION_HINT ? `api-${env.DO_LOCATION_HINT}-${shard}` : `api-${shard}`;
-      return await objectStub(env.API, name, env).fetch(new Request(request, { headers }));
+      return await routeToApi(request, headers, shard, (n) =>
+        objectStub(
+          env.API,
+          env.DO_LOCATION_HINT ? `api-${env.DO_LOCATION_HINT}-${n}` : `api-${n}`,
+          env,
+        ),
+      );
     } catch {
       return Response.json(
         { statusCode: 503, message: 'Service temporarily unavailable' },

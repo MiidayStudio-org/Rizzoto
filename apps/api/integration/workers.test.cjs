@@ -210,6 +210,13 @@ test('edit forms keep their nested and trimming rules in the Worker bundle', asy
   assert.equal(edit.status, 404, JSON.stringify(edit.data));
 });
 
+test('a burst from one session spills over to other API objects and all succeed', async () => {
+  // Well past MAX_ACTIVE (15). Not more: without Hyperdrive's pool every request
+  // opens its own connections, and local Postgres stops at 100.
+  const answers = await Promise.all(Array.from({ length: 40 }, () => request('GET', '/auth/me')));
+  assert.deepEqual([...new Set(answers.map((a) => a.status))], [200]);
+});
+
 test('outlet invalidations are visible to a different session and API shard', async () => {
   const before = (await request('GET', `/events/poll?outletId=${owner.outlet.id}`)).data;
   const shift = await request('POST', '/shifts', { outletId: owner.outlet.id, openingCash: 500 });

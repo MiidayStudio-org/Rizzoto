@@ -47,10 +47,10 @@ export class AllExceptionsFilter implements ExceptionFilter {
       }
     }
 
-    if (databaseFull(err)) {
-      // The query never ran. Tills treat 503 like a lost connection: they keep
+    if (outOfCapacity(err)) {
+      // The work was not done. Tills treat 503 like a lost connection: they keep
       // the order on the device and send it again.
-      this.logger.error(`${req.method} ${req.url}: no free database connection`);
+      this.logger.error(`${req.method} ${req.url}: out of capacity, ${(err as Error).message}`);
       return res.status(HttpStatus.SERVICE_UNAVAILABLE).json({
         statusCode: HttpStatus.SERVICE_UNAVAILABLE,
         message: 'The server is busy. Please try again in a moment.',
@@ -65,12 +65,14 @@ export class AllExceptionsFilter implements ExceptionFilter {
   }
 }
 
-/** The Supabase pooler or Postgres itself has no connection left to give. */
-function databaseFull(err: unknown) {
+/** No database connection left to give, or no outgoing calls left in this Worker. */
+function outOfCapacity(err: unknown) {
   if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2037') return true;
   return (
     err instanceof Error &&
-    /EMAXCONN|MaxClientsInSessionMode|max clients reached|too many clients/i.test(err.message)
+    /EMAXCONN|MaxClientsInSessionMode|max clients reached|too many clients|too many subrequests/i.test(
+      err.message,
+    )
   );
 }
 
