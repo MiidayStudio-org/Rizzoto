@@ -1,5 +1,5 @@
 import { build } from 'esbuild';
-import { isBuiltin } from 'node:module';
+import { createRequire, isBuiltin } from 'node:module';
 import { resolve } from 'node:path';
 
 // Compile with tsc first: Nest injection requires emitted decorator metadata.
@@ -29,6 +29,11 @@ await build({
       setup(builder) {
         builder.onResolve({ filter: /^(@prisma\/client|.*generated\/worker)$/ }, () => ({
           path: resolve('generated/worker/wasm.js'),
+        }));
+        // Nest reads class-transformer's CommonJS storage. With the ES build beside
+        // it, PartialType DTOs lose their @Type/@Transform rules and edits fail.
+        builder.onResolve({ filter: /^class-transformer$/ }, () => ({
+          path: createRequire(import.meta.url).resolve('class-transformer'),
         }));
         builder.onResolve({ filter: /^[^./]/ }, ({ path }) =>
           isBuiltin(path)

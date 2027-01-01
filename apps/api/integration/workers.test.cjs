@@ -198,6 +198,18 @@ test('wrong passwords update the real account counter; parallel failures lock it
   assert.ok(user.passwordLockedAt);
 });
 
+test('edit forms keep their nested and trimming rules in the Worker bundle', async () => {
+  // a valid edit of an unknown dish must get as far as "not found"
+  const edit = await request('PATCH', `/menu/items/${randomUUID()}`, {
+    name: '  Dal Makhani ',
+    variants: [
+      { name: 'Half', price: 180 },
+      { name: 'Full', price: 290 },
+    ],
+  });
+  assert.equal(edit.status, 404, JSON.stringify(edit.data));
+});
+
 test('outlet invalidations are visible to a different session and API shard', async () => {
   const before = (await request('GET', `/events/poll?outletId=${owner.outlet.id}`)).data;
   const shift = await request('POST', '/shifts', { outletId: owner.outlet.id, openingCash: 500 });
