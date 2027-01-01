@@ -63,6 +63,11 @@ test('a guest orders by QR, staff are alerted until they accept', async ({ page,
 
   // the owner makes the codes
   await page.goto('/dashboard/tables');
+  await page.getByRole('button', { name: 'QR code for T2' }).click();
+  await expect(page.getByRole('alertdialog').getByTitle('Open what guests see')).toHaveCount(1);
+  await expect(page.getByRole('button', { name: 'Print', exact: true })).toBeEnabled();
+  await page.getByRole('button', { name: 'Close' }).click();
+  await expect(page.getByRole('alertdialog')).toHaveCount(0);
   await page.getByRole('button', { name: 'QR codes' }).click();
   const link = page.getByTitle('Open what guests see').first();
   await expect(link).toBeVisible();
@@ -140,6 +145,30 @@ test('a guest orders by QR, staff are alerted until they accept', async ({ page,
   await page.goto('/pos');
   await expect(page.getByRole('button', { name: /^Table T1, / })).not.toHaveAccessibleName(/free/);
   await phone.close();
+});
+
+test('the screen where the first codes were made is alerted too', async ({ page }) => {
+  await setUp(page);
+  await page.goto('/dashboard');
+  await page.getByRole('link', { name: 'Tables', exact: true }).click();
+  await page.getByRole('button', { name: 'QR code for T1' }).click();
+  await expect(page.getByRole('button', { name: 'Print', exact: true })).toBeEnabled();
+
+  const { request } = page;
+  const [outlet] = await (await request.get('/api/outlets')).json();
+  const [code] = await (await request.post(`/api/outlets/${outlet.id}/qr-codes`)).json();
+  const guest = `/api/qr/${new URL(code.url).searchParams.get('c')}`;
+  const menu = await (await request.get(guest)).json();
+  const dosa = menu.items.find((i: { name: string }) => i.name === 'Masala Dosa');
+  const sent = await request.post(`${guest}/orders`, {
+    data: {
+      id: crypto.randomUUID(),
+      guestId: crypto.randomUUID(),
+      items: [{ menuItemId: dosa.id, quantity: 1 }],
+    },
+  });
+  expect(sent.ok(), await sent.text()).toBeTruthy();
+  await expect(page.getByText('New QR order · Table T1')).toBeVisible({ timeout: 20_000 });
 });
 
 test('an unknown code says so', async ({ page }) => {

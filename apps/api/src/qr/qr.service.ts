@@ -165,7 +165,7 @@ export class QrService {
       }),
     ]);
     return {
-      /** false until codes are made, so tills need not keep asking */
+      /** false until codes are made, so tills need not ask often */
       enabled: codes > 0,
       requests: rows.map((row): QrRequest => ({
         id: row.id,
@@ -234,13 +234,15 @@ export class QrService {
       orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
       select: { id: true, qrCode: { select: { id: true } } },
     });
-    await this.prisma.tableQrCode.createMany({
+    const made = await this.prisma.tableQrCode.createMany({
       data: tables
         .filter((t) => !t.qrCode)
         .map((t) => ({ tenantId: user.tenantId, outletId, tableId: t.id, token: newToken() })),
       // two managers pressing the button together
       skipDuplicates: true,
     });
+    // screens opened before the first code start watching for orders
+    if (made.count) this.events.emit({ outletId, type: 'qr' });
     const codes = await this.prisma.tableQrCode.findMany({
       where: { outletId, table: { isActive: true } },
       select: { token: true, table: { select: { id: true, name: true, areaId: true } } },

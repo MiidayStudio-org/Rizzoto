@@ -30,7 +30,7 @@ export default function TablesPage() {
   const [editingTable, setEditingTable] = useState<DiningTable | null>(null);
   const [editingArea, setEditingArea] = useState<Area | 'new' | null>(null);
   const [adding, setAdding] = useState(false);
-  const [showQr, setShowQr] = useState(false);
+  const [showQr, setShowQr] = useState<string | null>(null);
 
   const floor = useQuery({
     queryKey: ['floor', outletId],
@@ -64,8 +64,8 @@ export default function TablesPage() {
           editable && (
             <>
               {tables.some((t) => t.isActive) && (
-                <Button variant="secondary" onClick={() => setShowQr(true)}>
-                  <QrCode className="size-4" /> QR codes
+                <Button variant="secondary" onClick={() => setShowQr('all')}>
+                  <QrCode className="size-4" /> <span className="max-sm:sr-only">QR codes</span>
                 </Button>
               )}
               <Button variant="secondary" onClick={() => setEditingArea('new')}>
@@ -126,6 +126,7 @@ export default function TablesPage() {
             {visible.map((table, i) => (
               <m.li
                 key={table.id}
+                className="relative"
                 layout
                 initial={{ opacity: 0, scale: 0.94 }}
                 animate={{ opacity: 1, scale: 1, transition: { delay: Math.min(i * 0.015, 0.2) } }}
@@ -149,13 +150,23 @@ export default function TablesPage() {
                     {!table.isActive && ' · off'}
                   </span>
                 </button>
+                {editable && table.isActive && (
+                  <button
+                    onClick={() => setShowQr(table.id)}
+                    className="absolute right-2 bottom-2 grid size-10 place-items-center rounded-xl border border-line bg-card text-ink-soft transition-colors hover:border-line-strong hover:text-ink"
+                    aria-label={`QR code for ${table.name}`}
+                    title="Show QR code"
+                  >
+                    <QrCode className="size-5" />
+                  </button>
+                )}
               </m.li>
             ))}
           </AnimatePresence>
         </m.ul>
       )}
 
-      <QrSheet open={showQr} onClose={() => setShowQr(false)} outletId={outletId} />
+      <QrSheet show={showQr} onClose={() => setShowQr(null)} outletId={outletId} />
       <BulkTablesSheet
         open={adding}
         onClose={() => setAdding(false)}

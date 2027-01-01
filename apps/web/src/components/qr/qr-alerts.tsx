@@ -39,7 +39,8 @@ export function QrAlerts({ live = false }: { live?: boolean }) {
     queryKey: ['qr-orders', outletId],
     queryFn: () => api<Waiting>(`/qr-orders?outletId=${outletId}`),
     enabled: Boolean(outletId) && can('order.take'),
-    refetchInterval: (query) => (query.state.data?.enabled ? (live ? 15_000 : 10_000) : false),
+    // without codes only now and then, as someone may make them on another screen
+    refetchInterval: (query) => (query.state.data?.enabled ? (live ? 15_000 : 10_000) : 5 * 60_000),
     // the till may be behind another window
     refetchIntervalInBackground: true,
   });
@@ -92,7 +93,7 @@ export function QrAlerts({ live = false }: { live?: boolean }) {
         {alerting && oldest && (
           <m.div
             role="alert"
-            className="fixed inset-x-2 top-2 z-[60] mx-auto max-w-2xl rounded-2xl bg-danger text-white shadow-2xl shadow-black/30"
+            className="fixed inset-x-2 top-2 z-[60] mx-auto max-w-2xl rounded-2xl bg-[#c4320a] text-white shadow-2xl shadow-black/30"
             initial={{ y: -90 }}
             animate={{ y: 0 }}
             exit={{ y: -90, opacity: 0 }}
@@ -148,7 +149,7 @@ export function QrAlerts({ live = false }: { live?: boolean }) {
         )}
         {quiet && !open && (
           <m.button
-            className="fixed bottom-4 left-4 z-[60] flex h-11 items-center gap-2 rounded-full bg-danger px-4 text-sm font-semibold text-white shadow-lg"
+            className="fixed bottom-4 left-4 z-[60] flex h-11 items-center gap-2 rounded-full bg-[#c4320a] px-4 text-sm font-semibold text-white shadow-lg"
             onClick={() => setOpen(true)}
             initial={{ opacity: 0, scale: 0.8 }}
             animate={{ opacity: 1, scale: 1 }}
