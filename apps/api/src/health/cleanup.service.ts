@@ -43,6 +43,12 @@ export class CleanupService {
         })
       ).count;
     }
-    this.logger.log(`Removed ${codes} login codes and ${sessions} old sessions`);
+    // Accepted ones live on in the order itself; guest names need not be kept twice.
+    const requests = await this.prisma.qrOrder.deleteMany({
+      where: { createdAt: { lt: monthAgo } },
+    });
+    this.logger.log(
+      `Removed ${codes} login codes and ${sessions} old sessions, ${requests.count} QR requests`,
+    );
   }
 }

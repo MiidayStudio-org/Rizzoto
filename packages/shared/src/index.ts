@@ -7,3 +7,4 @@ export * from './orders';
 export * from './pos-types';
 export * from './pms/dates';
 export * as orderEngine from './order-engine';
+export * from './qr';

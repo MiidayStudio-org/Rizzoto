@@ -116,6 +116,10 @@ export class OutletSettingsDto {
   @IsOptional()
   @IsBoolean()
   printKot?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  qrOrders?: boolean;
 }
 
 export class UpdateOutletDto extends PartialType(CreateOutletDto) {

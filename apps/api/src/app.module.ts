@@ -20,6 +20,7 @@ import { OnboardingModule } from './onboarding/onboarding.module';
 import { OrdersModule } from './orders/orders.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { PmsModule } from './pms/pms.module';
+import { QrModule } from './qr/qr.module';
 import { ReportsModule } from './reports/reports.module';
 import { ShiftsModule } from './shifts/shifts.module';
 import { StaffModule } from './staff/staff.module';
@@ -51,6 +52,7 @@ import { WorkerRateLimitStorage } from './platform/rate-limit';
     TablesModule,
     InventoryModule,
     OrdersModule,
+    QrModule,
     KitchenModule,
     ShiftsModule,
     CustomersModule,

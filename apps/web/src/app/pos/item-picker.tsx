@@ -1,6 +1,6 @@
 'use client';
 
-import { formatMoney, type OrderType } from '@pos/shared';
+import { formatMoney, orderEngine, type OrderType } from '@pos/shared';
 import { Minus, Plus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -9,7 +9,9 @@ import { FoodMark } from '@/components/ui/misc';
 import { Sheet } from '@/components/ui/sheet';
 import { cn } from '@/lib/cn';
 import type { PosItem } from '@/lib/pos-types';
-import { priceOf } from './use-pos';
+
+// not from use-pos: the guest menu uses this too and has no till behind it
+const { priceOf } = orderEngine;
 
 export type Pick = { variantId?: string; optionIds: string[]; quantity: number; notes?: string };
 

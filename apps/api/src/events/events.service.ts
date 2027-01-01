@@ -21,7 +21,7 @@ import { outletEvents } from '../platform/outlet-events';
 
 export type OutletEvent = {
   outletId: string;
-  type: 'order' | 'kot' | 'table' | 'shift' | 'menu';
+  type: 'order' | 'kot' | 'table' | 'shift' | 'menu' | 'qr';
   id?: string;
 };
 

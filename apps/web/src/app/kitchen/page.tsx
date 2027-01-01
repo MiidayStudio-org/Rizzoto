@@ -8,6 +8,7 @@ import { ArrowLeft, MonitorSmartphone, Volume2, VolumeX } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
+import { QrAlerts } from '@/components/qr/qr-alerts';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { FoodMark } from '@/components/ui/misc';
 import { Spinner } from '@/components/ui/spinner';
@@ -96,6 +97,7 @@ export default function KitchenPage() {
 
   return (
     <div className="flex h-dvh flex-col">
+      <QrAlerts live />
       <header className="flex h-14 shrink-0 items-center gap-4 border-b border-line px-4">
         <Link
           href="/dashboard"

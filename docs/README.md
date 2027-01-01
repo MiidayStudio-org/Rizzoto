@@ -56,7 +56,7 @@ files directly. No package installation is needed for either helper.
 - `404.html`: real not-found page; guide URLs use hashes, e.g. `/#/hotel`.
 
 Keep guides aligned with actual screens and permissions. Do not claim the
-deferred QR ordering feature, OTA integrations, gateway collection or offline
+payment from the QR page, OTA integrations, gateway collection or offline
 hotel operation is available. Update relevant guides when those capabilities
 actually ship. The documentation is English; examples are explanatory and do
 not represent customer records.

@@ -3,14 +3,15 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 
-type Event = { type: 'order' | 'kot' | 'table' | 'shift' | 'menu' | 'ping'; id?: string };
+type Event = { type: 'order' | 'kot' | 'table' | 'shift' | 'menu' | 'qr' | 'ping'; id?: string };
 
 const KEYS: Record<Exclude<Event['type'], 'ping'>, string[][]> = {
   order: [['orders-active'], ['order']],
   table: [['orders-active']],
   kot: [['kitchen']],
   shift: [['shift']],
-  menu: [['pos-menu']],
+  menu: [['pos-menu'], ['qr-orders']],
+  qr: [['qr-orders']],
 };
 
 /**

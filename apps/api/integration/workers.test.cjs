@@ -106,6 +106,12 @@ after(async () => {
     await db.hotelRoomType.deleteMany({ where: hotel });
     await db.hotelDayClosing.deleteMany({ where: hotel });
     await db.hotelProperty.deleteMany({ where: { tenantId } });
+    await db.orderItem.deleteMany({ where: { tenantId } });
+    await db.kot.deleteMany({ where: { tenantId } });
+    await db.order.deleteMany({ where: { tenantId } });
+    await db.diningTable.deleteMany({ where: { tenantId } }); // and its QR code and requests
+    await db.menuItem.deleteMany({ where: { tenantId } });
+    await db.menuCategory.deleteMany({ where: { tenantId } });
     await db.shift.deleteMany({ where: { tenantId } });
     await db.auditLog.deleteMany({ where: { tenantId } });
     await db.session.deleteMany({ where: { tenantId } });
@@ -215,6 +221,45 @@ test('a burst from one session spills over to other API objects and all succeed'
   // opens its own connections, and local Postgres stops at 100.
   const answers = await Promise.all(Array.from({ length: 40 }, () => request('GET', '/auth/me')));
   assert.deepEqual([...new Set(answers.map((a) => a.status))], [200]);
+});
+
+test('a guest orders by QR without signing in and the till is told at once', async () => {
+  const outletId = owner.outlet.id;
+  const table = (await request('POST', `/outlets/${outletId}/tables`, { name: `QR-${run}` })).data;
+  const codes = await request('POST', `/outlets/${outletId}/qr-codes`);
+  assert.equal(codes.status, 200, JSON.stringify(codes.data));
+  const token = new URL(codes.data.find((c) => c.table.id === table.id).url).searchParams.get('c');
+  const category = (await request('POST', '/menu/categories', { name: `QR ${run}` })).data;
+  const dish = await request('POST', '/menu/items', {
+    categoryId: category.id,
+    name: `Thali ${run}`,
+    foodType: 'VEG',
+    basePrice: 150,
+  });
+  assert.equal(dish.status, 201, JSON.stringify(dish.data));
+
+  const before = (await request('GET', `/events/poll?outletId=${outletId}`)).data;
+  const order = {
+    id: randomUUID(),
+    guestId: randomUUID(),
+    items: [{ menuItemId: dish.data.id, quantity: 2, notes: ' less spicy ' }],
+  };
+  const sent = await request('POST', `/qr/${token}/orders`, order, null);
+  assert.equal(sent.status, 201, JSON.stringify(sent.data));
+  let after;
+  for (let i = 0; i < 20 && (!after || after.qr === before.qr); i++) {
+    await new Promise((done) => setTimeout(done, 50));
+    after = (await request('GET', `/events/poll?outletId=${outletId}`)).data;
+  }
+  assert.notEqual(after.qr, before.qr);
+
+  const waiting = (await request('GET', `/qr-orders?outletId=${outletId}`)).data.requests;
+  assert.equal(waiting.find((r) => r.id === order.id).lines[0].notes, 'less spicy');
+  const accepted = await request('POST', `/qr-orders/${order.id}/accept`);
+  assert.equal(accepted.status, 200, JSON.stringify(accepted.data));
+  const state = await request('GET', `/qr/${token}/orders?ids=${order.id}`, undefined, null);
+  assert.equal(state.data[0].status, 'ACCEPTED');
+  assert.equal(state.data[0].lines[0].status, 'SENT');
 });
 
 test('outlet invalidations are visible to a different session and API shard', async () => {

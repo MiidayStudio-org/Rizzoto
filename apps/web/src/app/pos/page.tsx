@@ -4,6 +4,7 @@ import { AnimatePresence } from 'motion/react';
 import * as m from 'motion/react-m';
 import { useEffect, useState } from 'react';
 import { HotelWorkspace } from '@/components/pms/hotel-workspace';
+import { QrAlerts } from '@/components/qr/qr-alerts';
 import { useHasHotel } from '@/components/pms/use-has-hotel';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
@@ -51,6 +52,7 @@ export default function PosPage() {
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden">
+      <QrAlerts live />
       <PosHeader
         onHome={() => {
           setOrderId(null);

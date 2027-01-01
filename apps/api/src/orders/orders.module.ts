@@ -9,5 +9,6 @@ import { PosMenuService } from './pos-menu.service';
   imports: [InventoryModule, PmsModule],
   controllers: [OrdersController],
   providers: [OrdersService, PosMenuService],
+  exports: [OrdersService, PosMenuService],
 })
 export class OrdersModule {}

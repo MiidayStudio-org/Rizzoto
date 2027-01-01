@@ -26,6 +26,7 @@ const empty = {
   serviceChargePercent: '',
   billFooter: DEFAULT_OUTLET_SETTINGS.billFooter,
   printKot: true,
+  qrOrders: true,
 };
 
 function settingsForm(outlet: Outlet) {
@@ -34,6 +35,7 @@ function settingsForm(outlet: Outlet) {
     serviceChargePercent: s.serviceChargePercent ? String(s.serviceChargePercent) : '',
     billFooter: s.billFooter,
     printKot: s.printKot,
+    qrOrders: s.qrOrders,
   };
 }
 
@@ -76,7 +78,7 @@ export function OutletSheet({
 
   const save = useMutation({
     mutationFn: () => {
-      const { isActive, serviceChargePercent, billFooter, printKot, ...fields } = form;
+      const { isActive, serviceChargePercent, billFooter, printKot, qrOrders, ...fields } = form;
       const body = {
         ...fields,
         phone: form.phone || undefined,
@@ -95,6 +97,7 @@ export function OutletSheet({
                 serviceChargePercent: Number(serviceChargePercent) || 0,
                 billFooter: billFooter.trim(),
                 printKot,
+                qrOrders,
               },
             },
           })
@@ -276,6 +279,15 @@ export function OutletSheet({
             <label className="flex items-center justify-between gap-4">
               <span className="text-[13px]">Print KOT when sent to the kitchen</span>
               <Switch checked={form.printKot} onChange={(v) => setForm({ ...form, printKot: v })} />
+            </label>
+            <label className="flex items-center justify-between gap-4">
+              <span>
+                <span className="block text-[13px]">Take orders from table QR codes</span>
+                <span className="block text-xs text-ink-faint">
+                  Off: guests still see the menu but cannot order
+                </span>
+              </span>
+              <Switch checked={form.qrOrders} onChange={(v) => setForm({ ...form, qrOrders: v })} />
             </label>
           </div>
         )}

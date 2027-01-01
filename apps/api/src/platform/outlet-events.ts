@@ -1,7 +1,7 @@
 import { ServiceUnavailableException } from '@nestjs/common';
 import { objectStub, workerContext } from './worker-context';
 
-const types = ['order', 'kot', 'table', 'shift', 'menu'] as const;
+const types = ['order', 'kot', 'table', 'shift', 'menu', 'qr'] as const;
 type Versions = Partial<Record<(typeof types)[number], string>>;
 
 /** Only invalidation markers are stored here, never order or guest details. */

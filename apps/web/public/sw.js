@@ -36,6 +36,17 @@ self.addEventListener('fetch', (event) => {
   }
 });
 
+// A QR order alert was tapped: bring back the screen it came from.
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windows) => {
+      const open = windows.find((w) => /^\/(pos|kitchen|dashboard)/.test(new URL(w.url).pathname));
+      return open ? open.focus() : self.clients.openWindow('/pos');
+    }),
+  );
+});
+
 async function cacheFirst(request) {
   const cache = await caches.open(STATIC);
   const hit = await cache.match(request);

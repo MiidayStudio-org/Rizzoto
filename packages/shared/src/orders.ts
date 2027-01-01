@@ -23,12 +23,15 @@ export type OutletSettings = {
   billFooter: string;
   /** print the KOT automatically when it is sent */
   printKot: boolean;
+  /** guests may order from the QR code on their table */
+  qrOrders: boolean;
 };
 
 export const DEFAULT_OUTLET_SETTINGS: OutletSettings = {
   serviceChargePercent: 0,
   billFooter: 'Thank you, visit again',
   printKot: true,
+  qrOrders: true,
 };
 
 export function outletSettings(raw: unknown): OutletSettings {

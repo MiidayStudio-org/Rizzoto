@@ -1,9 +1,11 @@
+import { QrAlerts } from '@/components/qr/qr-alerts';
 import { SessionGate } from '@/components/shell/session-gate';
 import { Sidebar } from '@/components/shell/sidebar';
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   return (
     <SessionGate>
+      <QrAlerts />
       <div className="lg:flex">
         <Sidebar />
         <main className="min-w-0 flex-1">

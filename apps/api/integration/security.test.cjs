@@ -779,6 +779,202 @@ test('14: connection limit applies across sessions and releases slots on disconn
   }
 });
 
+// ---- QR ordering -------------------------------------------------------------
+
+async function qrTable(name) {
+  const table = (await request(owner, 'POST', `/outlets/${outletA.id}/tables`, { name }, 201)).data;
+  const codes = (await request(owner, 'POST', `/outlets/${outletA.id}/qr-codes`)).data;
+  const url = new URL(codes.find((c) => c.table.id === table.id).url);
+  return { table, token: url.searchParams.get('c') };
+}
+
+const guestOrder = (extra = {}) => ({
+  id: randomUUID(),
+  guestId: randomUUID(),
+  items: [{ menuItemId: menuItem.id, quantity: 2 }],
+  ...extra,
+});
+
+const guestState = async (token, id) =>
+  (await request(null, 'GET', `/qr/${token}/orders?ids=${id}`)).data[0];
+
+const waitingAt = async (table) =>
+  (await request(owner, 'GET', `/qr-orders?outletId=${outletA.id}`)).data.requests.filter(
+    (r) => r.table.id === table.id,
+  );
+
+test('17: a QR order reaches the kitchen only after staff accept it, at the menu price', async () => {
+  const { table, token } = await qrTable('QR-1');
+  const menu = (await request(null, 'GET', `/qr/${token}`)).data;
+  assert.equal(menu.table.name, 'QR-1');
+  assert.equal(menu.accepting, true);
+  assert.ok(menu.items.some((i) => i.id === menuItem.id));
+  assert.ok(!JSON.stringify(menu).includes(outletA.tenantId ?? business.id), 'leaks no ids');
+
+  // a phone cannot name its own price
+  await request(
+    null,
+    'POST',
+    `/qr/${token}/orders`,
+    guestOrder({ items: [{ menuItemId: menuItem.id, quantity: 1, price: 1 }] }),
+    400,
+  );
+
+  const body = guestOrder({ guestName: 'Asha' });
+  await request(null, 'POST', `/qr/${token}/orders`, body, 201);
+  await request(null, 'POST', `/qr/${token}/orders`, body, 201); // the phone retries
+  assert.equal(await db.order.count({ where: { tableId: table.id } }), 0);
+  const [waiting, ...rest] = await waitingAt(table);
+  assert.equal(rest.length, 0);
+  assert.equal(waiting.guestName, 'Asha');
+  assert.equal(waiting.lines[0].price, 100);
+
+  const accepted = (await request(owner, 'POST', `/qr-orders/${body.id}/accept`)).data;
+  assert.equal(accepted.kots.length, 1);
+  const saved = (await request(owner, 'GET', `/orders/${accepted.orderId}`)).data;
+  assert.equal(saved.source, 'QR');
+  assert.equal(saved.tableId, table.id);
+  assert.equal(Number(saved.grandTotal), 200);
+  assert.equal(saved.items[0].status, 'SENT');
+  assert.equal((await waitingAt(table)).length, 0);
+  const state = await guestState(token, body.id);
+  assert.equal(state.status, 'ACCEPTED');
+  assert.equal(state.lines[0].status, 'SENT');
+});
+
+test('17: two staff accepting together make one order, and a second round joins it', async () => {
+  const { table, token } = await qrTable('QR-2');
+  const first = guestOrder();
+  await request(null, 'POST', `/qr/${token}/orders`, first, 201);
+  const answers = await Promise.all(
+    [1, 2, 3].map(() =>
+      request(owner, 'POST', `/qr-orders/${first.id}/accept`, undefined, [200, 409]),
+    ),
+  );
+  assert.deepEqual(answers.map((a) => a.status).sort(), [200, 409, 409]);
+  const { orderId } = answers.find((a) => a.status === 200).data;
+
+  // a dish the waiter is still adding must not go to the kitchen with the guest's
+  await request(
+    owner,
+    'POST',
+    `/orders/${orderId}/items`,
+    { items: [{ menuItemId: menuItem.id, quantity: 1 }] },
+    201,
+  );
+  // two guests at the table, accepted at the same moment
+  const more = [guestOrder(), guestOrder()];
+  for (const m of more) await request(null, 'POST', `/qr/${token}/orders`, m, 201);
+  await Promise.all(more.map((m) => request(owner, 'POST', `/qr-orders/${m.id}/accept`)));
+
+  assert.equal(await db.order.count({ where: { tableId: table.id } }), 1);
+  const saved = (await request(owner, 'GET', `/orders/${orderId}`)).data;
+  assert.equal(Number(saved.grandTotal), 700);
+  assert.deepEqual(saved.items.map((i) => i.status).sort(), ['PENDING', 'SENT', 'SENT', 'SENT']);
+});
+
+test('17: accepting is refused once the bill is printed, and the request stays', async () => {
+  const { table, token } = await qrTable('QR-3');
+  const first = guestOrder();
+  await request(null, 'POST', `/qr/${token}/orders`, first, 201);
+  const { orderId } = (await request(owner, 'POST', `/qr-orders/${first.id}/accept`)).data;
+  await request(owner, 'POST', `/orders/${orderId}/bill`, {});
+  const late = guestOrder();
+  await request(null, 'POST', `/qr/${token}/orders`, late, 201);
+  await request(owner, 'POST', `/qr-orders/${late.id}/accept`, undefined, 400);
+  assert.equal((await waitingAt(table)).length, 1);
+
+  await request(owner, 'POST', `/qr-orders/${late.id}/reject`, { reason: 'Bill is closed' }, 204);
+  const state = await guestState(token, late.id);
+  assert.equal(state.status, 'REJECTED');
+  assert.equal(state.reason, 'Bill is closed');
+  await request(owner, 'POST', `/qr-orders/${late.id}/accept`, undefined, 409);
+});
+
+test('17: other restaurants, other branches and guests cannot see or answer QR orders', async () => {
+  const { token } = await qrTable('QR-4');
+  const other = await qrTable('QR-5');
+  const body = guestOrder();
+  await request(null, 'POST', `/qr/${token}/orders`, body, 201);
+  await request(null, 'GET', `/qr-orders?outletId=${outletA.id}`, undefined, 401);
+  await request(null, 'POST', `/qr-orders/${body.id}/accept`, undefined, 401);
+  await request(outsider, 'GET', `/qr-orders?outletId=${outletA.id}`, undefined, [403, 404]);
+  await request(outsider, 'POST', `/qr-orders/${body.id}/accept`, undefined, 404);
+  await request(outsider, 'POST', `/qr-orders/${body.id}/reject`, { reason: 'Mischief' }, 404);
+
+  const person = await staff('QR other branch');
+  await request(owner, 'PATCH', `/staff/${person.id}`, { outletIds: [outletB.id] });
+  const session = await staffSession(person);
+  await request(session, 'POST', `/qr-orders/${body.id}/accept`, undefined, 404);
+
+  // another table's code shows nothing about this table
+  assert.deepEqual(
+    (await request(null, 'GET', `/qr/${other.token}/orders?ids=${body.id}`)).data,
+    [],
+  );
+  // nor can it take a dish from another restaurant's menu
+  await request(
+    null,
+    'POST',
+    `/qr/${token}/orders`,
+    guestOrder({ items: [{ menuItemId: randomUUID(), quantity: 1 }] }),
+    404,
+  );
+});
+
+test('17: one phone, one table and old requests are limited; pausing and new codes work', async () => {
+  const { table, token } = await qrTable('QR-6');
+  const guestId = randomUUID();
+  const mine = await Promise.all(
+    [1, 2, 3, 4].map(() =>
+      request(null, 'POST', `/qr/${token}/orders`, guestOrder({ guestId }), [201, 429]),
+    ),
+  );
+  assert.equal(mine.filter((r) => r.status === 201).length, 2);
+  const crowd = await Promise.all(
+    [1, 2, 3, 4, 5, 6].map(() =>
+      request(null, 'POST', `/qr/${token}/orders`, guestOrder(), [201, 429]),
+    ),
+  );
+  assert.equal(crowd.filter((r) => r.status === 201).length, 3);
+
+  // nobody answered for half an hour
+  const [old] = await waitingAt(table);
+  await db.qrOrder.updateMany({
+    where: { tableId: table.id },
+    data: { createdAt: new Date(Date.now() - 31 * 60_000) },
+  });
+  assert.equal((await waitingAt(table)).length, 0);
+  assert.equal((await guestState(token, old.id)).status, 'EXPIRED');
+  await request(owner, 'POST', `/qr-orders/${old.id}/accept`, undefined, 409);
+
+  await request(owner, 'PATCH', `/outlets/${outletA.id}`, { settings: { qrOrders: false } });
+  assert.equal((await request(null, 'GET', `/qr/${token}`)).data.accepting, false);
+  await request(null, 'POST', `/qr/${token}/orders`, guestOrder(), 400);
+  await request(owner, 'PATCH', `/outlets/${outletA.id}`, { settings: { qrOrders: true } });
+
+  await request(
+    owner,
+    'PUT',
+    `/pos/menu/${menuItem.id}/stock`,
+    { outletId: outletA.id, outOfStock: true },
+    204,
+  );
+  await request(null, 'POST', `/qr/${token}/orders`, guestOrder(), 400);
+  await request(
+    owner,
+    'PUT',
+    `/pos/menu/${menuItem.id}/stock`,
+    { outletId: outletA.id, outOfStock: false },
+    204,
+  );
+
+  await request(outsider, 'POST', `/tables/${table.id}/qr-code/replace`, undefined, 404);
+  const { url } = (await request(owner, 'POST', `/tables/${table.id}/qr-code/replace`)).data;
+  await request(null, 'GET', `/qr/${token}`, undefined, 404);
+  await request(null, 'GET', `/qr/${new URL(url).searchParams.get('c')}`);
+});
+
 test('16: password lockout persists across IPs, API restart, expiry and credential reset', async () => {
   const person = await staff('Password operator');
   await Promise.all(

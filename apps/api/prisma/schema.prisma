@@ -697,11 +697,60 @@ model DiningTable {
   area   FloorArea? @relation(fields: [areaId], references: [id])
   orders Order[]
 
+  qrCode   TableQrCode?
+  qrOrders QrOrder[]
+
   @@unique([outletId, name])
   @@index([tenantId])
 }
 
 // customers & loyalty
+
+enum QrOrderStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+}
+
+/// The code printed on a table. Changing the token makes the old print useless.
+model TableQrCode {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  tenantId  String   @db.Uuid
+  outletId  String   @db.Uuid
+  tableId   String   @unique @db.Uuid
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  table DiningTable @relation(fields: [tableId], references: [id], onDelete: Cascade)
+
+  @@index([outletId])
+}
+
+/// What a guest asked for from their phone. It becomes part of the table's
+/// order only when staff accept it.
+model QrOrder {
+  id           String        @id @db.Uuid // made by the guest's phone, so a retry is not a second order
+  tenantId     String        @db.Uuid
+  outletId     String        @db.Uuid
+  tableId      String        @db.Uuid
+  status       QrOrderStatus @default(PENDING)
+  guestId      String        @db.Uuid // random id kept on the phone
+  guestName    String?
+  items        Json // priced by the server; each line already has its OrderItem id
+  orderId      String?       @db.Uuid
+  handledById  String?       @db.Uuid
+  handledAt    DateTime?
+  rejectReason String?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  table DiningTable @relation(fields: [tableId], references: [id], onDelete: Cascade)
+
+  @@index([outletId, status, createdAt])
+  @@index([tableId, status])
+  @@index([createdAt])
+}
 
 model Customer {
   id            String    @id @default(uuid(7)) @db.Uuid

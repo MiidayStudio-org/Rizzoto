@@ -334,10 +334,17 @@ cd apps/web && npx wrangler dev -c wrangler.jsonc -c ../api/wrangler.jsonc --por
   reopening a bill, voiding after the KOT, credit sales, PIN switching. For several tablets
   sharing orders offline, use the counter PC app above; the same order engine
   (`packages/shared/src/order-engine.ts`) runs there.
+- **QR ordering.** Each table has a printed code (Tables → QR codes) that opens `/t?c=<token>`,
+  a static page with no sign-in. What a guest sends is a `QrOrder` request, never an order:
+  staff accept it on the POS, and only then are its items priced again, added to the table's
+  order and sent to the kitchen. Until someone answers, every open POS, kitchen and dashboard
+  screen of staff who take orders rings. Requests expire after 30 minutes, each table and
+  phone can have only a few waiting, and a code can be replaced if it is misused. Needs a
+  connection, and a screen that is open and signed in.
 - **Audit.** Voids, discounts, item cancels, price changes, cash in/out and shift closes are
   written to `AuditLog`. Owners see them under Activity.
 
 ## Not built yet
 
 Several tills sharing orders while offline (needs a local hub), SaaS subscriptions and payments, a platform admin panel, loyalty points,
-QR ordering, Zomato/Swiggy, and attendance/payroll.
+paying from the QR page, Zomato/Swiggy, and attendance/payroll.

@@ -12,7 +12,7 @@ import {
   toPaise,
   type TaxRate,
 } from '@pos/shared';
-import { OrderStatus, Prisma } from '@prisma/client';
+import { OrderStatus, OrderType, Prisma } from '@prisma/client';
 import { AuditService } from '../audit/audit.service';
 import { AuthUser } from '../auth/decorators';
 import { BusinessService } from '../business/business.service';
@@ -29,6 +29,7 @@ import {
   BillDto,
   CreateOrderDto,
   DiscountDto,
+  NewItemDto,
   PayDto,
   UpdateItemDto,
   UpdateOrderDto,
@@ -247,99 +248,96 @@ export class OrdersService {
     const fresh = dto.items.filter((i) => !i.id || !known.some((k) => k.id === i.id));
     if (!fresh.length) return this.get(user, id);
 
-    const menu = await this.prisma.menuItem.findMany({
-      where: {
-        id: { in: fresh.map((i) => i.menuItemId) },
-        tenantId: user.tenantId,
-        deletedAt: null,
-      },
-      include: {
-        variants: { where: { isActive: true } },
-        taxGroup: { include: { components: { orderBy: { sortOrder: 'asc' } } } },
-        outletSettings: { where: { outletId: order.outletId } },
-        prices: { where: { outletId: order.outletId, orderType: order.type } },
-        modifierGroups: {
-          include: { modifierGroup: { include: { options: { where: { isActive: true } } } } },
-        },
-      },
-    });
-
-    const rows = fresh.map((input) => {
-      const item = menu.find((m) => m.id === input.menuItemId);
-      if (!item) throw new NotFoundException('Menu item not found');
-
-      const setting = item.outletSettings[0];
-      if (!item.isActive || setting?.isAvailable === false) {
-        throw new BadRequestException(`${item.name} is not on the menu`);
-      }
-      if (setting?.isOutOfStock) throw new BadRequestException(`${item.name} is out of stock`);
-
-      let variant: (typeof item.variants)[number] | undefined;
-      if (item.hasVariants) {
-        variant = item.variants.find((v) => v.id === input.variantId);
-        if (!variant) throw new BadRequestException(`Pick a portion for ${item.name}`);
-      } else if (input.variantId) {
-        throw new BadRequestException(`${item.name} has no portions`);
-      }
-
-      const override = item.prices.find((p) => p.variantId === (variant?.id ?? null));
-      const unitPrice = Number(override?.price ?? variant?.price ?? item.basePrice);
-
-      const options = this.pickModifiers(item, input.modifierOptionIds ?? []);
-      const modifiersTotal = options.reduce((sum, o) => sum + Number(o.price), 0);
-
-      const taxes: TaxRate[] =
-        item.taxGroup?.components.map((c) => ({ name: c.name, rate: Number(c.rate) })) ?? [];
-
-      return {
-        id: input.id,
-        tenantId: user.tenantId,
-        orderId: id,
-        menuItemId: item.id,
-        variantId: variant?.id,
-        stationId: setting?.stationId,
-        itemName: item.name,
-        variantName: variant?.name,
-        foodType: item.foodType,
-        hsnCode: item.hsnCode,
-        unitPrice,
-        taxBreakup: taxes.map((t) => ({ ...t, amount: 0 })),
-        quantity: input.quantity,
-        modifiersTotal,
-        taxableAmount: 0,
-        taxAmount: 0,
-        lineTotal: 0,
-        notes: input.notes,
-        createdById: user.userId,
-        options,
-      };
-    });
+    const rows = await this.priceItems(
+      { tenantId: user.tenantId, outletId: order.outletId, type: order.type },
+      fresh,
+    );
 
     await this.prisma.$transaction(async (tx) => {
       // someone may have printed the bill while we looked up the menu
       const { status } = await this.lockActive(tx, user, id);
       if (status !== 'OPEN')
         throw new BadRequestException('The bill is already printed. Reopen it to add items.');
-      for (const { options, ...row } of rows) {
-        await tx.orderItem.create({
-          data: {
-            ...row,
-            modifiers: {
-              create: options.map((o) => ({
-                tenantId: user.tenantId,
-                modifierOptionId: o.id,
-                name: o.name,
-                price: o.price,
-              })),
-            },
-          },
-        });
-      }
+      await this.insertItems(tx, user, id, rows);
       await this.recalculate(tx, id);
     });
 
     this.notify(order.outletId, id);
     return this.get(user, id);
+  }
+
+  /**
+   * Adds a guest's QR order to the table's running order, or opens one, and
+   * sends just those items to the kitchen. `claim` runs first, inside the same
+   * transaction, so two people accepting at once cannot both get through.
+   */
+  async addGuestItems(
+    user: AuthUser,
+    input: {
+      outletId: string;
+      tableId: string;
+      guestName?: string | null;
+      items: (NewItemDto & { id: string })[];
+    },
+    claim: (tx: Tx) => Promise<unknown>,
+    link: (tx: Tx, orderId: string) => Promise<unknown>,
+  ) {
+    const outlet = await this.business.outletFor(user, input.outletId);
+    const rows = await this.priceItems(
+      { tenantId: user.tenantId, outletId: outlet.id, type: 'DINE_IN' },
+      input.items,
+    );
+    const date = businessDate(new Date(), outlet.timezone, outlet.dayStartTime);
+
+    const result = await this.prisma.$transaction(async (tx) => {
+      await claim(tx);
+
+      const running = await tx.order.findFirst({
+        where: { tableId: input.tableId, status: { in: ACTIVE } },
+        select: { id: true },
+      });
+      let order;
+      if (running) {
+        order = await this.lockActive(tx, user, running.id);
+        if (order.tableId !== input.tableId)
+          throw new ConflictException('This table just changed. Please try again.');
+        if (order.status !== 'OPEN')
+          throw new BadRequestException(
+            'The bill for this table is already printed. Settle or reopen it first.',
+          );
+      } else {
+        await this.claimTable(tx, outlet.id, input.tableId);
+        order = await tx.order.create({
+          data: {
+            tenantId: user.tenantId,
+            outletId: outlet.id,
+            businessDate: new Date(date),
+            orderNo: String(await nextNumber(tx, outlet.id, `order:${date}`)),
+            type: 'DINE_IN',
+            source: 'QR',
+            tableId: input.tableId,
+            customerName: input.guestName,
+            waiterId: user.userId,
+            createdById: user.userId,
+          },
+        });
+      }
+
+      await this.insertItems(tx, user, order.id, rows);
+      await this.recalculate(tx, order.id);
+      const kots = await this.createKots(
+        tx,
+        order,
+        user.userId,
+        input.items.map((i) => i.id),
+      );
+      await link(tx, order.id);
+      return { orderId: order.id, kots };
+    });
+
+    this.notify(outlet.id, result.orderId, true);
+    this.events.emit({ outletId: outlet.id, type: 'kot' });
+    return result;
   }
 
   async updateItem(user: AuthUser, id: string, itemId: string, dto: UpdateItemDto) {
@@ -912,6 +910,103 @@ export class OrdersService {
 
   // ---- internals -------------------------------------------------------------
 
+  /** Checks items against the menu of one outlet and prices them. Clients never send prices. */
+  async priceItems(
+    at: { tenantId: string; outletId: string; type: OrderType },
+    inputs: NewItemDto[],
+  ) {
+    const menu = await this.prisma.menuItem.findMany({
+      where: {
+        id: { in: inputs.map((i) => i.menuItemId) },
+        tenantId: at.tenantId,
+        deletedAt: null,
+      },
+      include: {
+        variants: { where: { isActive: true } },
+        taxGroup: { include: { components: { orderBy: { sortOrder: 'asc' } } } },
+        outletSettings: { where: { outletId: at.outletId } },
+        prices: { where: { outletId: at.outletId, orderType: at.type } },
+        modifierGroups: {
+          include: { modifierGroup: { include: { options: { where: { isActive: true } } } } },
+        },
+      },
+    });
+
+    return inputs.map((input) => {
+      const item = menu.find((m) => m.id === input.menuItemId);
+      if (!item) throw new NotFoundException('Menu item not found');
+
+      const setting = item.outletSettings[0];
+      if (!item.isActive || setting?.isAvailable === false) {
+        throw new BadRequestException(`${item.name} is not on the menu`);
+      }
+      if (setting?.isOutOfStock) throw new BadRequestException(`${item.name} is out of stock`);
+
+      let variant: (typeof item.variants)[number] | undefined;
+      if (item.hasVariants) {
+        variant = item.variants.find((v) => v.id === input.variantId);
+        if (!variant) throw new BadRequestException(`Pick a portion for ${item.name}`);
+      } else if (input.variantId) {
+        throw new BadRequestException(`${item.name} has no portions`);
+      }
+
+      const override = item.prices.find((p) => p.variantId === (variant?.id ?? null));
+      const unitPrice = Number(override?.price ?? variant?.price ?? item.basePrice);
+
+      const options = this.pickModifiers(item, input.modifierOptionIds ?? []);
+      const modifiersTotal = options.reduce((sum, o) => sum + Number(o.price), 0);
+
+      const taxes: TaxRate[] =
+        item.taxGroup?.components.map((c) => ({ name: c.name, rate: Number(c.rate) })) ?? [];
+
+      return {
+        id: input.id,
+        tenantId: at.tenantId,
+        menuItemId: item.id,
+        variantId: variant?.id,
+        stationId: setting?.stationId,
+        itemName: item.name,
+        variantName: variant?.name,
+        foodType: item.foodType,
+        hsnCode: item.hsnCode,
+        unitPrice,
+        taxBreakup: taxes.map((t) => ({ ...t, amount: 0 })),
+        quantity: input.quantity,
+        modifiersTotal,
+        taxableAmount: 0,
+        taxAmount: 0,
+        lineTotal: 0,
+        notes: input.notes,
+        options,
+      };
+    });
+  }
+
+  private async insertItems(
+    tx: Tx,
+    user: AuthUser,
+    orderId: string,
+    rows: Awaited<ReturnType<OrdersService['priceItems']>>,
+  ) {
+    for (const { options, ...row } of rows) {
+      await tx.orderItem.create({
+        data: {
+          ...row,
+          orderId,
+          createdById: user.userId,
+          modifiers: {
+            create: options.map((o) => ({
+              tenantId: user.tenantId,
+              modifierOptionId: o.id,
+              name: o.name,
+              price: o.price,
+            })),
+          },
+        },
+      });
+    }
+  }
+
   /**
    * Refunded cash leaves the drawer that is open now. For a sale from the same
    * shift the payment simply stops counting; one from an earlier shift has to be
@@ -1010,9 +1105,10 @@ export class OrdersService {
     tx: Tx,
     order: { id: string; tenantId: string; outletId: string; businessDate: Date },
     userId: string,
+    onlyItems?: string[],
   ) {
     const pending = await tx.orderItem.findMany({
-      where: { orderId: order.id, status: 'PENDING' },
+      where: { orderId: order.id, status: 'PENDING', id: onlyItems && { in: onlyItems } },
       select: { id: true, stationId: true },
     });
     if (!pending.length) return [];

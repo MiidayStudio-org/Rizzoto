@@ -3,7 +3,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { AnimatePresence } from 'motion/react';
 import * as m from 'motion/react-m';
-import { Pencil, Plus, Users } from 'lucide-react';
+import { Pencil, Plus, QrCode, Users } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { PageHeader } from '@/components/shell/page-header';
 import { Button } from '@/components/ui/button';
@@ -13,6 +13,7 @@ import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { useSession } from '@/lib/session';
 import type { Area, DiningTable } from '@/lib/types';
+import { QrSheet } from './qr-sheet';
 import { AreaSheet, BulkTablesSheet, TableSheet } from './sheets';
 
 export type Floor = { areas: Area[]; tables: DiningTable[] };
@@ -29,6 +30,7 @@ export default function TablesPage() {
   const [editingTable, setEditingTable] = useState<DiningTable | null>(null);
   const [editingArea, setEditingArea] = useState<Area | 'new' | null>(null);
   const [adding, setAdding] = useState(false);
+  const [showQr, setShowQr] = useState(false);
 
   const floor = useQuery({
     queryKey: ['floor', outletId],
@@ -61,6 +63,11 @@ export default function TablesPage() {
         actions={
           editable && (
             <>
+              {tables.some((t) => t.isActive) && (
+                <Button variant="secondary" onClick={() => setShowQr(true)}>
+                  <QrCode className="size-4" /> QR codes
+                </Button>
+              )}
               <Button variant="secondary" onClick={() => setEditingArea('new')}>
                 Add area
               </Button>
@@ -148,6 +155,7 @@ export default function TablesPage() {
         </m.ul>
       )}
 
+      <QrSheet open={showQr} onClose={() => setShowQr(false)} outletId={outletId} />
       <BulkTablesSheet
         open={adding}
         onClose={() => setAdding(false)}

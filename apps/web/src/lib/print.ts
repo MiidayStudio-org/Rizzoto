@@ -45,7 +45,11 @@ export function printHtml(body: string, kind: 'bill' | 'kot' = 'bill') {
     });
     return;
   }
+  printPage(html);
+}
 
+/** Opens the print dialog for a complete page. */
+export function printPage(html: string) {
   const frame = document.createElement('iframe');
   frame.style.cssText =
     'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';

@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { Outlet } from '@prisma/client';
 import { AuthUser } from '../auth/decorators';
 import { BusinessService } from '../business/business.service';
 import { EventsService } from '../events/events.service';
@@ -15,16 +16,21 @@ export class PosMenuService {
   ) {}
 
   async menu(user: AuthUser, outletId: string) {
-    const outlet = await this.business.outletFor(user, outletId);
+    return this.build(await this.business.outletFor(user, outletId));
+  }
+
+  /** The caller has already checked who may see this outlet. */
+  async build(outlet: Outlet) {
+    const { id: outletId, tenantId } = outlet;
 
     const [categories, items, tables, areas] = await Promise.all([
       this.prisma.menuCategory.findMany({
-        where: { tenantId: user.tenantId, deletedAt: null, isActive: true },
+        where: { tenantId, deletedAt: null, isActive: true },
         orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
         select: { id: true, name: true },
       }),
       this.prisma.menuItem.findMany({
-        where: { tenantId: user.tenantId, deletedAt: null, isActive: true },
+        where: { tenantId, deletedAt: null, isActive: true },
         orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
         include: {
           variants: {
