@@ -27,6 +27,7 @@ import { Field, Input } from '@/components/ui/field';
 import { Sheet } from '@/components/ui/sheet';
 import { Tabs } from '@/components/ui/tabs';
 import { api, errorMessage } from '@/lib/api';
+import { t } from '@/lib/lang';
 import type { Shift } from '@/lib/pos-types';
 import { esc, printHtml } from '@/lib/print';
 import { useSession } from '@/lib/session';
@@ -46,7 +47,7 @@ export function ShiftBanner() {
       {shift.data ? (
         <div className="flex h-9 shrink-0 items-center justify-between gap-3 border-b border-line bg-card px-4 text-xs text-ink-soft">
           <span>
-            Shift open since{' '}
+            {t('Shift open since')}{' '}
             {new Date(shift.data.openedAt).toLocaleTimeString('en-IN', { timeStyle: 'short' })}
             {shift.data.openedBy ? ` · ${shift.data.openedBy}` : ''}
           </span>
@@ -58,17 +59,17 @@ export function ShiftBanner() {
             }}
             className="font-medium text-ink hover:underline"
           >
-            Cash drawer
+            {t('Cash drawer')}
           </button>
         </div>
       ) : (
         <div className="flex h-10 shrink-0 items-center justify-between gap-3 border-b border-line bg-ink px-4 text-[13px] text-on-ink">
-          <span>No cash shift is open. Payments need an open shift.</span>
+          <span>{t('No cash shift is open. Payments need an open shift.')}</span>
           <button
             onClick={() => setPanel('open')}
             className="rounded-md bg-on-ink px-2.5 py-1 text-xs font-medium text-ink"
           >
-            Open shift
+            {t('Open shift')}
           </button>
         </div>
       )}
@@ -92,7 +93,7 @@ function OpenShift({ open, onClose }: { open: boolean; onClose: () => void }) {
     try {
       await api('/shifts', { method: 'POST', body: { outletId, openingCash: Number(cash) || 0 } });
       queryClient.invalidateQueries({ queryKey: ['shift'] });
-      toast.success('Shift opened');
+      toast.success(t('Shift opened'));
       onClose();
     } catch (err) {
       toast.error(errorMessage(err));
@@ -105,20 +106,20 @@ function OpenShift({ open, onClose }: { open: boolean; onClose: () => void }) {
     <Sheet
       open={open}
       onClose={onClose}
-      title="Open shift"
-      description="Count the cash in the drawer before the first sale."
+      title={t('Open shift')}
+      description={t('Count the cash in the drawer before the first sale.')}
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
-            Cancel
+            {t('Cancel')}
           </Button>
           <Button loading={busy} onClick={submit}>
-            Open shift
+            {t('Open shift')}
           </Button>
         </>
       }
     >
-      <Field label="Cash in drawer">
+      <Field label={t('Cash in drawer')}>
         {(id) => <MoneyInput id={id} value={cash} onChange={setCash} autoFocus />}
       </Field>
     </Sheet>
@@ -135,17 +136,22 @@ function ManageShift({
   onClose: () => void;
 }) {
   const queryClient = useQueryClient();
-  const { me } = useSession();
+  const { me, can } = useSession();
   const [tab, setTab] = useState<'cash' | 'close'>('cash');
   const [type, setType] = useState<'PAY_IN' | 'PAY_OUT'>('PAY_OUT');
   const [amount, setAmount] = useState('');
   const [reason, setReason] = useState('');
   const [counted, setCounted] = useState('');
+  const [firstCount, setFirstCount] = useState<string | null>(null);
+  const [checked, setChecked] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['shift'] });
   const expected = Number(shift.expectedCash);
-  const difference = counted === '' ? null : Number(counted) - expected;
+  const difference = Math.round((Number(counted) - expected) * 100) / 100;
+  // the expected figure stays hidden until the drawer has been counted, or the
+  // count would only repeat it
+  const seesFigures = can('reports.view') && tab === 'cash';
 
   async function addCash() {
     setBusy(true);
@@ -157,7 +163,7 @@ function ManageShift({
       setAmount('');
       setReason('');
       refresh();
-      toast.success(type === 'PAY_OUT' ? 'Cash taken out' : 'Cash added');
+      toast.success(type === 'PAY_OUT' ? t('Cash taken out') : t('Cash added'));
     } catch (err) {
       toast.error(errorMessage(err));
     } finally {
@@ -170,11 +176,17 @@ function ManageShift({
     try {
       const closed = await api<Shift>(`/shifts/${shift.id}/close`, {
         method: 'POST',
-        body: { closingCash: Number(counted) },
+        body: {
+          closingCash: Number(counted),
+          ...(firstCount !== null &&
+            Number(firstCount) !== Number(counted) && {
+              notes: `First count ${formatMoney(firstCount)}`,
+            }),
+        },
       });
       printHtml(shiftReport(closed, me.business.name));
       refresh();
-      toast.success('Shift closed');
+      toast.success(t('Shift closed'));
       onClose();
     } catch (err) {
       toast.error(errorMessage(err));
@@ -184,24 +196,26 @@ function ManageShift({
   }
 
   return (
-    <Sheet open={open} onClose={onClose} title="Cash drawer" width="lg">
+    <Sheet open={open} onClose={onClose} title={t('Cash drawer')} width="lg">
       <dl className="tabular grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Stat label="Opening" value={Number(shift.openingCash)} />
-        <Stat label="Cash sales" value={shift.cashSales} />
-        <Stat label="In / out" value={shift.payIn - shift.payOut} />
-        <Stat label="Should be in drawer" value={expected} strong />
+        <Stat label={t('Opening')} value={Number(shift.openingCash)} />
+        {seesFigures && <Stat label={t('Cash sales')} value={shift.cashSales} />}
+        <Stat label={t('In / out')} value={shift.payIn - shift.payOut} />
+        {seesFigures && <Stat label={t('Should be in drawer')} value={expected} strong />}
       </dl>
 
       <div className="mt-6 divide-y divide-line rounded-xl border border-line">
         {shift.payments.length === 0 && (
-          <p className="px-4 py-3 text-[13px] text-ink-faint">No payments yet</p>
+          <p className="px-4 py-3 text-[13px] text-ink-faint">{t('No payments yet')}</p>
         )}
         {shift.payments.map((p) => (
           <div key={p.method} className="tabular flex justify-between px-4 py-2.5 text-[13px]">
             <span>
-              {PAYMENT_METHODS[p.method]} <span className="text-ink-faint">· {p.count}</span>
+              {t(PAYMENT_METHODS[p.method])} <span className="text-ink-faint">· {p.count}</span>
             </span>
-            <span>{formatMoney(p.amount)}</span>
+            <span>
+              {p.method === 'CASH' && !seesFigures ? t('After counting') : formatMoney(p.amount)}
+            </span>
           </div>
         ))}
       </div>
@@ -211,8 +225,8 @@ function ManageShift({
         value={tab}
         onChange={setTab}
         options={[
-          { value: 'cash', label: 'Pay in / out' },
-          { value: 'close', label: 'Close shift' },
+          { value: 'cash', label: t('Pay in / out') },
+          { value: 'close', label: t('Close shift') },
         ]}
       />
 
@@ -222,8 +236,8 @@ function ManageShift({
             value={type}
             onChange={setType}
             options={[
-              { value: 'PAY_OUT', label: 'Take out' },
-              { value: 'PAY_IN', label: 'Put in' },
+              { value: 'PAY_OUT', label: t('Take out') },
+              { value: 'PAY_IN', label: t('Put in') },
             ]}
           />
           <div className="grid grid-cols-[140px_1fr] gap-3">
@@ -231,7 +245,7 @@ function ManageShift({
             <Input
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              placeholder="Paid milk vendor…"
+              placeholder={t('Paid milk vendor…')}
               maxLength={120}
             />
           </div>
@@ -240,7 +254,7 @@ function ManageShift({
             disabled={!Number(amount) || reason.trim().length < 2}
             onClick={addCash}
           >
-            Save
+            {t('Save')}
           </Button>
           {shift.cashMovements.length > 0 && (
             <ul className="divide-y divide-line text-[13px]">
@@ -258,21 +272,44 @@ function ManageShift({
         </div>
       ) : (
         <div className="mt-5 space-y-4">
-          <Field label="Cash counted in drawer">
-            {(id) => <MoneyInput id={id} value={counted} onChange={setCounted} />}
+          <Field label={t('Cash counted in drawer')}>
+            {(id) => (
+              <MoneyInput id={id} value={counted} onChange={setCounted} disabled={checked} />
+            )}
           </Field>
-          {difference !== null && (
-            <p className={difference === 0 ? 'text-[13px] text-veg' : 'text-[13px] text-danger'}>
-              {difference === 0
-                ? 'Matches exactly'
-                : difference > 0
-                  ? `${formatMoney(difference)} extra`
-                  : `${formatMoney(-difference)} short`}
-            </p>
+          {!checked ? (
+            <Button
+              disabled={counted === ''}
+              onClick={() => {
+                refresh(); // a sale may have come in while counting
+                setFirstCount((first) => first ?? counted);
+                setChecked(true);
+              }}
+            >
+              {t('Check')}
+            </Button>
+          ) : (
+            <>
+              <p className={difference === 0 ? 'text-[13px] text-veg' : 'text-[13px] text-danger'}>
+                <span className="block text-ink-soft">
+                  {t('Should be in drawer: {0}', formatMoney(expected))}
+                </span>
+                {difference === 0
+                  ? t('Matches exactly')
+                  : difference > 0
+                    ? t('{0} extra', formatMoney(difference))
+                    : t('{0} short', formatMoney(-difference))}
+              </p>
+              <div className="flex gap-2">
+                <Button variant="secondary" onClick={() => setChecked(false)}>
+                  {t('Count again')}
+                </Button>
+                <Button loading={busy} onClick={close}>
+                  {t('Close shift and print report')}
+                </Button>
+              </div>
+            </>
           )}
-          <Button loading={busy} disabled={counted === ''} onClick={close}>
-            Close shift and print report
-          </Button>
         </div>
       )}
     </Sheet>
@@ -293,11 +330,13 @@ function MoneyInput({
   onChange,
   id,
   autoFocus,
+  disabled,
 }: {
   value: string;
   onChange: (v: string) => void;
   id?: string;
   autoFocus?: boolean;
+  disabled?: boolean;
 }) {
   return (
     <div className="relative">
@@ -309,6 +348,7 @@ function MoneyInput({
         value={value}
         inputMode="decimal"
         autoFocus={autoFocus}
+        disabled={disabled}
         onChange={(e) => /^\d*\.?\d{0,2}$/.test(e.target.value) && onChange(e.target.value)}
         className="tabular pl-7"
       />
@@ -337,6 +377,7 @@ function shiftReport(shift: Shift, business: string) {
     ${row('Pay out', shift.payOut)}
     ${row('Expected', shift.expectedCash)}
     ${row('Counted', shift.closingCash ?? 0)}
+    ${shift.notes ? `<div class="muted">${esc(shift.notes)}</div>` : ''}
     <hr>
     <div class="row big"><span>Difference</span><span>${Number(shift.difference ?? 0).toFixed(2)}</span></div>
   `;

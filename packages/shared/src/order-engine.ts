@@ -11,6 +11,7 @@
  * - setQuantity: item ki quantity badalta hai; 0 ho to item hata deta hai
  * - sendToKitchen: jo items abhi kitchen nahi gaye, unka KOT banata hai
  * - setDiscount: discount lagata ya hatata hai
+ * - setServiceCharge: guest mana kare to service charge hatata hai, ya wapas lagata hai
  * - bill: bache items kitchen bhejkar invoice number ke saath final bill banata hai
  * - pay: payment jodta hai aur change nikaalta hai; due se zyada sirf cash mein le sakte hain
  * - update: table, guest, covers ya note badalta hai
@@ -21,7 +22,7 @@
 
 import { calculateBill } from './bill';
 import { toPaise } from './money';
-import type { OrderType, PaymentMethod } from './orders';
+import { serviceChargeFor, type OrderType, type PaymentMethod } from './orders';
 import type { Kot, Order, OrderItem, PosItem, PosMenu } from './pos-types';
 
 // The same rules the API applies, run on a local copy of an order while the
@@ -106,6 +107,7 @@ export function addItems(order: Order, lines: NewLine[], menu: PosMenu): Order {
       itemName: line.item.name,
       variantName: variant?.name ?? null,
       foodType: line.item.foodType,
+      station: line.item.station,
       unitPrice: str(priceOf(line.item, line.variantId, order.type)),
       modifiersTotal: str(options.reduce((s, o) => s + Number(o.price), 0)),
       quantity: String(line.quantity),
@@ -157,6 +159,7 @@ export function sendToKitchen(order: Order, kotNo: string): { order: Order; kot:
       notes: i.notes,
       status: 'SENT',
       foodType: i.foodType,
+      station: i.station,
       modifiers: i.modifiers.map((m) => ({ name: m.name })),
     })),
   };
@@ -191,6 +194,10 @@ export function setDiscount(
     menu,
   );
 }
+
+/** A guest may decline the service charge; `removed` false puts it back. */
+export const setServiceCharge = (order: Order, removed: boolean, menu: PosMenu) =>
+  recalc({ ...order, serviceChargeWaived: removed }, menu);
 
 export function bill(order: Order, invoiceNo: string, kotNo: string, menu: PosMenu) {
   // like the server, anything still in the cart goes to the kitchen with the bill
@@ -313,7 +320,7 @@ function calculateTotals(order: Order, menu: PosMenu) {
     discount: order.discount
       ? { type: order.discount.type, value: Number(order.discount.value) }
       : null,
-    serviceChargePercent: order.type === 'DINE_IN' ? menu.outlet.settings.serviceChargePercent : 0,
+    ...serviceChargeFor(order, menu.outlet.settings),
     priceIncludesTax: menu.outlet.priceIncludesTax,
   });
 }

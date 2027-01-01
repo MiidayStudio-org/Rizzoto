@@ -10,7 +10,8 @@ contextBridge.exposeInMainWorld('rizzoto', {
   load: () => ipcRenderer.invoke('settings:load'),
   save: (config: unknown) => ipcRenderer.invoke('settings:save', config),
   printers: () => ipcRenderer.invoke('settings:printers'),
-  testPrint: (kind: 'bill' | 'kot') => ipcRenderer.invoke('settings:test-print', kind),
+  testPrint: (kind: 'bill' | 'kot', station?: string) =>
+    ipcRenderer.invoke('settings:test-print', kind, station),
   syncNow: () => ipcRenderer.invoke('hub:sync'),
   retry: (seq: number) => ipcRenderer.invoke('hub:retry', seq),
   dismiss: (seq: number) => ipcRenderer.invoke('hub:dismiss', seq),

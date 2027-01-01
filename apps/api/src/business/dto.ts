@@ -11,10 +11,12 @@
  */
 
 import { PartialType } from '@nestjs/mapped-types';
+import type { PaperWidth } from '@pos/shared';
 import { Transform, Type } from 'class-transformer';
 import {
   IsBoolean,
   IsEmail,
+  IsIn,
   IsNumber,
   IsOptional,
   IsString,
@@ -118,6 +120,18 @@ export class OutletSettingsDto {
   @Min(0)
   @Max(25)
   serviceChargePercent?: number;
+
+  @IsOptional()
+  @IsBoolean()
+  serviceChargeTaxed?: boolean;
+
+  @IsOptional()
+  @IsIn([80, 58])
+  billPaper?: PaperWidth;
+
+  @IsOptional()
+  @IsIn([80, 58])
+  kotPaper?: PaperWidth;
 
   @Transform(trim)
   @IsOptional()

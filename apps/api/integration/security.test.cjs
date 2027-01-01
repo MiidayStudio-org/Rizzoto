@@ -31,6 +31,8 @@
  * - send: photo upload karta hai
  * - withRole: di hui permissions wala staff banata hai
  * - give: order par discount lagata hai
+ * - dineIn: nayi table par order banata hai
+ * - ordered: order ki taaza details deta hai
  */
 
 const assert = require('node:assert/strict');
@@ -1179,6 +1181,221 @@ test('20: discounts above the outlet limit need a manager', async () => {
   await give(manager, 'FLAT', 40);
   await request(cashier, 'POST', `/orders/${id}/bill`, {});
   await request(owner, 'PATCH', `/outlets/${outletA.id}`, { settings: { maxDiscountPercent: 10 } });
+});
+
+let tableNumber = 0;
+async function dineIn(items, extra = {}) {
+  const table = (
+    await request(
+      owner,
+      'POST',
+      `/outlets/${outletA.id}/tables`,
+      { name: `R-${++tableNumber}` },
+      201,
+    )
+  ).data;
+  const made = (
+    await request(
+      owner,
+      'POST',
+      '/orders',
+      { outletId: outletA.id, type: 'DINE_IN', tableId: table.id, ...extra },
+      201,
+    )
+  ).data;
+  await request(owner, 'POST', `/orders/${made.id}/items`, { items }, 201);
+  return { ...made, table };
+}
+const ordered = async (id) => (await request(owner, 'GET', `/orders/${id}`)).data;
+
+test('21: service charge is taxed, can be refused, and a printed bill is replaced', async () => {
+  const tax = (await request(owner, 'GET', '/menu/tax-groups')).data.find(
+    (t) => t.components.reduce((sum, c) => sum + Number(c.rate), 0) === 5,
+  );
+  const category = (await request(owner, 'GET', '/menu/categories')).data[0];
+  const dish = (
+    await request(
+      owner,
+      'POST',
+      '/menu/items',
+      {
+        categoryId: category.id,
+        name: 'Taxed dosa',
+        foodType: 'VEG',
+        basePrice: 1000,
+        taxGroupId: tax.id,
+      },
+      201,
+    )
+  ).data;
+  await request(owner, 'PATCH', `/outlets/${outletA.id}`, {
+    settings: { serviceChargePercent: 10 },
+  });
+  try {
+    const { id } = await dineIn([{ menuItemId: dish.id, quantity: 1 }]);
+    const first = (await request(owner, 'POST', `/orders/${id}/bill`, {})).data;
+    assert.equal(Number(first.serviceCharge), 100);
+    assert.equal(Number(first.taxTotal), 55);
+    assert.equal(Number(first.grandTotal), 1155);
+
+    await request(outsider, 'PUT', `/orders/${id}/service-charge`, { removed: true }, 404);
+    const next = (await request(owner, 'PUT', `/orders/${id}/service-charge`, { removed: true }))
+      .data;
+    assert.equal(next.status, 'BILLED');
+    assert.equal(Number(next.serviceCharge), 0);
+    assert.equal(Number(next.grandTotal), 1050);
+    assert.notEqual(next.invoice.invoiceNo, first.invoice.invoiceNo);
+    await request(owner, 'POST', `/orders/${id}/payments`, payment(1050), [200, 201]);
+    await request(owner, 'PUT', `/orders/${id}/service-charge`, { removed: false }, [400, 409]);
+
+    const kept = await dineIn([{ menuItemId: dish.id, quantity: 1 }]);
+    await request(owner, 'POST', `/orders/${kept.id}/bill`, {});
+    const day = (await db.order.findUniqueOrThrow({ where: { id } })).businessDate
+      .toISOString()
+      .slice(0, 10);
+    const range = `from=${day}&to=${day}&outletId=${outletA.id}`;
+    const gst = (await request(owner, 'GET', `/reports/gst-return?${range}`)).data;
+    const charge = gst.hsn.find((r) => r.description === 'Service charge');
+    assert.equal(charge.taxable, 100);
+    assert.equal(charge.rate, 5);
+    assert.equal(charge.cgst + charge.sgst, 5);
+    const invoices = await db.invoice.findMany({
+      where: { outletId: outletA.id, status: 'ISSUED' },
+      select: { taxTotal: true },
+    });
+    const sum = (rows) => Math.round(rows.reduce((a, b) => a + b, 0) * 100) / 100;
+    assert.equal(
+      sum(gst.hsn.map((r) => r.cgst + r.sgst + r.igst + r.other)),
+      sum(invoices.map((i) => Number(i.taxTotal))),
+      'the file for the CA has the same tax as the bills',
+    );
+    const checks = (await request(owner, 'GET', `/reports/checks?${range}`)).data;
+    assert.ok(checks.serviceCharge.some((r) => r.amount === 100));
+    await request(outsider, 'GET', `/reports/checks?${range}`, undefined, [403, 404]);
+  } finally {
+    await request(owner, 'PATCH', `/outlets/${outletA.id}`, {
+      settings: { serviceChargePercent: 0 },
+    });
+  }
+});
+
+test('22: splitting and joining keep every dish and rupee once', async () => {
+  const from = await dineIn([{ menuItemId: menuItem.id, quantity: 3 }]);
+  await request(owner, 'POST', `/orders/${from.id}/kot`, {}, [200, 201]);
+  const line = (await ordered(from.id)).items[0];
+  const body = { id: randomUUID(), items: [{ itemId: line.id, quantity: 1 }] };
+  await request(outsider, 'POST', `/orders/${from.id}/split`, body, 404);
+  await request(
+    owner,
+    'POST',
+    `/orders/${from.id}/split`,
+    { ...body, items: [{ itemId: line.id, quantity: 4 }] },
+    400,
+  );
+  const made = (await request(owner, 'POST', `/orders/${from.id}/split`, body, [200, 201])).data;
+  await request(owner, 'POST', `/orders/${from.id}/split`, body, [200, 201]); // the till retries
+  assert.equal(Number(made.grandTotal), 100);
+  assert.equal(made.table, null);
+  assert.equal(Number((await ordered(from.id)).grandTotal), 200);
+
+  // the kitchen has cooked it already: billing the new order must not send it again
+  const billed = (await request(owner, 'POST', `/orders/${made.id}/bill`, {})).data;
+  assert.deepEqual(billed.newKots, []);
+
+  const other = await dineIn([{ menuItemId: menuItem.id, quantity: 2 }]);
+  await request(owner, 'POST', `/orders/${from.id}/merge`, { fromId: made.id }, [400, 409]);
+  await request(outsider, 'POST', `/orders/${from.id}/merge`, { fromId: other.id }, 404);
+  await request(owner, 'POST', `/orders/${from.id}/merge`, { fromId: from.id }, [400, 409]);
+  await request(owner, 'POST', `/orders/${from.id}/merge`, { fromId: other.id }, [200, 201]);
+  assert.equal(Number((await ordered(from.id)).grandTotal), 400);
+  const gone = await ordered(other.id);
+  assert.equal(gone.status, 'VOID');
+  assert.equal(Number(gone.grandTotal), 0);
+  const free = await db.order.count({
+    where: { tableId: other.table.id, status: { in: ['OPEN', 'BILLED'] } },
+  });
+  assert.equal(free, 0);
+});
+
+test('23: reprints are on record, and a bill link shows one bill and no phone number', async () => {
+  const phone = '9812312312';
+  const billed = await billedOrder(phone);
+  await request(owner, 'POST', `/orders/${billed.id}/reprint`, undefined, 204);
+  await request(outsider, 'POST', `/orders/${billed.id}/reprint`, undefined, 404);
+  const logged = () =>
+    db.auditLog.count({ where: { entityId: billed.id, action: 'order.reprint' } });
+  assert.equal(await logged(), 1);
+
+  const open = await order();
+  await request(owner, 'GET', `/orders/${open.id}/share`, undefined, 400);
+  await request(outsider, 'GET', `/orders/${billed.id}/share`, undefined, 404);
+  const { url } = (await request(owner, 'GET', `/orders/${billed.id}/share`)).data;
+  assert.equal(new URL(url).pathname, '/bill');
+  const code = new URL(url).searchParams.get('c');
+  const bill = (await request(null, 'GET', `/bill-links/${code}`)).data;
+  assert.equal(bill.total, 100);
+  assert.ok(!JSON.stringify(bill).includes(phone));
+  const [, signature] = code.split('.');
+  await request(null, 'GET', `/bill-links/${open.id}.${signature}`, undefined, 404);
+  await request(null, 'GET', '/bill-links/nonsense', undefined, 404);
+});
+
+test('24: a customer can be exported and removed, and their sales stay', async () => {
+  const phone = '9812312399';
+  const running = await order(outletA, phone);
+  const { customerId } = await db.order.findUniqueOrThrow({ where: { id: running.id } });
+  await request(outsider, 'GET', `/customers/${customerId}/export`, undefined, 404);
+  await request(outsider, 'DELETE', `/customers/${customerId}`, undefined, 404);
+  const copy = (await request(owner, 'GET', `/customers/${customerId}/export`)).data;
+  assert.equal(copy.customer.phone, phone);
+  assert.equal(copy.orders.length, 1);
+
+  await request(owner, 'DELETE', `/customers/${customerId}`, undefined, 400);
+  await request(owner, 'POST', `/orders/${running.id}/bill`, {});
+  await request(owner, 'POST', `/orders/${running.id}/payments`, payment(100), [200, 201]);
+  await request(owner, 'DELETE', `/customers/${customerId}`, undefined, 204);
+  const left = await db.order.findUniqueOrThrow({
+    where: { id: running.id },
+    include: { invoices: true },
+  });
+  assert.equal(Number(left.grandTotal), 100);
+  assert.ok(!JSON.stringify(left).includes(phone));
+  assert.equal(await db.customer.count({ where: { phone, tenantId: left.tenantId } }), 0);
+});
+
+test('25: a menu is imported once, in full or not at all', async () => {
+  const row = (name, price, extra) => ({
+    category: 'Imported',
+    name,
+    price,
+    foodType: 'VEG',
+    ...extra,
+  });
+  const rows = [
+    row('Import tikka', 160, { portion: 'Half' }),
+    row('Import tikka', 280, { portion: 'Full' }),
+    row('Import soup', 90),
+  ];
+  const first = (await request(owner, 'POST', '/menu/import', { rows }, [200, 201])).data;
+  assert.equal(first.added, 2);
+  const again = (await request(owner, 'POST', '/menu/import', { rows }, [200, 201])).data;
+  assert.equal(again.added, 0);
+  assert.equal(again.skipped.length, 2);
+  const tikka = (await request(owner, 'GET', '/menu/items')).data.find(
+    (i) => i.name === 'Import tikka',
+  );
+  assert.deepEqual(tikka.variants.map((v) => Number(v.price)).sort(), [160, 280]);
+  const foreign = (await request(outsider, 'GET', '/menu/tax-groups')).data[0];
+  await request(
+    owner,
+    'POST',
+    '/menu/import',
+    { rows: [row('Import foreign', 50, { taxGroupId: foreign.id })] },
+    [400, 404],
+  );
+  await request(owner, 'POST', '/menu/import', { rows: [row('Bad', -1)] }, 400);
+  const waiter = await staffSession(await staff('Import waiter'));
+  await request(waiter, 'POST', '/menu/import', { rows }, 403);
 });
 
 test('16: password lockout persists across IPs, API restart, expiry and credential reset', async () => {

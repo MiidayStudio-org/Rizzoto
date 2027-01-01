@@ -15,6 +15,8 @@ import { QrAlerts } from '@/components/qr/qr-alerts';
 import { useHasHotel } from '@/components/pms/use-has-hotel';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
+import { t } from '@/lib/lang';
+import { desktopApp, setPaper } from '@/lib/print';
 import { useSession } from '@/lib/session';
 import { useLive } from '@/lib/use-live';
 import { Floor } from './floor';
@@ -40,11 +42,17 @@ export default function PosPage() {
 
   useLive(restaurantAccess ? outletId : undefined);
   useOfflineSync(menu.data);
+  useEffect(() => {
+    if (!menu.data) return;
+    setPaper(menu.data.outlet.settings);
+    const names = menu.data.items.flatMap((i) => i.station?.name ?? []);
+    desktopApp()?.setStations?.([...new Set(names)].sort());
+  }, [menu.data]);
 
   if (!outletId) {
     return (
       <div className="grid min-h-dvh place-items-center px-6 text-center text-sm text-ink-soft">
-        You don’t have access to any outlet yet. Ask the owner to add you to one.
+        {t('You don’t have access to any outlet yet. Ask the owner to add you to one.')}
       </div>
     );
   }
@@ -52,7 +60,7 @@ export default function PosPage() {
   if (!restaurantAccess && !hotelAccess) {
     return (
       <div className="grid min-h-dvh place-items-center px-6 text-center text-sm text-ink-soft">
-        Your role can’t take orders. Open the kitchen screen instead.
+        {t('Your role can’t take orders. Open the kitchen screen instead.')}
       </div>
     );
   }
@@ -79,7 +87,7 @@ export default function PosPage() {
               onClick={() => setWorkspace('restaurant')}
               className={`rounded-lg px-4 py-2 text-sm ${workspace === 'restaurant' ? 'bg-ink text-on-ink' : 'text-ink-soft'}`}
             >
-              Restaurant
+              {t('Restaurant')}
             </button>
           )}
           <button
@@ -91,7 +99,7 @@ export default function PosPage() {
             }}
             className={`rounded-lg px-4 py-2 text-sm ${workspace === 'hotel' ? 'bg-ink text-on-ink' : 'text-ink-soft'}`}
           >
-            Hotel
+            {t('Hotel')}
           </button>
         </div>
       )}
@@ -104,8 +112,8 @@ export default function PosPage() {
                 role="alert"
                 className="grid h-full content-center justify-items-center gap-3 p-6 text-sm"
               >
-                <p>Could not load the POS. Check your connection and try again.</p>
-                <Button onClick={() => menu.refetch()}>Try again</Button>
+                <p>{t('Could not load the POS. Check your connection and try again.')}</p>
+                <Button onClick={() => menu.refetch()}>{t('Try again')}</Button>
               </div>
             ) : !menu.data ? (
               <div className="grid h-full place-items-center text-ink-faint">
@@ -115,7 +123,7 @@ export default function PosPage() {
               <AnimatePresence mode="wait" initial={false}>
                 {orderId ? (
                   <m.div
-                    key="order"
+                    key={orderId}
                     className="h-full"
                     initial={{ opacity: 0, x: 12 }}
                     animate={{ opacity: 1, x: 0 }}
@@ -125,6 +133,7 @@ export default function PosPage() {
                     <OrderScreen
                       orderId={orderId}
                       menu={menu.data}
+                      onOpen={setOrderId}
                       onClose={() => setOrderId(null)}
                     />
                   </m.div>

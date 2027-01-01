@@ -4,6 +4,7 @@
  */
 
 import type { FoodType } from './business';
+import type { OrderType } from './orders';
 import type { PosItem } from './pos-types';
 
 /** One line a guest asked for, as the server priced it. */
@@ -33,12 +34,51 @@ export type QrRequest = {
 
 /** What the guest's phone loads after scanning. */
 export type QrMenu = {
-  outlet: { name: string; priceIncludesTax: boolean; serviceChargePercent: number };
+  outlet: {
+    name: string;
+    priceIncludesTax: boolean;
+    serviceChargePercent: number;
+    serviceChargeTaxed: boolean;
+  };
   table: { name: string };
   /** false while the restaurant has paused QR orders */
   accepting: boolean;
   categories: { id: string; name: string }[];
   items: PosItem[];
+};
+
+/** A bill opened from the link sent to the guest. */
+export type SharedBill = {
+  business: string;
+  outlet: {
+    name: string;
+    addressLine: string | null;
+    city: string | null;
+    phone: string | null;
+    gstin: string | null;
+    fssaiNo: string | null;
+  };
+  footer: string;
+  invoiceNo: string;
+  issuedAt: string;
+  customerGstin: string | null;
+  orderNo: string;
+  type: OrderType;
+  table: string | null;
+  lines: {
+    name: string;
+    variantName: string | null;
+    addOns: string[];
+    quantity: number;
+    total: number;
+  }[];
+  subtotal: number;
+  discount: number;
+  serviceCharge: number;
+  taxes: { name: string; rate: number; amount: number }[];
+  roundOff: number;
+  total: number;
+  paid: boolean;
 };
 
 export type QrOrderState = {

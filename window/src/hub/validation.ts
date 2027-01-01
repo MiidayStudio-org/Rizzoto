@@ -109,6 +109,8 @@ export function validateMutation(method: string, path: string, body: any) {
       value: number(0.01, 1_000_000, 2),
       reason: optional(text(200)),
     });
+  } else if (method === 'PUT' && /\/service-charge$/.test(path)) {
+    check = object({ removed: (v) => typeof v === 'boolean' });
   } else if (method === 'POST' && /\/payments$/.test(path)) {
     check = object({
       payments: (v) => array(payment, 0, 10)(v) && unique(v.map((p: any) => p.id)),
@@ -119,6 +121,6 @@ export function validateMutation(method: string, path: string, body: any) {
     check = object({ reason: optional(text(200)) });
   else if (method === 'PATCH' && /^\/kitchen\/tickets\//.test(path)) {
     check = object({ status: oneOf('NEW', 'PREPARING', 'READY', 'SERVED') });
-  } else if (/\/(bill|kot|discount)$/.test(path)) check = object({});
+  } else if (/\/(bill|kot|discount|reprint)$/.test(path)) check = object({});
   if (check && !check(body ?? {})) throw new HttpError(400, 'Invalid request fields or values');
 }

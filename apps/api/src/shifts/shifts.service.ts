@@ -144,7 +144,7 @@ export class ShiftsService {
       entityType: 'Shift',
       entityId: id,
       outletId: shift.outletId,
-      after: { expected: summary.expectedCash, counted: closingCash, difference },
+      after: { expected: summary.expectedCash, counted: closingCash, difference, notes },
     });
     this.events.emit({ outletId: shift.outletId, type: 'shift' });
     return this.withSummary(id);

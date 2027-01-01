@@ -37,8 +37,9 @@ import { Input } from '@/components/ui/field';
 import { FoodMark } from '@/components/ui/misc';
 import { Sheet } from '@/components/ui/sheet';
 import { api, errorMessage } from '@/lib/api';
+import { t } from '@/lib/lang';
 import type { Kot } from '@/lib/pos-types';
-import { kotHtml, printHtml } from '@/lib/print';
+import { printKot } from '@/lib/print';
 import { ring, soundBlocked, unlockSound } from '@/lib/ring';
 import { useSession } from '@/lib/session';
 
@@ -70,7 +71,7 @@ function alertsOf({ requests, calls = [] }: Waiting): Alert[] {
     ...requests.map((r) => ({
       id: r.id,
       table: r.table.name,
-      title: `New QR order · Table ${r.table.name}`,
+      title: t('New QR order · Table {0}', r.table.name),
       detail: pieces(r),
       createdAt: r.createdAt,
       isOrder: true,
@@ -80,12 +81,12 @@ function alertsOf({ requests, calls = [] }: Waiting): Alert[] {
       table: c.table.name,
       title:
         c.kind === 'BILL'
-          ? `Table ${c.table.name} wants the bill`
-          : `Table ${c.table.name} is calling a waiter`,
-      detail: c.kind === 'BILL' ? 'Print it and take it there' : 'Someone please go there',
+          ? t('Table {0} wants the bill', c.table.name)
+          : t('Table {0} is calling a waiter', c.table.name),
+      detail: c.kind === 'BILL' ? t('Print it and take it there') : t('Someone please go there'),
       createdAt: c.createdAt,
       answer: {
-        label: c.kind === 'BILL' ? 'Bill is coming' : 'Going now',
+        label: c.kind === 'BILL' ? t('Bill is coming') : t('Going now'),
         path: `/table-calls/${c.id}/done`,
       },
     })),
@@ -112,7 +113,11 @@ export function QrAlerts({ live = false }: { live?: boolean }) {
     queryFn: () => api<Waiting>(`/qr-orders?outletId=${outletId}`),
     enabled: Boolean(outletId) && can('order.take'),
     // without codes only now and then, as someone may make them on another screen
-    refetchInterval: (query) => (query.state.data?.enabled ? (live ? 15_000 : 10_000) : 5 * 60_000),
+    refetchInterval: (query) => {
+      if (!query.state.data?.enabled) return 5 * 60_000;
+      // a visible live screen hears about new ones; a hidden one has to ask
+      return live && document.visibilityState === 'visible' ? 60_000 : 15_000;
+    },
     // the till may be behind another window
     refetchIntervalInBackground: true,
   });
@@ -181,8 +186,8 @@ export function QrAlerts({ live = false }: { live?: boolean }) {
                   {count === 1 ? oldest.title : `${countOf(alerts)} waiting`}
                 </p>
                 <p className="truncate text-sm text-white/90">
-                  {count === 1 ? oldest.detail : `Table ${tablesOf(alerts)}`}
-                  {' · waiting '}
+                  {count === 1 ? oldest.detail : t('Table {0}', tablesOf(alerts))}
+                  {t(' · waiting ')}
                   {waited(oldest, now)}
                 </p>
               </div>
@@ -193,7 +198,7 @@ export function QrAlerts({ live = false }: { live?: boolean }) {
                   }
                   className="h-11 rounded-xl border border-white/40 px-3 text-[13px] font-medium hover:bg-white/10"
                 >
-                  In 1 min
+                  {t('In 1 min')}
                 </button>
                 <button
                   onClick={() =>
@@ -207,8 +212,8 @@ export function QrAlerts({ live = false }: { live?: boolean }) {
                   {count === 1 && oldest.answer
                     ? oldest.answer.label
                     : alerts.every((a) => a.isOrder)
-                      ? 'See order'
-                      : 'See all'}
+                      ? t('See order')
+                      : t('See all')}
                 </button>
               </div>
               {blocked && (
@@ -220,7 +225,8 @@ export function QrAlerts({ live = false }: { live?: boolean }) {
                   }}
                   className="flex w-full items-center justify-center gap-2 rounded-lg bg-black/20 py-2 text-[13px] font-medium"
                 >
-                  <VolumeX className="size-4" /> Sound is off in this browser. Tap to turn it on
+                  <VolumeX className="size-4" />{' '}
+                  {t('Sound is off in this browser. Tap to turn it on')}
                 </button>
               )}
             </div>
@@ -242,8 +248,8 @@ export function QrAlerts({ live = false }: { live?: boolean }) {
       <Sheet
         open={open}
         onClose={() => setOpen(false)}
-        title="From your tables"
-        description="Before accepting an order, check that the guests are at the table."
+        title={t('From your tables')}
+        description={t('Before accepting an order, check that the guests are at the table.')}
       >
         <div className="space-y-4">
           <NoticePermission />
@@ -330,10 +336,10 @@ function RequestCard({ request, waiting }: { request: QrRequest; waiting: string
       api<{ kots: Kot[]; printKot: boolean }>(`/qr-orders/${request.id}/accept`, {
         method: 'POST',
       }),
-    onSuccess: ({ kots, printKot }) => {
-      if (printKot) kots.forEach((k) => printHtml(kotHtml(k), 'kot'));
+    onSuccess: ({ kots, printKot: paper }) => {
+      if (paper) kots.forEach(printKot);
       toast.success(
-        `Table ${request.table.name}: KOT ${kots.map((k) => `#${k.kotNo}`).join(', ')} sent`,
+        t('Table {0}: KOT {1} sent', request.table.name, kots.map((k) => `#${k.kotNo}`).join(', ')),
       );
       done();
     },
@@ -343,7 +349,7 @@ function RequestCard({ request, waiting }: { request: QrRequest; waiting: string
     mutationFn: (why: string) =>
       api(`/qr-orders/${request.id}/reject`, { method: 'POST', body: { reason: why } }),
     onSuccess: () => {
-      toast.success(`Table ${request.table.name}: order rejected`);
+      toast.success(t('Table {0}: order rejected', request.table.name));
       done();
     },
     onError: failed,
@@ -356,7 +362,9 @@ function RequestCard({ request, waiting }: { request: QrRequest; waiting: string
       className="rounded-2xl border border-line p-4"
     >
       <div className="flex items-baseline justify-between gap-3">
-        <h3 className="text-lg font-semibold tracking-tight">Table {request.table.name}</h3>
+        <h3 className="text-lg font-semibold tracking-tight">
+          {t('Table')} {request.table.name}
+        </h3>
         <span className="tabular text-xs text-ink-faint">{waiting}</span>
       </div>
       {request.guestName && <p className="text-[13px] text-ink-soft">{request.guestName}</p>}
@@ -392,7 +400,7 @@ function RequestCard({ request, waiting }: { request: QrRequest; waiting: string
             if (reason.trim().length >= 3) reject.mutate(reason.trim());
           }}
         >
-          <p className="mb-2 text-[13px] font-medium">Why? The guest will see this.</p>
+          <p className="mb-2 text-[13px] font-medium">{t('Why? The guest will see this.')}</p>
           <div className="mb-2 flex flex-wrap gap-1.5">
             {['An item is not available', 'Kitchen is closed', 'Please ask the staff'].map((r) => (
               <button
@@ -409,8 +417,8 @@ function RequestCard({ request, waiting }: { request: QrRequest; waiting: string
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             maxLength={200}
-            placeholder="Reason"
-            aria-label="Reason"
+            placeholder={t('Reason')}
+            aria-label={t('Reason')}
           />
           <div className="mt-3 flex gap-2">
             <Button
@@ -420,7 +428,7 @@ function RequestCard({ request, waiting }: { request: QrRequest; waiting: string
               disabled={busy}
               onClick={() => setRejecting(false)}
             >
-              Back
+              {t('Back')}
             </Button>
             <Button
               type="submit"
@@ -429,14 +437,14 @@ function RequestCard({ request, waiting }: { request: QrRequest; waiting: string
               loading={reject.isPending}
               disabled={reason.trim().length < 3}
             >
-              Reject order
+              {t('Reject order')}
             </Button>
           </div>
         </form>
       ) : (
         <div className="flex gap-2">
           <Button variant="secondary" size="lg" disabled={busy} onClick={() => setRejecting(true)}>
-            Reject
+            {t('Reject')}
           </Button>
           <Button
             size="lg"
@@ -444,7 +452,7 @@ function RequestCard({ request, waiting }: { request: QrRequest; waiting: string
             loading={accept.isPending}
             onClick={() => accept.mutate()}
           >
-            Accept and send to kitchen
+            {t('Accept and send to kitchen')}
           </Button>
         </div>
       )}
@@ -464,7 +472,7 @@ function NoticePermission() {
       onClick={() => void Notification.requestPermission().then(setState)}
       className="w-full rounded-xl border border-dashed border-line-strong px-3 py-2.5 text-left text-[13px] text-ink-soft hover:text-ink"
     >
-      Also alert me while I use another window or app
+      {t('Also alert me while I use another window or app')}
     </button>
   );
 }
@@ -525,7 +533,7 @@ function useBackgroundNotice(alerts: Alert[]) {
 
 function pieces(r: QrRequest) {
   const n = r.lines.reduce((sum, l) => sum + l.quantity, 0);
-  return `${n} item${n > 1 ? 's' : ''}`;
+  return t('{0} item{1}', n, n > 1 ? 's' : '');
 }
 
 const tablesOf = (alerts: Alert[]) => [...new Set(alerts.map((a) => a.table))].join(', ');

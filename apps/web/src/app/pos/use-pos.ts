@@ -14,7 +14,7 @@
 
 'use client';
 
-import { calculateBill, orderEngine, type OrderType } from '@pos/shared';
+import { calculateBill, orderEngine, serviceChargeFor, type OrderType } from '@pos/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { api, isOffline } from '@/lib/api';
@@ -177,7 +177,7 @@ export function previewBill(order: Order, drafts: Draft[], menu: PosMenu) {
     discount: order.discount
       ? { type: order.discount.type, value: Number(order.discount.value) }
       : null,
-    serviceChargePercent: order.type === 'DINE_IN' ? menu.outlet.settings.serviceChargePercent : 0,
+    ...serviceChargeFor(order, menu.outlet.settings),
     priceIncludesTax: menu.outlet.priceIncludesTax,
   });
 }

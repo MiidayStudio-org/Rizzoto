@@ -9,6 +9,9 @@
  * - exportItems: dish ki report CSV mein download karta hai
  * - TaxView: GST ki report dikhata hai
  * - exportRegister: invoices ki list CSV mein download karta hai
+ * - exportForCa: CA ke liye GSTR-1 wali file download karta hai
+ * - ChecksView: din ki jaanch: void, discount, cancel, dobara print aur cash ka farak
+ * - print: din ka summary print karta hai
  * - ShiftsView: cash shifts ki report dikhata hai
  * - Tile: ek bada number wala dabba
  * - Card: heading wala ek dabba
@@ -28,18 +31,20 @@ import {
   type OrderType,
   type PaymentMethod,
 } from '@pos/shared';
-import { useQuery } from '@tanstack/react-query';
-import { Download } from 'lucide-react';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { Download, Printer } from 'lucide-react';
 import { useState } from 'react';
+import { toast } from 'sonner';
 import { Bars, Shares } from '@/components/bars';
 import { DateRange, presetRange, type Range } from '@/components/date-range';
 import { PageHeader } from '@/components/shell/page-header';
 import { Button } from '@/components/ui/button';
 import { Badge, Skeleton } from '@/components/ui/misc';
 import { Tabs } from '@/components/ui/tabs';
-import { api } from '@/lib/api';
+import { api, errorMessage } from '@/lib/api';
 import { downloadCsv } from '@/lib/csv';
 import type { Shift } from '@/lib/pos-types';
+import { esc, printHtml } from '@/lib/print';
 import { useSession } from '@/lib/session';
 
 type Sales = {
@@ -100,7 +105,66 @@ type Tax = {
   }[];
 };
 
-type View = 'sales' | 'items' | 'tax' | 'shifts';
+type GstReturn = {
+  hsn: {
+    hsn: string;
+    description: string;
+    rate: number;
+    quantity: number;
+    taxable: number;
+    cgst: number;
+    sgst: number;
+    igst: number;
+    other: number;
+  }[];
+  b2b: {
+    gstin: string;
+    name: string | null;
+    invoiceNo: string;
+    date: string;
+    place: string | null;
+    taxable: number;
+    tax: number;
+    total: number;
+  }[];
+  documents: { first: string; last: string; total: number; cancelled: number }[];
+};
+
+type Check = {
+  id: string;
+  orderNo: string;
+  at: string;
+  by: string | null;
+  amount: number | null;
+  detail: string;
+};
+
+type Checks = Record<
+  'voids' | 'discounts' | 'cancelledItems' | 'reopened' | 'reprints' | 'serviceCharge',
+  Check[]
+> & {
+  shifts: {
+    id: string;
+    status: string;
+    openedAt: string;
+    expectedCash: number;
+    closingCash: number;
+    difference: number;
+    notes: string | null;
+    by: string | null;
+  }[];
+};
+
+const CHECKS = [
+  ['voids', 'Voided orders'],
+  ['discounts', 'Discounts'],
+  ['cancelledItems', 'Cancelled after KOT'],
+  ['reopened', 'Bills cancelled and changed'],
+  ['reprints', 'Bills printed again'],
+  ['serviceCharge', 'Service charge removed'],
+] as const;
+
+type View = 'sales' | 'checks' | 'items' | 'tax' | 'shifts';
 
 export default function ReportsPage() {
   const { outletId } = useSession();
@@ -117,6 +181,7 @@ export default function ReportsPage() {
           onChange={setView}
           options={[
             { value: 'sales', label: 'Sales' },
+            { value: 'checks', label: 'Day summary' },
             { value: 'items', label: 'Items' },
             { value: 'tax', label: 'GST' },
             { value: 'shifts', label: 'Shifts' },
@@ -126,6 +191,7 @@ export default function ReportsPage() {
       </div>
 
       {view === 'sales' && <SalesView qs={qs} range={range} />}
+      {view === 'checks' && <ChecksView qs={qs} range={range} />}
       {view === 'items' && <ItemsView qs={qs} range={range} />}
       {view === 'tax' && <TaxView qs={qs} range={range} />}
       {view === 'shifts' && <ShiftsView />}
@@ -315,6 +381,58 @@ function TaxView({ qs, range }: { qs: string; range: Range }) {
     queryKey: ['report-tax', qs],
     queryFn: () => api<Tax>(`/reports/tax?${qs}`),
   });
+
+  const exportForCa = useMutation({
+    mutationFn: () => api<GstReturn>(`/reports/gst-return?${qs}`),
+    onSuccess: (r) =>
+      downloadCsv(`gst-for-ca-${range.from}-${range.to}.csv`, [
+        ['GST summary', `${range.from} to ${range.to}`],
+        [],
+        ['SALES BY HSN / SAC'],
+        [
+          'HSN/SAC',
+          'Description',
+          'Rate %',
+          'Quantity',
+          'Taxable',
+          'CGST',
+          'SGST',
+          'IGST',
+          'Other',
+        ],
+        ...r.hsn.map((h) => [
+          h.hsn,
+          h.description,
+          h.rate,
+          h.quantity,
+          h.taxable,
+          h.cgst,
+          h.sgst,
+          h.igst,
+          h.other,
+        ]),
+        [],
+        ['BILLS TO BUSINESSES (B2B)'],
+        ['GSTIN', 'Name', 'Invoice', 'Date', 'Place of supply', 'Taxable', 'Tax', 'Total'],
+        ...r.b2b.map((b) => [
+          b.gstin,
+          b.name,
+          b.invoiceNo,
+          b.date,
+          b.place,
+          b.taxable,
+          b.tax,
+          b.total,
+        ]),
+        [],
+        ['BILL NUMBERS USED'],
+        ['From', 'To', 'Total', 'Cancelled'],
+        ...r.documents.map((d) => [d.first, d.last, d.total, d.cancelled]),
+        [],
+        ['Dishes without an HSN code are counted under 996331 (restaurant service).'],
+      ]),
+    onError: (err) => toast.error(errorMessage(err)),
+  });
   if (!data) return <Loading />;
 
   const totalTax = data.rates.reduce((s, r) => s + r.amount, 0);
@@ -348,7 +466,20 @@ function TaxView({ qs, range }: { qs: string; range: Range }) {
 
   return (
     <div className="space-y-4">
-      <Card title="Tax summary">
+      <Card
+        title="Tax summary"
+        action={
+          <Button
+            variant="secondary"
+            size="sm"
+            loading={exportForCa.isPending}
+            disabled={!data.invoices.length}
+            onClick={() => exportForCa.mutate()}
+          >
+            <Download className="size-3.5" /> File for your CA
+          </Button>
+        }
+      >
         {data.rates.length === 0 ? (
           <Empty />
         ) : (
@@ -423,6 +554,131 @@ function TaxView({ qs, range }: { qs: string; range: Range }) {
             </table>
           </div>
         )}
+      </Card>
+    </div>
+  );
+}
+
+function ChecksView({ qs, range }: { qs: string; range: Range }) {
+  const { me, outletId } = useSession();
+  const sales = useQuery({
+    queryKey: ['report-sales', qs],
+    queryFn: () => api<Sales>(`/reports/sales?${qs}`),
+  });
+  const { data } = useQuery({
+    queryKey: ['report-checks', qs],
+    queryFn: () => api<Checks>(`/reports/checks?${qs}`),
+  });
+  if (!data || !sales.data) return <Loading />;
+  const s = sales.data.summary;
+  const closed = data.shifts.filter((x) => x.status !== 'OPEN');
+  const cashGap = Math.round(closed.reduce((sum, x) => sum + x.difference, 0) * 100) / 100;
+  const total = (rows: Check[]) => rows.reduce((sum, r) => sum + (r.amount ?? 0), 0);
+
+  const print = () => {
+    const outlet = me.outlets.find((o) => o.id === outletId)?.name ?? '';
+    const row = (label: string, value: string) =>
+      `<tr><td>${esc(label)}</td><td class="n">${esc(value)}</td></tr>`;
+    printHtml(`
+      <div class="c"><h1>${esc(me.business.name)}</h1>${esc(outlet)}<br><b>DAY SUMMARY</b><br>
+      ${esc(range.from === range.to ? range.from : `${range.from} to ${range.to}`)}</div>
+      <hr><table>
+      ${row('Net sales', formatMoney(s.total))}${row('Orders', String(s.orders))}
+      ${row('GST collected', formatMoney(s.tax))}
+      ${sales.data.byPayment.map((p) => row(PAYMENT_METHODS[p.method], formatMoney(p.amount))).join('')}
+      </table><hr><table>
+      ${CHECKS.map(([key, label]) => {
+        const rows = data[key];
+        return row(
+          label,
+          rows.length
+            ? `${rows.length}${total(rows) ? ` · ${formatMoney(total(rows))}` : ''}`
+            : '0',
+        );
+      }).join('')}
+      ${row('Cash difference', formatMoney(cashGap))}
+      </table>`);
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Tile label="Net sales" value={formatMoney(s.total)} hint={`${s.orders} orders`} strong />
+        <Tile
+          label="Voided"
+          value={String(data.voids.length)}
+          hint={data.voids.length ? formatMoney(total(data.voids)) : undefined}
+        />
+        <Tile label="Discounts" value={formatMoney(s.discounts)} />
+        <Tile
+          label="Cash difference"
+          value={formatMoney(cashGap)}
+          hint={`${closed.length} ${closed.length === 1 ? 'shift' : 'shifts'} closed`}
+        />
+      </div>
+      <Card
+        title="Worth a look"
+        action={
+          <Button variant="secondary" size="sm" onClick={print}>
+            <Printer className="size-3.5" /> Print
+          </Button>
+        }
+      >
+        <div className="divide-y divide-line">
+          {CHECKS.map(([key, label]) => (
+            <details key={key} className="py-2 text-[13px]">
+              <summary className="tabular flex cursor-pointer justify-between gap-4 py-1">
+                <span>{label}</span>
+                <span className={data[key].length ? 'font-medium' : 'text-ink-faint'}>
+                  {data[key].length}
+                </span>
+              </summary>
+              {data[key].length === 0 ? (
+                <p className="py-2 text-ink-faint">None</p>
+              ) : (
+                <ul className="tabular mt-1 space-y-2 rounded-xl bg-paper p-3">
+                  {data[key].map((r) => (
+                    <li key={r.id} className="flex justify-between gap-4">
+                      <span>
+                        #{r.orderNo}
+                        {r.detail && ` · ${r.detail}`}
+                        <span className="block text-xs text-ink-faint">
+                          {[
+                            r.by,
+                            new Date(r.at).toLocaleString('en-IN', {
+                              dateStyle: 'short',
+                              timeStyle: 'short',
+                            }),
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </span>
+                      </span>
+                      {r.amount !== null && <span>{formatMoney(r.amount)}</span>}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </details>
+          ))}
+          {closed
+            .filter((x) => x.difference || x.notes)
+            .map((x) => (
+              <p key={x.id} className="tabular flex justify-between gap-4 py-3 text-[13px]">
+                <span>
+                  Cash shift{x.by && ` · ${x.by}`}
+                  {x.notes && <span className="block text-xs text-ink-faint">{x.notes}</span>}
+                </span>
+                <span className={x.difference < 0 ? 'text-danger' : ''}>
+                  {x.difference === 0
+                    ? 'Matches'
+                    : x.difference > 0
+                      ? `${formatMoney(x.difference)} extra`
+                      : `${formatMoney(-x.difference)} short`}
+                </span>
+              </p>
+            ))}
+        </div>
       </Card>
     </div>
   );

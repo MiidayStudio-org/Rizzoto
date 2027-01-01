@@ -4,6 +4,8 @@
  *
  * FUNCTIONS (kaunsa kya karta hai):
  * - fill: printers ki list dropdown mein bharta hai
+ * - showStations: har kitchen station ke liye printer chunne ki jagah banata hai
+ * - testPrint: test parchi print karta hai
  * - showStatus: online, offline ya sync ka haal dikhata hai
  * - showUpdate: naye version ka haal aur button dikhata hai
  * - cleanError: error ka message saaf karta hai
@@ -13,10 +15,44 @@
 const form = document.getElementById('form');
 const errorBox = document.getElementById('error');
 
-function fill(select, printers, value) {
+function fill(select, printers, value, none = 'Windows default printer') {
   select.innerHTML = '';
-  const options = [['', 'Windows default printer'], ...printers.map((p) => [p, p])];
+  const options = [['', none], ...printers.map((p) => [p, p])];
   for (const [v, text] of options) select.add(new Option(text, v, false, v === value));
+}
+
+// one printer per kitchen station, once the POS has told us their names
+function showStations(config, printers) {
+  const box = document.getElementById('stations');
+  box.innerHTML = '';
+  for (const station of config.stations) {
+    const row = document.createElement('div');
+    row.className = 'row';
+    const label = document.createElement('label');
+    label.textContent = `KOT · ${station}`;
+    const select = document.createElement('select');
+    select.dataset.station = station;
+    const own = Object.hasOwn(config.stationPrinters, station)
+      ? config.stationPrinters[station]
+      : '';
+    fill(select, printers, own, 'Same as kitchen tickets');
+    label.append(select);
+    const test = document.createElement('button');
+    test.type = 'button';
+    test.textContent = 'Test';
+    test.onclick = () => testPrint('kot', station);
+    row.append(label, test);
+    box.append(row);
+  }
+}
+
+async function testPrint(kind, station) {
+  errorBox.textContent = '';
+  try {
+    await window.rizzoto.testPrint(kind, station);
+  } catch {
+    errorBox.textContent = 'Could not print. Check the printer is on and connected.';
+  }
 }
 
 function showStatus(status) {
@@ -118,6 +154,7 @@ async function init() {
   const printers = await window.rizzoto.printers().catch(() => []);
   fill(form.billPrinter, printers, config.billPrinter);
   fill(form.kotPrinter, printers, config.kotPrinter);
+  showStations(config, printers);
   if (!config.cloudUrl) document.getElementById('save').textContent = 'Save and open POS';
   showStatus(status);
 }
@@ -135,6 +172,11 @@ form.addEventListener('submit', async (event) => {
       tlsKeyPath: form.tlsKeyPath.value.trim(),
       billPrinter: form.billPrinter.value,
       kotPrinter: form.kotPrinter.value,
+      stationPrinters: Object.fromEntries(
+        [...document.querySelectorAll('[data-station]')]
+          .filter((s) => s.value)
+          .map((s) => [s.dataset.station, s.value]),
+      ),
       startWithWindows: form.startWithWindows.checked,
     });
     showStatus(status);
@@ -148,14 +190,7 @@ form.addEventListener('submit', async (event) => {
 });
 
 for (const button of document.querySelectorAll('[data-test]')) {
-  button.addEventListener('click', async () => {
-    errorBox.textContent = '';
-    try {
-      await window.rizzoto.testPrint(button.dataset.test);
-    } catch {
-      errorBox.textContent = 'Could not print. Check the printer is on and connected.';
-    }
-  });
+  button.addEventListener('click', () => testPrint(button.dataset.test));
 }
 
 document.getElementById('sync').addEventListener('click', async (event) => {

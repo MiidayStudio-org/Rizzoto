@@ -18,8 +18,10 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { APP_NAME, LogoMark } from '@/components/logo';
+import { LangToggle } from '@/components/lang-toggle';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { api } from '@/lib/api';
+import { t } from '@/lib/lang';
 import { useSession } from '@/lib/session';
 import { forgetSession } from '@/offline/cache';
 import { allSaved, forgetDrafts, isSaving } from './lane';
@@ -45,7 +47,7 @@ export function PosHeader({ onHome }: { onHome: () => void }) {
     setOpen(false);
     // the server refuses anything that arrives after the session ends
     if (isSaving()) {
-      const waiting = toast.loading('Saving the last changes…');
+      const waiting = toast.loading(t('Saving the last changes…'));
       await allSaved();
       toast.dismiss(waiting);
     }
@@ -62,12 +64,12 @@ export function PosHeader({ onHome }: { onHome: () => void }) {
         href="/dashboard"
         className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-line bg-card px-3 text-[13px] font-medium transition-colors hover:border-line-strong"
       >
-        <ArrowLeft className="size-4" /> Dashboard
+        <ArrowLeft className="size-4" /> {t('Dashboard')}
       </Link>
       <button
         onClick={onHome}
         className="flex min-w-0 items-center gap-2"
-        aria-label="Back to tables"
+        aria-label={t('Back to tables')}
       >
         <LogoMark className="hidden shrink-0 sm:block" />
         <span className="hidden truncate text-[15px] font-semibold tracking-tight sm:block">
@@ -82,10 +84,11 @@ export function PosHeader({ onHome }: { onHome: () => void }) {
             href="/kitchen"
             className="inline-flex h-9 items-center gap-2 rounded-lg px-3 text-[13px] text-ink-soft hover:bg-ink/[0.04] hover:text-ink"
           >
-            <ChefHat className="size-4" /> <span className="hidden sm:inline">Kitchen</span>
+            <ChefHat className="size-4" /> <span className="hidden sm:inline">{t('Kitchen')}</span>
           </Link>
         )}
 
+        <LangToggle />
         <ThemeToggle />
 
         <div ref={ref} className="relative">
@@ -116,13 +119,13 @@ export function PosHeader({ onHome }: { onHome: () => void }) {
                   onClick={() => signOut('/lock')}
                   className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13px] hover:bg-paper"
                 >
-                  <Lock className="size-4 text-ink-faint" /> Lock / switch user
+                  <Lock className="size-4 text-ink-faint" /> {t('Lock / switch user')}
                 </button>
                 <button
                   onClick={() => signOut('/login')}
                   className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13px] hover:bg-paper"
                 >
-                  <LogOut className="size-4 text-ink-faint" /> Sign out
+                  <LogOut className="size-4 text-ink-faint" /> {t('Sign out')}
                 </button>
               </m.div>
             )}

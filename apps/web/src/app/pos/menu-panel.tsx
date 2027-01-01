@@ -13,6 +13,7 @@ import { Search } from 'lucide-react';
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { FoodMark } from '@/components/ui/misc';
 import { cn } from '@/lib/cn';
+import { t } from '@/lib/lang';
 import type { PosItem, PosMenu } from '@/lib/pos-types';
 import { priceOf } from './use-pos';
 
@@ -61,7 +62,7 @@ export function MenuPanel({
   const usedCategories = menu.categories.filter((c) =>
     menu.items.some((i) => i.categoryId === c.id),
   );
-  const tabs = [{ id: ALL, name: 'All' }, ...usedCategories];
+  const tabs = [{ id: ALL, name: t('All') }, ...usedCategories];
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -79,7 +80,7 @@ export function MenuPanel({
               }
               if (e.key === 'Escape') setSearch('');
             }}
-            placeholder="Search or type a short code  ( / )"
+            placeholder={t('Search or type a short code  ( / )')}
             className="h-10 w-full rounded-[10px] border border-line bg-card pr-3 pl-9 text-sm outline-none placeholder:text-ink-faint focus:border-ink"
           />
         </div>
@@ -129,7 +130,7 @@ export function MenuPanel({
         <div className="min-h-0 flex-1 overflow-y-auto p-3">
           {items.length === 0 ? (
             <p className="py-12 text-center text-sm text-ink-faint">
-              {query ? 'Nothing matches' : 'No items in this category'}
+              {query ? t('Nothing matches') : t('No items in this category')}
             </p>
           ) : (
             <div className="grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-2">
@@ -157,9 +158,9 @@ export function MenuPanel({
                     <span className="mt-2 flex items-end justify-between gap-2 text-xs">
                       <span className="tabular text-ink-soft">
                         {item.outOfStock
-                          ? 'Sold out'
+                          ? t('Sold out')
                           : prices.length > 1
-                            ? `from ${formatMoney(Math.min(...prices))}`
+                            ? t('from {0}', formatMoney(Math.min(...prices)))
                             : formatMoney(prices[0])}
                       </span>
                       {item.shortCode && (

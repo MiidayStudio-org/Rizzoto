@@ -5,6 +5,7 @@
  * - file: settings file ka path deta hai
  * - loadConfig: settings padhta hai; file na ho to default deta hai
  * - saveConfig: settings save karta hai
+ * - printerFor: bill ya station ke KOT ke liye sahi printer chunta hai
  * - cleanUrl: server ka address sahi format mein karta hai
  */
 
@@ -19,6 +20,9 @@ export type Config = {
   tlsKeyPath: string;
   billPrinter: string;
   kotPrinter: string;
+  /** kitchen stations the POS told us about, and the printer each one has of its own */
+  stations: string[];
+  stationPrinters: Record<string, string>;
   startWithWindows: boolean;
 };
 
@@ -29,6 +33,8 @@ const DEFAULTS: Config = {
   tlsKeyPath: '',
   billPrinter: '',
   kotPrinter: '',
+  stations: [],
+  stationPrinters: {},
   startWithWindows: true,
 };
 
@@ -44,6 +50,13 @@ export function loadConfig(): Config {
 
 export function saveConfig(config: Config) {
   fs.writeFileSync(file(), JSON.stringify(config, null, 2));
+}
+
+/** Kitchen tickets go to their station's printer, or to the shared kitchen printer. */
+export function printerFor(config: Config, kind: 'bill' | 'kot', station?: string) {
+  if (kind === 'bill') return config.billPrinter;
+  const own = station && Object.hasOwn(config.stationPrinters, station);
+  return (own && config.stationPrinters[station]) || config.kotPrinter;
 }
 
 /** "pos.example.com" -> "https://pos.example.com", without a trailing slash. */

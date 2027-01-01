@@ -11,6 +11,7 @@
  * - removeCategory: category hatata hai
  * - items: dishes ki list deta hai
  * - createItem: nayi dish jodta hai
+ * - importItems: Excel se dishes jodta hai
  * - updateItem: dish badalta hai
  * - removeItem: dish hatata hai
  * - modifierGroups: add-on groups deta hai
@@ -38,7 +39,7 @@ import {
 import { MenuChangedInterceptor } from '../events/menu-changed.interceptor';
 import { PartialType } from '@nestjs/mapped-types';
 import { AuthUser, Can, CurrentUser } from '../auth/decorators';
-import { CategoryDto, CreateItemDto, ModifierGroupDto, UpdateItemDto } from './dto';
+import { CategoryDto, CreateItemDto, ImportMenuDto, ModifierGroupDto, UpdateItemDto } from './dto';
 import { MenuService } from './menu.service';
 
 class UpdateCategoryDto extends PartialType(CategoryDto) {}
@@ -102,6 +103,13 @@ export class MenuController {
   @Post('items')
   createItem(@CurrentUser() user: AuthUser, @Body() body: CreateItemDto) {
     return this.menu.createItem(user.tenantId, body);
+  }
+
+  @Can('menu.manage')
+  @Post('import')
+  @HttpCode(200)
+  importItems(@CurrentUser() user: AuthUser, @Body() body: ImportMenuDto) {
+    return this.menu.importItems(user, body.rows);
   }
 
   @Can('menu.manage')

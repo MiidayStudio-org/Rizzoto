@@ -8,6 +8,8 @@
  * - class VariantDto: variant ka data, jaise Half ya Full
  * - class CreateItemDto: nayi dish ka data
  * - class UpdateItemDto: dish badalne ka data
+ * - class ImportRowDto: Excel ki ek line, yaani ek dish ya uska ek portion
+ * - class ImportMenuDto: Excel ki saari lines
  * - class ModifierOptionDto: ek add-on ka data
  * - class ModifierGroupDto: add-on group ka data
  */
@@ -16,6 +18,7 @@ import { PartialType } from '@nestjs/mapped-types';
 import { Transform, Type } from 'class-transformer';
 import {
   ArrayMaxSize,
+  ArrayMinSize,
   IsArray,
   IsBoolean,
   IsEnum,
@@ -135,6 +138,67 @@ export class CreateItemDto {
 }
 
 export class UpdateItemDto extends PartialType(CreateItemDto) {}
+
+/** One row of the sheet: a dish, or one portion of it. */
+export class ImportRowDto {
+  @Transform(trim)
+  @IsString()
+  @MinLength(1)
+  @MaxLength(60)
+  category: string;
+
+  @Transform(trim)
+  @IsString()
+  @MinLength(1)
+  @MaxLength(100)
+  name: string;
+
+  /** rows with the same dish name and different portions become one dish */
+  @Transform(trim)
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  portion?: string;
+
+  @price()
+  @Min(0)
+  @Max(1_000_000)
+  price: number;
+
+  @IsEnum(FoodType)
+  foodType: FoodType;
+
+  @Transform(({ value }) =>
+    typeof value === 'string' ? value.trim().toUpperCase() || undefined : value,
+  )
+  @IsOptional()
+  @Matches(/^[A-Z0-9]{1,8}$/, { message: 'Short code: up to 8 letters or digits' })
+  shortCode?: string;
+
+  @Transform(trim)
+  @IsOptional()
+  @Matches(/^\d{4,8}$/, { message: 'HSN/SAC code should be 4-8 digits' })
+  hsnCode?: string;
+
+  @Transform(trim)
+  @IsOptional()
+  @IsString()
+  @MaxLength(300)
+  description?: string;
+
+  @IsOptional()
+  @IsUUID()
+  taxGroupId?: string;
+}
+
+export class ImportMenuDto {
+  @IsArray()
+  @ArrayMinSize(1, { message: 'The sheet has no dishes' })
+  @ArrayMaxSize(1000, { message: 'Import at most 1,000 rows at a time' })
+  @ValidateNested({ each: true })
+  @Type(() => ImportRowDto)
+  rows: ImportRowDto[];
+}
 
 export class ModifierOptionDto {
   @IsOptional()

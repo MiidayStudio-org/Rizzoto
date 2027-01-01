@@ -5,6 +5,7 @@
  * - CustomersPage: customers ki list wala page
  * - CustomerSheet: customer jodne, badalne aur udhaar chukane wala side panel
  * - refresh: badlav ke baad customer ka data dobara mangwata hai
+ * - download: customer ka saara data file mein deta hai, jab woh maange
  * - set: form ke ek field ki value badalta hai
  */
 
@@ -12,7 +13,7 @@
 
 import { formatMoney, PAYMENT_METHODS, type PaymentMethod } from '@pos/shared';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ChevronLeft, ChevronRight, Plus, Search } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, Plus, Search, Trash2 } from 'lucide-react';
 import { useDeferredValue, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/shell/page-header';
@@ -22,6 +23,7 @@ import { Badge, EmptyState, Skeleton } from '@/components/ui/misc';
 import { Sheet } from '@/components/ui/sheet';
 import { Tabs } from '@/components/ui/tabs';
 import { api, errorMessage } from '@/lib/api';
+import { downloadFile } from '@/lib/csv';
 import { cleared } from '@/lib/form';
 import { useSession } from '@/lib/session';
 
@@ -188,6 +190,8 @@ function CustomerSheet({ id, onClose }: { id: string | 'new' | null; onClose: ()
   const [form, setForm] = useState(blank);
   const [settle, setSettle] = useState({ amount: '', method: 'CASH' as PaymentMethod });
 
+  const [removing, setRemoving] = useState(false);
+
   const detail = useQuery({
     queryKey: ['customer', id],
     queryFn: () => api<Detail>(`/customers/${id}`),
@@ -195,6 +199,7 @@ function CustomerSheet({ id, onClose }: { id: string | 'new' | null; onClose: ()
   });
   const customer = detail.data?.id === id ? detail.data : null;
 
+  useEffect(() => setRemoving(false), [id]);
   useEffect(() => {
     if (isNew) return setForm(blank);
     if (!customer) return;
@@ -241,6 +246,28 @@ function CustomerSheet({ id, onClose }: { id: string | 'new' | null; onClose: ()
       refresh();
       queryClient.invalidateQueries({ queryKey: ['shift'] });
       toast.success('Dues collected');
+    },
+    onError: (err) => toast.error(errorMessage(err)),
+  });
+
+  const download = useMutation({
+    mutationFn: () => api<unknown>(`/customers/${id}/export`),
+    onSuccess: (data) =>
+      downloadFile(
+        `customer-${customer!.phone}.json`,
+        JSON.stringify(data, null, 2),
+        'application/json',
+      ),
+    onError: (err) => toast.error(errorMessage(err)),
+  });
+
+  const remove = useMutation({
+    mutationFn: () => api(`/customers/${id}`, { method: 'DELETE' }),
+    onSuccess: () => {
+      queryClient.removeQueries({ queryKey: ['customer', id] });
+      queryClient.invalidateQueries({ queryKey: ['customers'] });
+      toast.success('Customer’s details removed');
+      onClose();
     },
     onError: (err) => toast.error(errorMessage(err)),
   });
@@ -410,6 +437,44 @@ function CustomerSheet({ id, onClose }: { id: string | 'new' | null; onClose: ()
                   </li>
                 ))}
               </ul>
+            </div>
+          )}
+
+          {customer && can('outlet.manage') && (
+            <div className="flex flex-wrap items-center gap-2 border-t border-line pt-5">
+              {removing ? (
+                <>
+                  <p className="w-full text-[13px] text-ink-soft">
+                    Their name, number and notes are deleted for good. Past sales stay, without a
+                    name. Bills made out to a GSTIN keep it, as tax law asks.
+                  </p>
+                  <Button size="sm" variant="secondary" onClick={() => setRemoving(false)}>
+                    Keep
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="danger"
+                    loading={remove.isPending}
+                    onClick={() => remove.mutate()}
+                  >
+                    Delete for good
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    loading={download.isPending}
+                    onClick={() => download.mutate()}
+                  >
+                    <Download className="size-3.5" /> Their data
+                  </Button>
+                  <Button size="sm" variant="ghost" onClick={() => setRemoving(true)}>
+                    <Trash2 className="size-3.5" /> Delete customer
+                  </Button>
+                </>
+              )}
             </div>
           )}
         </div>

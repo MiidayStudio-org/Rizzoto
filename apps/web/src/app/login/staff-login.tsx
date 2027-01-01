@@ -14,6 +14,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Field, Input } from '@/components/ui/field';
 import { api, errorMessage } from '@/lib/api';
+import { t } from '@/lib/lang';
 
 export function StaffLogin({ onDone }: { onDone: (next: string) => void }) {
   const [form, setForm] = useState({ businessCode: '', employeeCode: '', password: '' });
@@ -36,7 +37,7 @@ export function StaffLogin({ onDone }: { onDone: (next: string) => void }) {
 
   return (
     <form onSubmit={submit} className="space-y-4">
-      <Field label="Business code">
+      <Field label={t('Business code')}>
         {(id) => (
           <Input
             id={id}
@@ -49,7 +50,7 @@ export function StaffLogin({ onDone }: { onDone: (next: string) => void }) {
           />
         )}
       </Field>
-      <Field label="Employee ID">
+      <Field label={t('Employee ID')}>
         {(id) => (
           <Input
             id={id}
@@ -61,7 +62,7 @@ export function StaffLogin({ onDone }: { onDone: (next: string) => void }) {
           />
         )}
       </Field>
-      <Field label="Password">
+      <Field label={t('Password')}>
         {(id) => (
           <Input
             id={id}
@@ -74,7 +75,7 @@ export function StaffLogin({ onDone }: { onDone: (next: string) => void }) {
         )}
       </Field>
       <Button type="submit" className="w-full" size="lg" loading={loading}>
-        Sign in
+        {t('Sign in')}
       </Button>
     </form>
   );

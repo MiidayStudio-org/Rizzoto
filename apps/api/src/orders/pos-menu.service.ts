@@ -49,7 +49,10 @@ export class PosMenuService {
             select: { id: true, name: true, price: true },
           },
           taxGroup: { include: { components: { select: { name: true, rate: true } } } },
-          outletSettings: { where: { outletId } },
+          outletSettings: {
+            where: { outletId },
+            include: { station: { select: { id: true, name: true } } },
+          },
           prices: {
             where: { outletId },
             select: { variantId: true, orderType: true, price: true },
@@ -110,6 +113,7 @@ export class PosMenuService {
           prices: item.prices,
           taxes: item.taxGroup?.components ?? [],
           outOfStock: item.outletSettings[0]?.isOutOfStock ?? false,
+          station: item.outletSettings[0]?.station ?? null,
           modifierGroups: item.modifierGroups
             .filter((g) => g.modifierGroup.isActive && g.modifierGroup.options.length)
             .map(({ modifierGroup: g }) => ({

@@ -10,7 +10,12 @@
 
 'use client';
 
-import { DEFAULT_OUTLET_SETTINGS, INDIAN_STATES, outletSettings } from '@pos/shared';
+import {
+  DEFAULT_OUTLET_SETTINGS,
+  INDIAN_STATES,
+  outletSettings,
+  type PaperWidth,
+} from '@pos/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
@@ -34,6 +39,9 @@ const empty = {
   priceIncludesTax: false,
   isActive: true,
   serviceChargePercent: '',
+  serviceChargeTaxed: true,
+  billPaper: 80 as PaperWidth,
+  kotPaper: 80 as PaperWidth,
   maxDiscountPercent: '',
   billFooter: DEFAULT_OUTLET_SETTINGS.billFooter,
   printKot: true,
@@ -44,6 +52,9 @@ function settingsForm(outlet: Outlet) {
   const s = outletSettings(outlet.settings);
   return {
     serviceChargePercent: s.serviceChargePercent ? String(s.serviceChargePercent) : '',
+    serviceChargeTaxed: s.serviceChargeTaxed,
+    billPaper: s.billPaper,
+    kotPaper: s.kotPaper,
     maxDiscountPercent: String(s.maxDiscountPercent),
     billFooter: s.billFooter,
     printKot: s.printKot,
@@ -93,6 +104,9 @@ export function OutletSheet({
       const {
         isActive,
         serviceChargePercent,
+        serviceChargeTaxed,
+        billPaper,
+        kotPaper,
         maxDiscountPercent,
         billFooter,
         printKot,
@@ -115,6 +129,9 @@ export function OutletSheet({
               isActive,
               settings: {
                 serviceChargePercent: Number(serviceChargePercent) || 0,
+                serviceChargeTaxed,
+                billPaper,
+                kotPaper,
                 maxDiscountPercent: Number(maxDiscountPercent) || 0,
                 billFooter: billFooter.trim(),
                 printKot,
@@ -235,7 +252,7 @@ export function OutletSheet({
               />
             )}
           </Field>
-          <Field label="GSTIN" optional>
+          <Field label="GSTIN" optional hint="Empty: bills are not called tax invoices">
             {(id) => (
               <Input
                 id={id}
@@ -320,6 +337,39 @@ export function OutletSheet({
                 </div>
               )}
             </Field>
+            {Number(form.serviceChargePercent) > 0 && (
+              <label className="flex items-center justify-between gap-4">
+                <span>
+                  <span className="block text-[13px]">GST on the service charge</span>
+                  <span className="block text-xs text-ink-faint">
+                    Usually yes; ask your CA. Guests may refuse the charge: remove it from the
+                    bill’s ⋯ menu
+                  </span>
+                </span>
+                <Switch
+                  checked={form.serviceChargeTaxed}
+                  onChange={(v) => setForm({ ...form, serviceChargeTaxed: v })}
+                />
+              </label>
+            )}
+            <div className="grid grid-cols-2 gap-3">
+              {(['billPaper', 'kotPaper'] as const).map((key) => (
+                <Field key={key} label={key === 'billPaper' ? 'Bill paper' : 'KOT paper'}>
+                  {(id) => (
+                    <Select
+                      id={id}
+                      value={form[key]}
+                      onChange={(e) =>
+                        setForm({ ...form, [key]: Number(e.target.value) as PaperWidth })
+                      }
+                    >
+                      <option value={80}>80 mm (3 inch)</option>
+                      <option value={58}>58 mm (2 inch)</option>
+                    </Select>
+                  )}
+                </Field>
+              ))}
+            </div>
             <label className="flex items-center justify-between gap-4">
               <span className="text-[13px]">Print KOT when sent to the kitchen</span>
               <Switch checked={form.printKot} onChange={(v) => setForm({ ...form, printKot: v })} />

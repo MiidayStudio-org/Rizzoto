@@ -19,6 +19,10 @@
  * - bill: bill banata hai aur bache KOT bhi deta hai
  * - createOrder: naya order kholta hai
  * - setQuantity: dish ki quantity badalta hai; 0 par hata deta hai
+ * - setServiceCharge: service charge hatata ya wapas lagata hai
+ * - logReprint: dobara print hone ka record bhejta hai
+ * - split: kuch dishes ka alag bill banata hai (internet zaroori)
+ * - merge: doosri table ka order ismein jodta hai (internet zaroori)
  * - cancelSent: kitchen ja chuki dish cancel karta hai (internet zaroori)
  * - sendKot: nayi dishes kitchen bhejta hai
  * - pay: payment leta hai; bill na bana ho to pehle banata hai
@@ -356,6 +360,53 @@ export function usePosActions(menu: PosMenu) {
           );
         },
       );
+    },
+
+    async setServiceCharge(order: Order, removed: boolean): Promise<{ order: Order }> {
+      const path = `/orders/${order.id}/service-charge`;
+      return either(
+        async () => {
+          const next = await api<Order>(path, { method: 'PUT', body: { removed } });
+          await show(next);
+          return { order: next };
+        },
+        async () => {
+          if (order.status !== 'OPEN') throw needsConnection('Changing a printed bill');
+          const next = engine.setServiceCharge(order, removed, menu);
+          await show(next);
+          await queue(order, 'PUT', path, `Service charge on #${order.orderNo}`, { removed });
+          return { order: next };
+        },
+      );
+    },
+
+    async logReprint(order: Order) {
+      const path = `/orders/${order.id}/reprint`;
+      return either(
+        async () => void (await api(path, { method: 'POST' })),
+        () => queue(order, 'POST', path, `Reprint of #${order.orderNo}`),
+      );
+    },
+
+    async split(order: Order, id: string, items: { itemId: string; quantity: number }[]) {
+      if (isLocalMode()) throw needsConnection('Splitting a bill');
+      const made = await api<Order>(`/orders/${order.id}/split`, {
+        method: 'POST',
+        body: { id, items },
+      });
+      await show(made);
+      await show(await api<Order>(`/orders/${order.id}`));
+      return made;
+    },
+
+    async merge(order: Order, from: Order) {
+      if (isLocalMode()) throw needsConnection('Joining tables');
+      const joined = await api<Order>(`/orders/${order.id}/merge`, {
+        method: 'POST',
+        body: { fromId: from.id },
+      });
+      await show({ ...from, status: 'VOID', voidReason: `Joined with #${order.orderNo}` });
+      await show(joined);
     },
 
     async update(

@@ -18,12 +18,14 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { QrAlerts } from '@/components/qr/qr-alerts';
+import { LangToggle } from '@/components/lang-toggle';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { FoodMark } from '@/components/ui/misc';
 import { Spinner } from '@/components/ui/spinner';
 import { Tabs } from '@/components/ui/tabs';
 import { api, errorMessage } from '@/lib/api';
 import { cn } from '@/lib/cn';
+import { t } from '@/lib/lang';
 import type { Kot } from '@/lib/pos-types';
 import { useSession } from '@/lib/session';
 import { useLive } from '@/lib/use-live';
@@ -58,7 +60,8 @@ export default function KitchenPage() {
     refetchInterval: 30_000,
   });
 
-  useLive(outletId);
+  // nobody touches this screen for long stretches, yet new tickets must show soon
+  useLive(outletId, undefined, 10_000);
 
   // chime when a ticket we haven't seen arrives
   useEffect(() => {
@@ -92,7 +95,7 @@ export default function KitchenPage() {
   if (!can('kitchen.view') && !can('order.take')) {
     return (
       <p className="grid min-h-dvh place-items-center text-sm text-ink-soft">
-        Your role can’t see the kitchen screen.
+        {t('Your role can’t see the kitchen screen.')}
       </p>
     );
   }
@@ -112,16 +115,22 @@ export default function KitchenPage() {
           href="/dashboard"
           className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-line bg-card px-3 text-[13px] font-medium transition-colors hover:border-line-strong"
         >
-          <ArrowLeft className="size-4" /> Dashboard
+          <ArrowLeft className="size-4" /> {t('Dashboard')}
         </Link>
-        <h1 className="text-[15px] font-semibold">Kitchen</h1>
+        <h1 className="text-[15px] font-semibold">{t('Kitchen')}</h1>
         <span className="hidden text-[13px] text-ink-soft sm:block">
           {me.outlets.find((o) => o.id === outletId)?.name}
         </span>
         <span className="tabular ml-2 hidden gap-3 text-xs text-ink-faint md:flex">
-          <span>{counts.NEW} new</span>
-          <span>{counts.PREPARING} cooking</span>
-          <span>{counts.READY} ready</span>
+          <span>
+            {counts.NEW} {t('new')}
+          </span>
+          <span>
+            {counts.PREPARING} {t('cooking')}
+          </span>
+          <span>
+            {counts.READY} {t('ready')}
+          </span>
         </span>
         <div className="ml-auto flex items-center gap-2">
           {(stations.data?.length ?? 0) > 0 && (
@@ -129,7 +138,7 @@ export default function KitchenPage() {
               value={station}
               onChange={setStation}
               options={[
-                { value: 'all', label: 'All' },
+                { value: 'all', label: t('All') },
                 ...(stations.data ?? []).map((s) => ({ value: s.id, label: s.name })),
               ]}
             />
@@ -142,11 +151,12 @@ export default function KitchenPage() {
               <MonitorSmartphone className="size-4" /> POS
             </Link>
           )}
+          <LangToggle />
           <ThemeToggle />
           <button
             onClick={() => setSound(!sound)}
             className="grid size-9 place-items-center rounded-lg text-ink-soft hover:bg-ink/[0.04]"
-            aria-label={sound ? 'Mute' : 'Unmute'}
+            aria-label={sound ? t('Mute') : t('Unmute')}
           >
             {sound ? <Volume2 className="size-4" /> : <VolumeX className="size-4" />}
           </button>
@@ -160,7 +170,9 @@ export default function KitchenPage() {
             <Spinner />
           </div>
         ) : list.length === 0 ? (
-          <div className="grid h-full place-items-center text-sm text-ink-faint">All caught up</div>
+          <div className="grid h-full place-items-center text-sm text-ink-faint">
+            {t('All caught up')}
+          </div>
         ) : (
           <div className="flex flex-col gap-3 p-4 sm:h-full sm:flex-wrap sm:content-start">
             <AnimatePresence initial={false} mode="popLayout">
@@ -193,7 +205,7 @@ export default function KitchenPage() {
                     >
                       <div>
                         <p className="text-base font-semibold">
-                          {kot.order.table ? kot.order.table.name : ORDER_TYPES[kot.order.type]}
+                          {kot.order.table ? kot.order.table.name : t(ORDER_TYPES[kot.order.type])}
                         </p>
                         <p
                           className={cn(
@@ -252,7 +264,7 @@ export default function KitchenPage() {
                               <p className="text-xs font-medium text-danger">{item.notes}</p>
                             )}
                             {item.status === 'CANCELLED' && (
-                              <p className="text-xs text-danger no-underline">Cancelled</p>
+                              <p className="text-xs text-danger no-underline">{t('Cancelled')}</p>
                             )}
                           </div>
                         </li>
@@ -268,7 +280,7 @@ export default function KitchenPage() {
                             : 'border-t border-line hover:bg-paper',
                         )}
                       >
-                        {next.label}
+                        {t(next.label)}
                       </button>
                     )}
                   </m.article>

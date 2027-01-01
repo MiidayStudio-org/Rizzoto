@@ -6,6 +6,7 @@
  * - dialog: khula hua popup dhoondhta hai
  */
 
+import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 
 // One long walk through a new restaurant's first day: sign up, set up the menu
@@ -111,7 +112,14 @@ test('a new restaurant can sign up, bill an order and see it in reports', async 
     // 1000 to start with + 294 cash
     await expect(dialog(page).getByText('₹1,294')).toBeVisible({ timeout: 5_000 });
     await dialog(page).getByRole('tab', { name: 'Close shift' }).click();
+    // counted without knowing the answer
+    await expect(dialog(page).getByText('₹1,294')).toBeHidden();
+    await dialog(page).getByLabel('Cash counted in drawer').fill('1200');
+    await dialog(page).getByRole('button', { name: 'Check' }).click();
+    await expect(dialog(page).getByText('₹94 short')).toBeVisible();
+    await dialog(page).getByRole('button', { name: 'Count again' }).click();
     await dialog(page).getByLabel('Cash counted in drawer').fill('1294');
+    await dialog(page).getByRole('button', { name: 'Check' }).click();
     await expect(dialog(page).getByText('Matches exactly')).toBeVisible();
     await dialog(page)
       .getByRole('button', { name: /^Close shift and/ })
@@ -147,6 +155,10 @@ test('a new restaurant can sign up, bill an order and see it in reports', async 
 
     await page.getByRole('tab', { name: 'GST' }).click();
     await expect(page.getByText('CGST 2.5%')).toBeVisible();
+    const file = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'File for your CA' }).click();
+    const text = readFileSync(await (await file).path(), 'utf8');
+    expect(text).toMatch(/996331,Restaurant service,5,1,280,7,7,0,0/);
 
     await page.goto('/dashboard/orders');
     await page.getByText('#1', { exact: true }).click();

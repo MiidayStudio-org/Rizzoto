@@ -30,7 +30,7 @@ type Entry = {
 
 const FILTERS = [
   { value: '', label: 'Everything' },
-  { value: 'order.', label: 'Voids, discounts, cancellations' },
+  { value: 'order.', label: 'Voids, discounts, reprints' },
   { value: 'invoice.', label: 'Reopened bills' },
   { value: 'menu.', label: 'Price changes' },
   { value: 'cash.', label: 'Cash in / out' },
@@ -128,6 +128,22 @@ function describe({ action, before, after }: Entry): string {
       return `cancelled ${b.quantity} × ${b.item} after it was sent to the kitchen${reason}`;
     case 'invoice.cancel':
       return `reopened bill ${(b.invoices as string[] | undefined)?.join(', ') ?? ''}${reason}`;
+    case 'order.reprint':
+      return `printed bill ${a.invoiceNo} again (${formatMoney(a.total as string)})`;
+    case 'order.service_charge_remove':
+      return `removed the ${formatMoney(b.amount as string)} service charge from order #${b.orderNo}`;
+    case 'order.service_charge_add':
+      return `put the service charge back on order #${b.orderNo}`;
+    case 'order.split':
+      return `split order #${b.orderNo}: ${(a.items as string[] | undefined)?.join(', ') ?? ''}`;
+    case 'order.merge':
+      return `joined order #${b.orderNo} (${formatMoney(b.total as string)}) with #${a.orderNo}`;
+    case 'customer.delete':
+      return 'removed a customer’s details on request';
+    case 'customer.export':
+      return 'downloaded a customer’s details';
+    case 'menu.import':
+      return `added ${a.added} dishes from a sheet`;
     case 'menu.price_change':
       return `changed the price of ${a.name ?? 'an item'} from ${formatMoney(b.basePrice as string)} to ${formatMoney(a.basePrice as string)}`;
     case 'cash.pay_in':

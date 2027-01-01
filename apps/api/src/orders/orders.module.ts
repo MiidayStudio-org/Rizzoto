@@ -11,11 +11,13 @@ import { PmsModule } from '../pms/pms.module';
 import { OrdersController } from './orders.controller';
 import { OrdersService } from './orders.service';
 import { PosMenuService } from './pos-menu.service';
+import { SharedBillsController } from './shared-bills.controller';
+import { SharedBillsService } from './shared-bills.service';
 
 @Module({
   imports: [InventoryModule, PmsModule],
-  controllers: [OrdersController],
-  providers: [OrdersService, PosMenuService],
+  controllers: [OrdersController, SharedBillsController],
+  providers: [OrdersService, PosMenuService, SharedBillsService],
   exports: [OrdersService, PosMenuService],
 })
 export class OrdersModule {}

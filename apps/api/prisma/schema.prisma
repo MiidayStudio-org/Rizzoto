@@ -855,13 +855,14 @@ model Order {
   createdById   String      @db.Uuid
   notes         String?
 
-  subtotal      Decimal @default(0) @db.Decimal(12, 2)
-  discountTotal Decimal @default(0) @db.Decimal(12, 2)
-  serviceCharge Decimal @default(0) @db.Decimal(12, 2)
-  taxTotal      Decimal @default(0) @db.Decimal(12, 2)
-  roundOff      Decimal @default(0) @db.Decimal(12, 2)
-  grandTotal    Decimal @default(0) @db.Decimal(12, 2)
-  paidTotal     Decimal @default(0) @db.Decimal(12, 2)
+  subtotal            Decimal @default(0) @db.Decimal(12, 2)
+  discountTotal       Decimal @default(0) @db.Decimal(12, 2)
+  serviceCharge       Decimal @default(0) @db.Decimal(12, 2)
+  serviceChargeWaived Boolean @default(false) // the guest declined it
+  taxTotal            Decimal @default(0) @db.Decimal(12, 2)
+  roundOff            Decimal @default(0) @db.Decimal(12, 2)
+  grandTotal          Decimal @default(0) @db.Decimal(12, 2)
+  paidTotal           Decimal @default(0) @db.Decimal(12, 2)
 
   openedAt   DateTime  @default(now())
   billedAt   DateTime?

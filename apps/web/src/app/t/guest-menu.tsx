@@ -47,6 +47,7 @@ import {
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { ItemPicker } from '@/app/pos/item-picker';
+import { LangToggle } from '@/components/lang-toggle';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/field';
 import { FoodMark, Skeleton } from '@/components/ui/misc';
@@ -54,6 +55,7 @@ import { Dialog, Sheet } from '@/components/ui/sheet';
 import { Switch } from '@/components/ui/switch';
 import { cn } from '@/lib/cn';
 import { newId } from '@/lib/id';
+import { t } from '@/lib/lang';
 
 const { priceOf } = orderEngine;
 /** An order from an earlier visit is of no interest. */
@@ -98,13 +100,13 @@ async function call<T>(path: string, body?: unknown): Promise<T> {
       signal: AbortSignal.timeout(30_000),
     });
   } catch {
-    throw new GuestError('No internet connection. Please try again.', 0);
+    throw new GuestError(t('No internet connection. Please try again.'), 0);
   }
   const data = await res.json().catch(() => null);
   if (!res.ok) {
     const message = Array.isArray(data?.message) ? data.message[0] : data?.message;
     throw new GuestError(
-      res.status < 500 && message ? message : 'Something went wrong. Please try again.',
+      res.status < 500 && message ? message : t('Something went wrong. Please try again.'),
       res.status,
     );
   }
@@ -130,16 +132,16 @@ export function GuestMenu() {
       <main className="grid min-h-dvh content-center justify-items-center gap-4 px-8 text-center">
         <p role="alert" className="max-w-xs text-sm text-ink-soft">
           {invalid
-            ? 'This QR code is no longer in use. Please ask the staff for the menu.'
+            ? t('This QR code is no longer in use. Please ask the staff for the menu.')
             : menu.error?.message}
         </p>
-        {!invalid && <Button onClick={() => menu.refetch()}>Try again</Button>}
+        {!invalid && <Button onClick={() => menu.refetch()}>{t('Try again')}</Button>}
       </main>
     );
   }
   if (!code || !menu.data) {
     return (
-      <main className="mx-auto max-w-xl space-y-3 p-4" aria-label="Loading the menu">
+      <main className="mx-auto max-w-xl space-y-3 p-4" aria-label={t('Loading the menu')}>
         <Skeleton className="h-16" />
         {Array.from({ length: 7 }, (_, i) => (
           <Skeleton key={i} className="h-20 rounded-2xl" />
@@ -185,6 +187,7 @@ function Menu({ code, menu, refresh }: { code: string; menu: QrMenu; refresh: ()
     })),
     discount: null,
     serviceChargePercent: menu.outlet.serviceChargePercent,
+    serviceChargeTaxed: menu.outlet.serviceChargeTaxed,
     priceIncludesTax: menu.outlet.priceIncludesTax,
   });
 
@@ -208,7 +211,7 @@ function Menu({ code, menu, refresh }: { code: string; menu: QrMenu; refresh: ()
         (l.notes ?? '') === (pick.notes ?? '') &&
         [...l.optionIds].sort().join() === [...pick.optionIds].sort().join(),
     );
-    if (!same && cart.length >= MAX_LINES) return toast.error('Please send this order first');
+    if (!same && cart.length >= MAX_LINES) return toast.error(t('Please send this order first'));
     setCart(
       same
         ? cart.map((l) =>
@@ -265,11 +268,16 @@ function Menu({ code, menu, refresh }: { code: string; menu: QrMenu; refresh: ()
   return (
     <main className="mx-auto min-h-dvh max-w-xl pb-28">
       <header className="px-4 pt-6 pb-4">
-        <h1 className="text-xl font-semibold tracking-tight">{menu.outlet.name}</h1>
-        <p className="mt-0.5 text-sm text-ink-soft">Table {menu.table.name}</p>
+        <div className="flex items-start justify-between gap-3">
+          <h1 className="text-xl font-semibold tracking-tight">{menu.outlet.name}</h1>
+          <LangToggle className="-my-1 border border-line" />
+        </div>
+        <p className="mt-0.5 text-sm text-ink-soft">
+          {t('Table')} {menu.table.name}
+        </p>
         {!menu.accepting && (
           <p role="status" className="mt-3 rounded-xl bg-danger/[0.08] px-3 py-2.5 text-[13px]">
-            Ordering from the phone is paused right now. Please order with the staff.
+            {t('Ordering from the phone is paused right now. Please order with the staff.')}
           </p>
         )}
         <Visit code={code} guestId={saved.guestId} ordered={saved.sent.length > 0} />
@@ -283,14 +291,14 @@ function Menu({ code, menu, refresh }: { code: string; menu: QrMenu; refresh: ()
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search the menu"
-              aria-label="Search the menu"
+              placeholder={t('Search the menu')}
+              aria-label={t('Search the menu')}
               className="pl-9"
             />
           </div>
           <label className="flex items-center gap-2 text-[13px]">
-            <FoodMark type="VEG" /> Veg
-            <Switch checked={vegOnly} onChange={setVegOnly} label="Only vegetarian" />
+            <FoodMark type="VEG" /> {t('Veg')}
+            <Switch checked={vegOnly} onChange={setVegOnly} label={t('Only vegetarian')} />
           </label>
         </div>
         <nav className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4">
@@ -312,7 +320,7 @@ function Menu({ code, menu, refresh }: { code: string; menu: QrMenu; refresh: ()
       </div>
 
       {sections.length === 0 && (
-        <p className="px-4 py-16 text-center text-sm text-ink-soft">Nothing found.</p>
+        <p className="px-4 py-16 text-center text-sm text-ink-soft">{t('Nothing found.')}</p>
       )}
       {sections.map((c) => (
         <section key={c.id} id={`c-${c.id}`} className="scroll-mt-28 px-4 pt-6">
@@ -331,7 +339,7 @@ function Menu({ code, menu, refresh }: { code: string; menu: QrMenu; refresh: ()
                     <button
                       onClick={() => setPhoto(item)}
                       className={cn('shrink-0', item.outOfStock && 'opacity-50')}
-                      aria-label={`Photo of ${item.name}`}
+                      aria-label={t('Photo of {0}', item.name)}
                     >
                       <img
                         src={item.imageUrl}
@@ -349,12 +357,13 @@ function Menu({ code, menu, refresh }: { code: string; menu: QrMenu; refresh: ()
                       <FoodMark type={item.foodType} /> {item.name}
                     </p>
                     <p className="tabular mt-1 text-[13px] text-ink-soft">
-                      {prices.length > 1 && 'from '}
-                      {formatMoney(Math.min(...prices))}
+                      {prices.length > 1
+                        ? t('from {0}', formatMoney(Math.min(...prices)))
+                        : formatMoney(prices[0])}
                     </p>
                   </div>
                   {item.outOfStock ? (
-                    <span className="text-xs text-ink-faint">Not available</span>
+                    <span className="text-xs text-ink-faint">{t('Not available')}</span>
                   ) : !menu.accepting ? null : simple && inCart ? (
                     <Stepper
                       name={item.name}
@@ -366,12 +375,13 @@ function Menu({ code, menu, refresh }: { code: string; menu: QrMenu; refresh: ()
                       variant="secondary"
                       size="sm"
                       className="h-10 min-w-20"
-                      aria-label={`Add ${item.name}`}
+                      aria-label={t('Add {0}', item.name)}
                       onClick={() =>
                         simple ? add(item, { optionIds: [], quantity: 1 }) : setPicking(item)
                       }
                     >
-                      Add{inCart > 0 && ` · ${inCart}`}
+                      {t('Add')}
+                      {inCart > 0 && ` · ${inCart}`}
                     </Button>
                   )}
                 </li>
@@ -388,10 +398,10 @@ function Menu({ code, menu, refresh }: { code: string; menu: QrMenu; refresh: ()
             className="mx-auto flex h-14 w-full max-w-xl !justify-between"
             onClick={() => setCartOpen(true)}
           >
+            <span>{t('{0} item{1}', count, count > 1 ? 's' : '')}</span>
             <span>
-              {count} item{count > 1 && 's'}
+              {t('See order ·')} {formatMoney(bill.total)}
             </span>
-            <span>See order · {formatMoney(bill.total)}</span>
           </Button>
         </div>
       )}
@@ -412,7 +422,7 @@ function Menu({ code, menu, refresh }: { code: string; menu: QrMenu; refresh: ()
         title={photo?.name ?? ''}
         actions={
           <Button variant="secondary" onClick={() => setPhoto(null)}>
-            Close
+            {t('Close')}
           </Button>
         }
       >
@@ -424,8 +434,8 @@ function Menu({ code, menu, refresh }: { code: string; menu: QrMenu; refresh: ()
       <Sheet
         open={cartOpen && count > 0}
         onClose={() => setCartOpen(false)}
-        title="Your order"
-        description={`Table ${menu.table.name}`}
+        title={t('Your order')}
+        description={t('Table {0}', menu.table.name)}
         footer={
           <Button
             size="lg"
@@ -434,7 +444,7 @@ function Menu({ code, menu, refresh }: { code: string; menu: QrMenu; refresh: ()
             disabled={cart.some((l) => byId.get(l.itemId)!.outOfStock)}
             onClick={() => send.mutate()}
           >
-            Send order · {formatMoney(bill.total)}
+            {t('Send order ·')} {formatMoney(bill.total)}
           </Button>
         }
       >
@@ -457,7 +467,7 @@ function Menu({ code, menu, refresh }: { code: string; menu: QrMenu; refresh: ()
                     <p className="text-xs text-ink-faint">{details.join(', ')}</p>
                   )}
                   {item.outOfStock ? (
-                    <p className="text-xs text-danger">Just sold out. Please remove it.</p>
+                    <p className="text-xs text-danger">{t('Just sold out. Please remove it.')}</p>
                   ) : (
                     <p className="tabular text-[13px] text-ink-soft">
                       {formatMoney(unit(line) * line.quantity)}
@@ -474,15 +484,18 @@ function Menu({ code, menu, refresh }: { code: string; menu: QrMenu; refresh: ()
           })}
         </ul>
         <dl className="tabular mt-4 space-y-1.5 border-t border-line pt-4 text-[13px] text-ink-soft">
-          <Row label="Items" value={bill.subtotal} />
-          {bill.serviceCharge > 0 && <Row label="Service charge" value={bill.serviceCharge} />}
+          <Row label={t('Items')} value={bill.subtotal} />
+          {bill.serviceCharge > 0 && <Row label={t('Service charge')} value={bill.serviceCharge} />}
           {bill.tax > 0 && (
-            <Row label={menu.outlet.priceIncludesTax ? 'GST (included)' : 'GST'} value={bill.tax} />
+            <Row
+              label={menu.outlet.priceIncludesTax ? t('GST (included)') : 'GST'}
+              value={bill.tax}
+            />
           )}
-          <Row label="Total" value={bill.total} strong />
+          <Row label={t('Total')} value={bill.total} strong />
         </dl>
         <label className="mt-6 block text-[13px] font-medium">
-          Your name <span className="font-normal text-ink-faint">(optional)</span>
+          {t('Your name')} <span className="font-normal text-ink-faint">{t('(optional)')}</span>
           <Input
             className="mt-2"
             value={saved.name}
@@ -492,7 +505,7 @@ function Menu({ code, menu, refresh }: { code: string; menu: QrMenu; refresh: ()
           />
         </label>
         <p className="mt-4 text-xs text-ink-faint">
-          The staff confirm your order first. You pay after your meal, not now.
+          {t('The staff confirm your order first. You pay after your meal, not now.')}
         </p>
       </Sheet>
     </main>
@@ -520,7 +533,7 @@ function Stepper({
       <button
         onClick={() => onChange(-1)}
         className="grid size-10 place-items-center"
-        aria-label={`One less ${name}`}
+        aria-label={t('One less {0}', name)}
       >
         <Minus className="size-4" />
       </button>
@@ -528,7 +541,7 @@ function Stepper({
       <button
         onClick={() => onChange(1)}
         className="grid size-10 place-items-center"
-        aria-label={`One more ${name}`}
+        aria-label={t('One more {0}', name)}
       >
         <Plus className="size-4" />
       </button>
@@ -603,7 +616,7 @@ function Visit({ code, guestId, ordered }: { code: string; guestId: string; orde
                 )}
               />
               <span aria-live="polite">
-                {state === 'WAITING' ? rings : state === 'SEEN' ? seen : ask}
+                {t(state === 'WAITING' ? rings : state === 'SEEN' ? seen : ask)}
               </span>
             </Button>
           );
@@ -611,10 +624,13 @@ function Visit({ code, guestId, ordered }: { code: string; guestId: string; orde
       </div>
 
       {bill && (
-        <section aria-label="Your bill" className="mt-4 rounded-2xl border border-line bg-card p-4">
+        <section
+          aria-label={t('Your bill')}
+          className="mt-4 rounded-2xl border border-line bg-card p-4"
+        >
           <div className="flex items-baseline justify-between gap-3">
             <h2 className="text-sm font-semibold">
-              {bill.paid ? 'Paid. Thank you!' : 'Your bill'}
+              {bill.paid ? t('Paid. Thank you!') : t('Your bill')}
             </h2>
             <span className="text-xs text-ink-faint">{bill.number}</span>
           </div>
@@ -630,20 +646,22 @@ function Visit({ code, guestId, ordered }: { code: string; guestId: string; orde
             ))}
           </ul>
           <dl className="tabular mt-3 space-y-1 border-t border-line pt-3 text-[13px] text-ink-soft">
-            <Row label="Items" value={bill.subtotal} />
-            {bill.discount > 0 && <Row label="Discount" value={-bill.discount} />}
-            {bill.serviceCharge > 0 && <Row label="Service charge" value={bill.serviceCharge} />}
+            <Row label={t('Items')} value={bill.subtotal} />
+            {bill.discount > 0 && <Row label={t('Discount')} value={-bill.discount} />}
+            {bill.serviceCharge > 0 && (
+              <Row label={t('Service charge')} value={bill.serviceCharge} />
+            )}
             {bill.tax > 0 && <Row label="GST" value={bill.tax} />}
-            {bill.roundOff !== 0 && <Row label="Round off" value={bill.roundOff} />}
-            <Row label="Total" value={bill.total} strong />
+            {bill.roundOff !== 0 && <Row label={t('Round off')} value={bill.roundOff} />}
+            <Row label={t('Total')} value={bill.total} strong />
           </dl>
           {bill.paid ? (
             <p className="mt-3 flex items-center gap-2 text-[13px] text-veg">
-              <CheckCircle2 className="size-4" /> Payment received
+              <CheckCircle2 className="size-4" /> {t('Payment received')}
             </p>
           ) : (
             <p className="mt-3 text-[13px] text-ink-soft">
-              Please pay the staff or at the counter.
+              {t('Please pay the staff or at the counter.')}
             </p>
           )}
         </section>
@@ -692,10 +710,10 @@ function SentOrders({ code, sent }: { code: string; sent: Saved['sent'] }) {
     <div className="mt-4 space-y-3" aria-live="polite">
       {orders.map((o) => {
         const view = {
-          PENDING: { icon: Clock, title: 'Waiting for the staff to confirm' },
-          ACCEPTED: { icon: ChefHat, title: 'Order confirmed' },
-          REJECTED: { icon: XCircle, title: 'The restaurant could not take this order' },
-          EXPIRED: { icon: XCircle, title: 'Nobody answered. Please call the staff.' },
+          PENDING: { icon: Clock, title: t('Waiting for the staff to confirm') },
+          ACCEPTED: { icon: ChefHat, title: t('Order confirmed') },
+          REJECTED: { icon: XCircle, title: t('The restaurant could not take this order') },
+          EXPIRED: { icon: XCircle, title: t('Nobody answered. Please call the staff.') },
         }[o.status];
         const served = o.status === 'ACCEPTED' && finished(o);
         const Icon = served ? CheckCircle2 : view.icon;
@@ -710,7 +728,7 @@ function SentOrders({ code, sent }: { code: string; sent: Saved['sent'] }) {
                   (o.status === 'REJECTED' || o.status === 'EXPIRED') && 'text-danger',
                 )}
               />
-              {served ? 'Served. Enjoy your meal!' : view.title}
+              {served ? t('Served. Enjoy your meal!') : view.title}
             </p>
             {o.reason && <p className="mt-1 text-[13px] text-ink-soft">{o.reason}</p>}
             <ul className="mt-2 space-y-1 text-[13px] text-ink-soft">
@@ -721,7 +739,7 @@ function SentOrders({ code, sent }: { code: string; sent: Saved['sent'] }) {
                     {l.variantName && ` (${l.variantName})`}
                   </span>
                   <span className="shrink-0 text-ink-faint">
-                    {o.status === 'ACCEPTED' && LINE_STATUS[l.status]}
+                    {o.status === 'ACCEPTED' && t(LINE_STATUS[l.status] ?? '')}
                   </span>
                 </li>
               ))}

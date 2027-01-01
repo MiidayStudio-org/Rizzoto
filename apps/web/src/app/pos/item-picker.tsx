@@ -20,6 +20,7 @@ import { Input } from '@/components/ui/field';
 import { FoodMark } from '@/components/ui/misc';
 import { Dialog, Sheet } from '@/components/ui/sheet';
 import { cn } from '@/lib/cn';
+import { t } from '@/lib/lang';
 import type { PosItem } from '@/lib/pos-types';
 
 // not from use-pos: the guest menu uses this too and has no till behind it
@@ -94,7 +95,7 @@ export function ItemPicker({
             <button
               onClick={() => setQuantity(Math.max(1, quantity - 1))}
               className="grid size-10 place-items-center text-ink-soft hover:text-ink"
-              aria-label="Less"
+              aria-label={t('Less')}
             >
               <Minus className="size-4" />
             </button>
@@ -102,7 +103,7 @@ export function ItemPicker({
             <button
               onClick={() => setQuantity(Math.min(99, quantity + 1))}
               className="grid size-10 place-items-center text-ink-soft hover:text-ink"
-              aria-label="More"
+              aria-label={t('More')}
             >
               <Plus className="size-4" />
             </button>
@@ -116,8 +117,8 @@ export function ItemPicker({
             }
           >
             {missing
-              ? `Choose ${missing.name.toLowerCase()}`
-              : `Add · ${formatMoney(unit * quantity)}`}
+              ? t('Choose {0}', missing.name.toLowerCase())
+              : t('Add · {0}', formatMoney(unit * quantity))}
           </Button>
         </div>
       }
@@ -127,11 +128,11 @@ export function ItemPicker({
           <FoodMark type={item.foodType} />{' '}
           {item.taxes.length
             ? item.taxes.map((t) => `${t.name} ${Number(t.rate)}%`).join(' + ')
-            : 'No tax'}
+            : t('No tax')}
         </div>
 
         {item.hasVariants && (
-          <Group title="Portion">
+          <Group title={t('Portion')}>
             {item.variants.map((v) => (
               <Choice
                 key={v.id}
@@ -150,10 +151,13 @@ export function ItemPicker({
             title={g.name}
             hint={
               g.minSelect > 0
-                ? `Pick ${g.minSelect === g.maxSelect ? g.minSelect : `${g.minSelect}–${g.maxSelect}`}`
+                ? t(
+                    'Pick {0}',
+                    g.minSelect === g.maxSelect ? g.minSelect : `${g.minSelect}–${g.maxSelect}`,
+                  )
                 : g.maxSelect > 1
-                  ? `Up to ${g.maxSelect}`
-                  : 'Optional'
+                  ? t('Up to {0}', g.maxSelect)
+                  : t('Optional')
             }
           >
             {g.options.map((o) => (
@@ -169,7 +173,7 @@ export function ItemPicker({
         ))}
 
         <div>
-          <p className="mb-2 text-[13px] font-medium">Note for the kitchen</p>
+          <p className="mb-2 text-[13px] font-medium">{t('Note for the kitchen')}</p>
           <NoteInput value={notes} onChange={setNotes} />
         </div>
       </div>
@@ -192,8 +196,8 @@ function NoteInput({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         maxLength={120}
-        placeholder="Less spicy, no onion…"
-        aria-label="Note for the kitchen"
+        placeholder={t('Less spicy, no onion…')}
+        aria-label={t('Note for the kitchen')}
         autoFocus={autoFocus}
       />
       <div className="mt-2 flex flex-wrap gap-1.5">
@@ -235,13 +239,13 @@ export function KitchenNote({
     <Dialog
       open={open}
       onClose={onClose}
-      title={`Note for ${name}`}
+      title={t('Note for {0}', name)}
       actions={
         <>
           <Button variant="secondary" onClick={onClose}>
-            Cancel
+            {t('Cancel')}
           </Button>
-          <Button onClick={() => onSave(notes.trim() || undefined)}>Save note</Button>
+          <Button onClick={() => onSave(notes.trim() || undefined)}>{t('Save note')}</Button>
         </>
       }
     >

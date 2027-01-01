@@ -105,6 +105,7 @@ export class QrService {
         name: outlet.name,
         priceIncludesTax: outlet.priceIncludesTax,
         serviceChargePercent: settings.serviceChargePercent,
+        serviceChargeTaxed: settings.serviceChargeTaxed,
       },
       table: { name: table.name },
       accepting,

@@ -9,6 +9,8 @@
  * - create: customer save karta hai
  * - update: customer badalta hai
  * - settleDues: customer ka udhaar kam karta hai aur cash ho to drawer mein jodta hai
+ * - export: customer ke baare mein rakha saara data ek saath deta hai
+ * - remove: customer ka naam aur number mitata hai; sale ka hisaab bina naam ke rehta hai
  * - toData: form ki tareekhon ko database ke format mein badalta hai
  * - find: customer dhoondhta hai; na mile to error deta hai
  */
@@ -153,6 +155,84 @@ export class CustomersService {
     });
     if (input.outletId) this.events.emit({ outletId: input.outletId, type: 'shift' });
     return updated;
+  }
+
+  /** A copy of everything kept about one person (DPDP Act: right to access). */
+  async export(user: AuthUser, id: string) {
+    const { tenantId: _, ...customer } = await this.find(user.tenantId, id);
+    const orders = await this.prisma.order.findMany({
+      where: { customerId: id, tenantId: user.tenantId },
+      orderBy: { openedAt: 'asc' },
+      select: {
+        orderNo: true,
+        openedAt: true,
+        type: true,
+        status: true,
+        customerName: true,
+        customerPhone: true,
+        notes: true,
+        grandTotal: true,
+        outlet: { select: { name: true } },
+        items: { select: { itemName: true, variantName: true, quantity: true, notes: true } },
+        invoices: { select: { invoiceNo: true, issuedAt: true, customerGstin: true } },
+        payments: { select: { method: true, amount: true, paidAt: true } },
+      },
+    });
+    await this.audit.log(user, {
+      action: 'customer.export',
+      entityType: 'Customer',
+      entityId: id,
+    });
+    return { exportedAt: new Date().toISOString(), customer, orders };
+  }
+
+  /**
+   * Removes a person on request. Sales stay, without a name on them. Bills made
+   * out to a GSTIN are tax records and keep the buyer's details.
+   */
+  async remove(user: AuthUser, id: string) {
+    const { tenantId } = user;
+    await this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`
+        SELECT id FROM "Customer" WHERE id = ${id}::uuid AND "tenantId" = ${tenantId}::uuid FOR UPDATE
+      `;
+      const customer = await tx.customer.findFirst({ where: { id, tenantId } });
+      if (!customer) throw new NotFoundException('Customer not found');
+      if (Number(customer.creditBalance) !== 0)
+        throw new BadRequestException('Settle their dues first');
+      const orders = { customerId: id, tenantId };
+      if (await tx.order.count({ where: { ...orders, status: { in: ['OPEN', 'BILLED'] } } }))
+        throw new BadRequestException('They have an order running. Close it first.');
+
+      const rows = await tx.order.findMany({ where: orders, select: { id: true } });
+      const orderId = { in: rows.map((o) => o.id) };
+      await tx.invoice.updateMany({
+        where: { orderId, tenantId, customerGstin: null },
+        data: { customerName: null, customerPhone: null },
+      });
+      await tx.qrOrder.updateMany({ where: { orderId, tenantId }, data: { guestName: null } });
+      await tx.cashMovement.updateMany({
+        where: {
+          tenantId,
+          reason: {
+            in: [customer.name, customer.phone].filter(Boolean).map((who) => `Dues from ${who}`),
+          },
+        },
+        data: { reason: 'Dues from a customer since removed' },
+      });
+      await tx.order.updateMany({
+        where: orders,
+        data: { customerId: null, customerName: null, customerPhone: null },
+      });
+      await tx.loyaltyTransaction.deleteMany({ where: { customerId: id, tenantId } });
+      await tx.customer.delete({ where: { id } });
+      // who was removed must not live on in the record of removing them
+      await this.audit.log(
+        user,
+        { action: 'customer.delete', entityType: 'Customer', entityId: id },
+        tx,
+      );
+    });
   }
 
   private toData(input: Partial<CustomerInput>) {

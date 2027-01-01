@@ -1,33 +1,49 @@
 /*
- * YEH FILE KYA KARTI HAI: Bill, KOT aur cancel parchi ka print (80mm printer ke liye).
+ * YEH FILE KYA KARTI HAI: Bill, KOT aur cancel parchi ka print (80mm ya 58mm printer ke liye).
  *
  * FUNCTIONS (kaunsa kya karta hai):
  * - esc: text ko HTML ke liye surakshit banata hai
  * - amount: paise ko 2 decimal mein likhta hai
+ * - setPaper: outlet ke printer ka paper size yaad rakhta hai
+ * - style: paper size ke hisaab se parchi ka design deta hai
  * - printHtml: parchi print karta hai; desktop app mein seedha printer par
  * - printPage: poore page ka print dialog kholta hai
  * - cleanup: print ke baad chhupa hua frame hata deta hai
+ * - printKot: KOT ko uske station ke printer par bhejta hai; offline KOT ko station ke hisaab se
+ *     alag karta hai
+ * - byStation: cheezon ko station ke naam se baantta hai
  * - billHtml: bill ka print banata hai
  * - kotHtml: KOT ka print banata hai
  * - cancelHtml: kitchen ke liye "cancel" parchi banata hai
  */
 
-import { ORDER_TYPES, PAYMENT_METHODS } from '@pos/shared';
+import { ORDER_TYPES, PAYMENT_METHODS, type PaperWidth } from '@pos/shared';
 import { toast } from 'sonner';
 import type { Kot, Order, OrderItem } from './pos-types';
 
 // Receipts are printed from a hidden iframe so the POS screen itself is never
-// re-laid out for print. Widths match common 80mm thermal printers.
+// re-laid out for print. Widths match common 80mm and 58mm thermal printers.
 
 export const esc = (value: unknown) =>
   String(value ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 const amount = (v: string | number) => Number(v).toFixed(2);
 
-const STYLE = `
-  @page { size: 80mm auto; margin: 0; }
+type Kind = 'bill' | 'kot';
+
+const paper: Record<Kind, PaperWidth> = { bill: 80, kot: 80 };
+
+/** What the outlet's printers take; set whenever its settings load. */
+export function setPaper(settings: { billPaper?: PaperWidth; kotPaper?: PaperWidth }) {
+  paper.bill = settings.billPaper ?? 80;
+  paper.kot = settings.kotPaper ?? 80;
+}
+
+/** The printed part is 72 mm on 80 mm paper and 48 mm on 58 mm paper. */
+const style = (width: PaperWidth) => `
+  @page { size: ${width}mm auto; margin: 0; }
   * { box-sizing: border-box; }
-  body { width: 72mm; margin: 0 auto; padding: 4mm 0; font: 12px/1.35 ui-monospace, Menlo, Consolas, monospace; color: #000; }
+  body { width: ${width === 58 ? 48 : 72}mm; margin: 0 auto; padding: 4mm 0; overflow-wrap: anywhere; font: ${width === 58 ? 10 : 12}px/1.35 ui-monospace, Menlo, Consolas, monospace; color: #000; }
   h1 { font-size: 15px; margin: 0; text-align: center; }
   .c { text-align: center; }
   .muted { font-size: 11px; }
@@ -36,23 +52,29 @@ const STYLE = `
   hr { border: 0; border-top: 1px dashed #000; margin: 6px 0; }
   table { width: 100%; border-collapse: collapse; }
   td { vertical-align: top; padding: 1px 0; }
-  td.n { text-align: right; white-space: nowrap; padding-left: 6px; }
+  td.n { text-align: right; white-space: nowrap; padding-left: ${width === 58 ? 4 : 6}px; }
   .big { font-size: 15px; font-weight: 700; }
   .kot td { font-size: 14px; }
   .note { font-size: 11px; padding-left: 10px; }
 `;
 
-type Desktop = { print(html: string, kind: 'bill' | 'kot'): Promise<void> };
+type Desktop = {
+  print(html: string, kind: Kind, station?: string): Promise<void>;
+  /** tells the desktop app which stations can have a printer; missing in older versions */
+  setStations?(names: string[]): void;
+};
+
+export const desktopApp = () => (window as { rizzotoDesktop?: Desktop }).rizzotoDesktop;
 
 /**
  * Prints a receipt. In the Rizzoto desktop app it goes straight to the bill
  * or kitchen printer; in a browser it opens the print dialog.
  */
-export function printHtml(body: string, kind: 'bill' | 'kot' = 'bill') {
-  const html = `<!doctype html><html><head><meta charset="utf-8"><style>${STYLE}</style></head><body>${body}</body></html>`;
-  const desktop = (window as { rizzotoDesktop?: Desktop }).rizzotoDesktop;
+export function printHtml(body: string, kind: Kind = 'bill', station?: string) {
+  const html = `<!doctype html><html><head><meta charset="utf-8"><style>${style(paper[kind])}</style></head><body>${body}</body></html>`;
+  const desktop = desktopApp();
   if (desktop) {
-    desktop.print(html, kind).catch(() => {
+    desktop.print(html, kind, station).catch(() => {
       toast.error(kind === 'kot' ? 'KOT did not print' : 'Bill did not print', {
         description: 'Check the printer in Rizzoto settings',
       });
@@ -60,6 +82,20 @@ export function printHtml(body: string, kind: 'bill' | 'kot' = 'bill') {
     return;
   }
   printPage(html);
+}
+
+/** Prints a kitchen ticket where its dishes are made. */
+export function printKot(kot: Kot) {
+  if (kot.station) return printHtml(kotHtml(kot), 'kot', kot.station.name);
+  // tickets made offline cover every station at once
+  for (const [name, items] of byStation(kot.items, (i) => i.station?.name))
+    printHtml(kotHtml({ ...kot, items, station: name ? { name } : null }), 'kot', name);
+}
+
+export function byStation<T>(list: T[], nameOf: (row: T) => string | undefined) {
+  const groups = new Map<string | undefined, T[]>();
+  for (const row of list) groups.set(nameOf(row), [...(groups.get(nameOf(row)) ?? []), row]);
+  return groups;
 }
 
 /** Opens the print dialog for a complete page. */
@@ -96,6 +132,8 @@ type BillHeader = {
     fssaiNo?: string | null;
   };
   footer?: string;
+  /** printed before: says so, so one bill can't be used twice */
+  copy?: boolean;
 };
 
 export function billHtml(order: Order, header: BillHeader) {
@@ -138,7 +176,7 @@ export function billHtml(order: Order, header: BillHeader) {
     ${o.gstin ? `<div class="c muted">GSTIN ${esc(o.gstin)}</div>` : ''}
     ${o.fssaiNo ? `<div class="c muted">FSSAI ${esc(o.fssaiNo)}</div>` : ''}
     <hr>
-    <div class="c"><b>${order.invoice ? 'TAX INVOICE' : 'ESTIMATE'}</b></div>
+    <div class="c"><b>${!order.invoice ? 'ESTIMATE' : o.gstin ? 'TAX INVOICE' : 'BILL'}</b>${header.copy ? '<br>DUPLICATE COPY' : ''}</div>
     ${order.invoice ? `<div class="row"><span>Bill no</span><span>${esc(order.invoice.invoiceNo)}</span></div>` : ''}
     <div class="row"><span>Date</span><span>${esc(when)}</span></div>
     <div class="row"><span>Order #${esc(order.orderNo)}</span><span>${order.table ? `Table ${esc(order.table.name)}` : esc(ORDER_TYPES[order.type])}</span></div>

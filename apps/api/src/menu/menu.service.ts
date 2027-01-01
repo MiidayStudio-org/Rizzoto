@@ -11,6 +11,7 @@
  * - reorderCategories: categories ka naya kram save karta hai
  * - listItems: dishes ko category ya naam se dhoondhkar deta hai
  * - createItem: dish, uske variants aur add-ons save karta hai
+ * - importItems: Excel se aayi dishes ek saath jodta hai; jo pehle se hain unhe chhodta hai
  * - updateItem: dish badalta hai; daam badle to activity log mein likhta hai
  * - prices: dish aur variants ke daam ek text mein jodta hai, taaki purane aur naye daam mila sakein
  * - listModifierGroups: add-on groups deta hai
@@ -28,10 +29,18 @@
 
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { randomUUID } from 'crypto';
 import { AuditService } from '../audit/audit.service';
 import { AuthUser } from '../auth/decorators';
 import { PrismaService } from '../prisma/prisma.service';
-import { CategoryDto, CreateItemDto, ModifierGroupDto, UpdateItemDto, VariantDto } from './dto';
+import {
+  CategoryDto,
+  CreateItemDto,
+  ImportRowDto,
+  ModifierGroupDto,
+  UpdateItemDto,
+  VariantDto,
+} from './dto';
 
 function checkLimits(group: { minSelect: number; maxSelect: number }, options: number) {
   if (group.minSelect > group.maxSelect) {
@@ -156,6 +165,115 @@ export class MenuService {
       },
       include: itemInclude,
     });
+  }
+
+  /**
+   * Adds dishes from a sheet. Dishes already on the menu under the same category
+   * and name are left alone, so the same sheet can be sent twice.
+   */
+  async importItems(user: AuthUser, rows: ImportRowDto[]) {
+    const { tenantId } = user;
+    const key = (text: string) => text.trim().toLowerCase().replace(/\s+/g, ' ');
+
+    const taxIds = [...new Set(rows.flatMap((r) => r.taxGroupId ?? []))];
+    for (const id of taxIds) await this.findTaxGroup(tenantId, id);
+
+    const dishes = new Map<string, ImportRowDto[]>();
+    for (const row of rows) {
+      const k = `${key(row.category)}|${key(row.name)}`;
+      dishes.set(k, [...(dishes.get(k) ?? []), row]);
+    }
+    for (const [first, ...rest] of dishes.values()) {
+      const all = [first, ...rest];
+      const portions = all.map((r) => key(r.portion ?? ''));
+      if (rest.length && (portions.includes('') || new Set(portions).size !== portions.length))
+        throw new BadRequestException(
+          `${first.name} is in the sheet more than once. Give each row a different portion.`,
+        );
+      if (all.length > 10) throw new BadRequestException(`${first.name} has more than 10 portions`);
+    }
+
+    const result = await this.prisma.$transaction(
+      async (tx) => {
+        // two imports at once would both add the same dishes
+        await tx.$queryRaw`SELECT 1 FROM "Tenant" WHERE id = ${tenantId}::uuid FOR NO KEY UPDATE`;
+        const categories = await tx.menuCategory.findMany({
+          where: { tenantId, deletedAt: null },
+          select: { id: true, name: true },
+        });
+        const categoryIds = new Map(categories.map((c) => [key(c.name), c.id]));
+        const existing = await tx.menuItem.findMany({
+          where: { tenantId, deletedAt: null },
+          select: { name: true, shortCode: true, categoryId: true },
+        });
+        const known = new Set(existing.map((i) => `${i.categoryId}|${key(i.name)}`));
+        // deleted dishes give their code back, so only live ones count
+        const codes = new Set(existing.flatMap((i) => i.shortCode ?? []));
+
+        const newCategories: Prisma.MenuCategoryCreateManyInput[] = [];
+        const items: Prisma.MenuItemCreateManyInput[] = [];
+        const variants: Prisma.MenuItemVariantCreateManyInput[] = [];
+        const skipped: string[] = [];
+        for (const group of dishes.values()) {
+          const [first] = group;
+          let categoryId = categoryIds.get(key(first.category));
+          if (categoryId && known.has(`${categoryId}|${key(first.name)}`)) {
+            skipped.push(first.name);
+            continue;
+          }
+          if (!categoryId) {
+            categoryId = randomUUID();
+            categoryIds.set(key(first.category), categoryId);
+            newCategories.push({
+              id: categoryId,
+              tenantId,
+              name: first.category,
+              sortOrder: categories.length + newCategories.length,
+            });
+          }
+          const code = group.find((r) => r.shortCode)?.shortCode;
+          if (code && codes.has(code))
+            throw new BadRequestException(`Short code ${code} is used by two dishes`);
+          if (code) codes.add(code);
+
+          const id = randomUUID();
+          const portions = group.filter((r) => r.portion);
+          items.push({
+            id,
+            tenantId,
+            categoryId,
+            name: first.name,
+            shortCode: code,
+            description: group.find((r) => r.description)?.description,
+            foodType: first.foodType,
+            hsnCode: group.find((r) => r.hsnCode)?.hsnCode,
+            taxGroupId: first.taxGroupId,
+            basePrice: Math.min(...group.map((r) => r.price)),
+            hasVariants: portions.length > 0,
+          });
+          variants.push(
+            ...portions.map((r, sortOrder) => ({
+              tenantId,
+              menuItemId: id,
+              name: r.portion!,
+              price: r.price,
+              sortOrder,
+            })),
+          );
+        }
+        await tx.menuCategory.createMany({ data: newCategories });
+        await tx.menuItem.createMany({ data: items });
+        await tx.menuItemVariant.createMany({ data: variants });
+        return { added: items.length, categories: newCategories.length, skipped };
+      },
+      { timeout: 20_000 },
+    );
+    await this.audit.log(user, {
+      action: 'menu.import',
+      entityType: 'MenuItem',
+      after: { added: result.added, skipped: result.skipped.length },
+    });
+    return result;
   }
 
   async updateItem(

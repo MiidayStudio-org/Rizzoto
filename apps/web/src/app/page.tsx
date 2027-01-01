@@ -9,6 +9,7 @@ import Link from 'next/link';
 import { Logo } from '@/components/logo';
 import { SmoothScroll } from '@/components/smooth-scroll';
 import { ThemeToggle } from '@/components/theme-toggle';
+import { LEGAL_PAGES, LEGAL_READY } from '@/lib/company';
 import { BillPreview, Reveal, Steps } from './home-parts';
 
 const FEATURES = [
@@ -160,6 +161,15 @@ export default function Home() {
       <footer className="border-t border-line">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-8 text-[13px] text-ink-faint">
           <Logo />
+          {LEGAL_READY && (
+            <nav className="flex gap-4">
+              {LEGAL_PAGES.map((p) => (
+                <Link key={p.href} href={p.href} className="hover:text-ink">
+                  {p.label}
+                </Link>
+              ))}
+            </nav>
+          )}
           <p>Made in India</p>
         </div>
       </footer>

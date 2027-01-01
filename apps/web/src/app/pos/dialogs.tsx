@@ -17,6 +17,7 @@ import { Field, Input } from '@/components/ui/field';
 import { Dialog, Sheet } from '@/components/ui/sheet';
 import { Tabs } from '@/components/ui/tabs';
 import { api } from '@/lib/api';
+import { t } from '@/lib/lang';
 import type { Order, PosMenu } from '@/lib/pos-types';
 
 type Saving = { busy: boolean };
@@ -58,17 +59,17 @@ export function DiscountDialog({
     <Sheet
       open={open}
       onClose={onClose}
-      title="Discount"
-      description="Applied before tax, on the whole bill."
+      title={t('Discount')}
+      description={t('Applied before tax, on the whole bill.')}
       footer={
         <>
           {order.discount && (
             <Button variant="danger" className="mr-auto" onClick={onRemove} disabled={busy}>
-              Remove
+              {t('Remove')}
             </Button>
           )}
           <Button variant="secondary" onClick={onClose}>
-            Cancel
+            {t('Cancel')}
           </Button>
           <Button
             loading={busy}
@@ -77,7 +78,7 @@ export function DiscountDialog({
               onSave({ type, value: Number(value), reason: reason.trim() || undefined })
             }
           >
-            Apply
+            {t('Apply')}
           </Button>
         </>
       }
@@ -87,11 +88,11 @@ export function DiscountDialog({
           value={type}
           onChange={setType}
           options={[
-            { value: 'PERCENT', label: 'Percent' },
-            { value: 'FLAT', label: 'Amount' },
+            { value: 'PERCENT', label: t('Percent') },
+            { value: 'FLAT', label: t('Amount') },
           ]}
         />
-        <Field label={type === 'PERCENT' ? 'Percent off' : 'Rupees off'}>
+        <Field label={type === 'PERCENT' ? t('Percent off') : t('Rupees off')}>
           {(id) => (
             <Input
               id={id}
@@ -123,7 +124,7 @@ export function DiscountDialog({
             {discountRefusal(settings)}
           </p>
         )}
-        <Field label="Reason" optional>
+        <Field label={t('Reason')} optional>
           {(id) => (
             <Input
               id={id}
@@ -197,11 +198,11 @@ export function CustomerDialog({
     <Sheet
       open={open}
       onClose={onClose}
-      title="Guest details"
+      title={t('Guest details')}
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
-            Cancel
+            {t('Cancel')}
           </Button>
           <Button
             loading={busy}
@@ -217,14 +218,14 @@ export function CustomerDialog({
               })
             }
           >
-            Save
+            {t('Save')}
           </Button>
         </>
       }
     >
       <div className="space-y-5">
         <Field
-          label="Mobile number"
+          label={t('Mobile number')}
           hint={
             known
               ? `${known.visits} visits${Number(known.creditBalance) ? ` · owes ₹${Number(known.creditBalance)}` : ''}`
@@ -242,13 +243,13 @@ export function CustomerDialog({
             />
           )}
         </Field>
-        <Field label="Name" optional>
+        <Field label={t('Name')} optional>
           {(id) => (
             <Input id={id} value={name} onChange={(e) => setName(e.target.value)} maxLength={80} />
           )}
         </Field>
         {order.type === 'DINE_IN' && (
-          <Field label="Guests" optional>
+          <Field label={t('Guests')} optional>
             {(id) => (
               <Input
                 id={id}
@@ -260,7 +261,7 @@ export function CustomerDialog({
             )}
           </Field>
         )}
-        <Field label="Order note" optional>
+        <Field label={t('Order note')} optional>
           {(id) => (
             <Input
               id={id}
@@ -304,7 +305,7 @@ export function ReasonDialog({
       actions={
         <>
           <Button variant="secondary" onClick={onClose}>
-            Back
+            {t('Back')}
           </Button>
           <Button
             variant="danger"
@@ -321,7 +322,7 @@ export function ReasonDialog({
       <Input
         value={reason}
         onChange={(e) => setReason(e.target.value)}
-        placeholder="Reason"
+        placeholder={t('Reason')}
         autoFocus
         maxLength={200}
       />
@@ -345,7 +346,7 @@ export function MoveTableDialog({
   onMove: (tableId: string) => void;
 }) {
   return (
-    <Sheet open={open} onClose={onClose} title="Move to table">
+    <Sheet open={open} onClose={onClose} title={t('Move to table')}>
       <div className="grid grid-cols-3 gap-2">
         {menu.tables.map((t) => {
           const taken = busyTables.has(t.id) && t.id !== current;

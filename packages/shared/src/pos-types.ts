@@ -20,6 +20,8 @@ export type PosItem = {
   prices: { variantId: string | null; orderType: OrderType; price: string }[];
   taxes: { name: string; rate: string }[];
   outOfStock: boolean;
+  /** the kitchen station that makes it; missing in menus saved before this existed */
+  station?: { id: string; name: string } | null;
   modifierGroups: {
     id: string;
     name: string;
@@ -59,6 +61,8 @@ export type OrderItem = {
   taxBreakup: { name: string; rate: number; amount: number }[];
   status: 'PENDING' | 'SENT' | 'PREPARING' | 'READY' | 'SERVED' | 'CANCELLED';
   notes: string | null;
+  /** only on lines added offline, to print one KOT per station */
+  station?: { id: string; name: string } | null;
   cancelReason: string | null;
   kotId: string | null;
   modifiers: { id: string; name: string; price: string }[];
@@ -82,6 +86,8 @@ export type Order = {
   subtotal: string;
   discountTotal: string;
   serviceCharge: string;
+  /** the guest asked not to pay it */
+  serviceChargeWaived?: boolean;
   taxTotal: string;
   roundOff: string;
   grandTotal: string;
@@ -140,6 +146,8 @@ export type Kot = {
     notes: string | null;
     status: string;
     foodType?: FoodType;
+    /** set on tickets made offline, which are not split by station yet */
+    station?: { id: string; name: string } | null;
     modifiers: { name: string }[];
   }[];
 };
@@ -154,6 +162,7 @@ export type Shift = {
   closingCash: string | null;
   expectedCash: number | string;
   difference: string | null;
+  notes?: string | null;
   openedBy: string | null;
   closedBy: string | null;
   payments: { method: PaymentMethod; count: number; amount: number; tips: number }[];

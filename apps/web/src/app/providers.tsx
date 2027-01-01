@@ -12,9 +12,10 @@
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { domMax, LazyMotion, MotionConfig } from 'motion/react';
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { Toaster } from 'sonner';
 import { ApiError } from '@/lib/api';
+import { loadLang, useLang } from '@/lib/lang';
 import { useTheme } from '@/lib/theme';
 import { retryLogout } from '@/offline/logout';
 
@@ -36,6 +37,8 @@ export function Providers({ children }: { children: React.ReactNode }) {
   );
 
   const { theme } = useTheme();
+  const { lang } = useLang();
+  useEffect(loadLang, []);
 
   useEffect(() => {
     const retry = () => {
@@ -59,7 +62,10 @@ export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <QueryClientProvider client={client}>
       <LazyMotion features={domMax} strict>
-        <MotionConfig reducedMotion="user">{children}</MotionConfig>
+        <MotionConfig reducedMotion="user">
+          {/* a new language draws every screen again */}
+          <Fragment key={lang}>{children}</Fragment>
+        </MotionConfig>
       </LazyMotion>
       <Toaster
         theme={theme}

@@ -11,6 +11,10 @@
  * - class ReasonDto: wajah, jo dena zaroori hai
  * - class OptionalReasonDto: wajah, jo dena zaroori nahi
  * - class DiscountDto: discount ka data
+ * - class ServiceChargeDto: service charge hatana hai ya nahi
+ * - class SplitItemDto: alag bill mein jaane wali ek dish aur uski quantity
+ * - class SplitDto: alag bill ka data
+ * - class MergeDto: kis order ko jodna hai
  * - class PaymentDto: ek payment ka data
  * - class BillDto: bill ka data; offline till apna invoice number bhejta hai
  * - class PayDto: saari payments aur tip ka data
@@ -22,6 +26,7 @@ import {
   ArrayMinSize,
   ArrayUnique,
   IsArray,
+  IsBoolean,
   IsEnum,
   IsInt,
   IsISO8601,
@@ -207,6 +212,40 @@ export class DiscountDto {
   @IsString()
   @MaxLength(200)
   reason?: string;
+}
+
+export class ServiceChargeDto {
+  @IsBoolean()
+  removed: boolean;
+}
+
+export class SplitItemDto {
+  @IsUUID()
+  itemId: string;
+
+  @IsNumber({ maxDecimalPlaces: 3 })
+  @Min(0.001)
+  @Max(999)
+  quantity: number;
+}
+
+export class SplitDto {
+  /** id of the new order, made by the till so a retry is not a second split */
+  @IsUUID()
+  id: string;
+
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(100)
+  @ArrayUnique((i: SplitItemDto) => i.itemId)
+  @ValidateNested({ each: true })
+  @Type(() => SplitItemDto)
+  items: SplitItemDto[];
+}
+
+export class MergeDto {
+  @IsUUID()
+  fromId: string;
 }
 
 export class PaymentDto {

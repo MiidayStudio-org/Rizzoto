@@ -22,6 +22,7 @@ import { Switch } from '@/components/ui/switch';
 import { errorMessage } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { newId } from '@/lib/id';
+import { t } from '@/lib/lang';
 import type { Order } from '@/lib/pos-types';
 
 type Row = { id: string; method: PaymentMethod; amount: string; reference: string };
@@ -31,6 +32,7 @@ const METHODS: PaymentMethod[] = ['CASH', 'UPI', 'CARD', 'WALLET', 'CREDIT', 'OT
 export function PayDialog({
   order,
   total,
+  people = 1,
   open,
   onClose,
   onPay,
@@ -39,6 +41,8 @@ export function PayDialog({
   order: Order;
   /** what the bill comes to, including unsaved lines */
   total: number;
+  /** start with this many equal payments */
+  people?: number;
   open: boolean;
   onClose: () => void;
   onPay: (
@@ -54,7 +58,17 @@ export function PayDialog({
 
   useEffect(() => {
     if (open) {
-      setRows([{ id: newId(), method: 'CASH', amount: String(due), reference: '' }]);
+      const paise = Math.round(due * 100);
+      const share = Math.floor(paise / people);
+      setRows(
+        Array.from({ length: people }, (_, i) => ({
+          id: newId(),
+          method: 'CASH',
+          // the last one pays the odd paise
+          amount: String((i === people - 1 ? paise - share * i : share) / 100),
+          reference: '',
+        })),
+      );
       setPrint(!order.invoice);
     }
   }, [open]);
@@ -96,24 +110,26 @@ export function PayDialog({
     <Sheet
       open={open}
       onClose={onClose}
-      title="Take payment"
-      description={`Order #${order.orderNo}`}
+      title={t('Take payment')}
+      description={t('Order #{0}', order.orderNo)}
       footer={
         <div className="flex w-full items-center justify-between gap-3">
           <label className="flex items-center gap-2 text-[13px] text-ink-soft">
-            <Switch checked={print} onChange={setPrint} label="Print bill" /> Print bill
+            <Switch checked={print} onChange={setPrint} label={t('Print bill')} /> {t('Print bill')}
           </label>
           <Button size="lg" loading={busy} disabled={left > 0 || tooMuch} onClick={submit}>
-            {left > 0 ? `${formatMoney(left)} left` : 'Complete'}
+            {left > 0 ? t('{0} left', formatMoney(left)) : t('Complete')}
           </Button>
         </div>
       }
     >
       <div className="rounded-2xl bg-paper p-5 text-center">
-        <p className="text-[13px] text-ink-soft">Amount due</p>
+        <p className="text-[13px] text-ink-soft">{t('Amount due')}</p>
         <p className="tabular mt-1 text-4xl font-semibold tracking-tight">{formatMoney(due)}</p>
         {Number(order.paidTotal) > 0 && (
-          <p className="mt-1 text-xs text-ink-faint">{formatMoney(order.paidTotal)} already paid</p>
+          <p className="mt-1 text-xs text-ink-faint">
+            {formatMoney(order.paidTotal)} {t('already paid')}
+          </p>
         )}
       </div>
 
@@ -132,14 +148,14 @@ export function PayDialog({
                       : 'bg-ink/[0.04] text-ink-soft hover:text-ink',
                   )}
                 >
-                  {PAYMENT_METHODS[m]}
+                  {t(PAYMENT_METHODS[m])}
                 </button>
               ))}
               {rows.length > 1 && (
                 <button
                   onClick={() => setRows(rows.filter((r) => r.id !== row.id))}
                   className="ml-auto grid size-8 place-items-center rounded-lg text-ink-faint hover:text-ink"
-                  aria-label="Remove payment"
+                  aria-label={t('Remove payment')}
                 >
                   <X className="size-4" />
                 </button>
@@ -160,14 +176,14 @@ export function PayDialog({
                   onFocus={(e) => e.target.select()}
                   autoFocus={index === 0}
                   className="tabular h-11 pl-7 text-base"
-                  aria-label="Amount"
+                  aria-label={t('Amount')}
                 />
               </div>
               {row.method !== 'CASH' && row.method !== 'CREDIT' && (
                 <Input
                   value={row.reference}
                   onChange={(e) => update(row.id, { reference: e.target.value })}
-                  placeholder="Ref / last 4"
+                  placeholder={t('Ref / last 4')}
                   className="h-11 w-32"
                   maxLength={80}
                 />
@@ -188,7 +204,7 @@ export function PayDialog({
             )}
             {row.method === 'CREDIT' && !order.customerId && (
               <p className="mt-2 text-xs text-danger">
-                Add the customer’s number first to put this on credit.
+                {t('Add the customer’s number first to put this on credit.')}
               </p>
             )}
           </div>
@@ -205,18 +221,20 @@ export function PayDialog({
               ])
             }
           >
-            <Plus className="size-3.5" /> Split payment
+            <Plus className="size-3.5" /> {t('Split payment')}
           </Button>
         )}
 
         {change > 0 && (
           <div className="flex items-center justify-between rounded-xl bg-ink px-4 py-3 text-on-ink">
-            <span className="text-sm">Return change</span>
+            <span className="text-sm">{t('Return change')}</span>
             <span className="tabular text-xl font-semibold">{formatMoney(change)}</span>
           </div>
         )}
         {tooMuch && (
-          <p className="text-[13px] text-danger">Only cash can be more than the amount due.</p>
+          <p className="text-[13px] text-danger">
+            {t('Only cash can be more than the amount due.')}
+          </p>
         )}
       </div>
     </Sheet>

@@ -13,7 +13,7 @@ import { formatMoney } from '@pos/shared';
 import { useQuery } from '@tanstack/react-query';
 import { AnimatePresence } from 'motion/react';
 import * as m from 'motion/react-m';
-import { Pencil, Plus, Search } from 'lucide-react';
+import { FileUp, Pencil, Plus, Search } from 'lucide-react';
 import { useDeferredValue, useMemo, useState } from 'react';
 import { PageHeader } from '@/components/shell/page-header';
 import { Button } from '@/components/ui/button';
@@ -26,6 +26,7 @@ import { useSession } from '@/lib/session';
 import type { Category, MenuItem } from '@/lib/types';
 import { AddOns } from './add-ons';
 import { CategorySheet } from './category-sheet';
+import { ImportSheet } from './import-sheet';
 import { ItemSheet } from './item-sheet';
 
 export default function MenuPage() {
@@ -37,6 +38,7 @@ export default function MenuPage() {
   const query = useDeferredValue(search.trim().toLowerCase());
 
   const [editingItem, setEditingItem] = useState<MenuItem | 'new' | null>(null);
+  const [importing, setImporting] = useState(false);
   const [editingCategory, setEditingCategory] = useState<Category | 'new' | null>(null);
 
   const categories = useQuery({
@@ -70,12 +72,24 @@ export default function MenuPage() {
         actions={
           editable &&
           view === 'items' && (
-            <Button onClick={() => setEditingItem('new')} disabled={noCategories}>
-              <Plus className="size-4" /> Add item
-            </Button>
+            <div className="flex gap-2">
+              <Button
+                variant="secondary"
+                onClick={() => setImporting(true)}
+                aria-label="Import menu"
+                title="Import menu from Excel"
+              >
+                <FileUp className="size-4" />
+              </Button>
+              <Button onClick={() => setEditingItem('new')} disabled={noCategories}>
+                <Plus className="size-4" /> Add item
+              </Button>
+            </div>
           )
         }
       />
+
+      <ImportSheet open={importing} onClose={() => setImporting(false)} />
 
       <Tabs
         className="mb-6"

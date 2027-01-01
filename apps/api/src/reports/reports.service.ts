@@ -3,10 +3,13 @@
  *
  * FUNCTIONS (kaunsa kya karta hai):
  * - num: value ko number banata hai; khaali ho to 0
+ * - round2: amount ko 2 decimal tak round karta hai
  * - class ReportsService: reports ki service
  * - sales: kul sale, din ke hisaab se sale aur payment method ka hisaab deta hai
  * - items: dish ke hisaab se bikri deta hai
  * - tax: GST rate ke hisaab se tax aur invoices ki list deta hai
+ * - gstReturn: CA ke liye HSN ke hisaab se GST, company wale bills aur bill numbers deta hai
+ * - checks: din ki jaanch: void, discount, cancel, dobara print aur cash ka farak
  * - scope: business, outlet aur tareekh ka filter banata hai
  */
 
@@ -19,6 +22,10 @@ import { PrismaService } from '../prisma/prisma.service';
 type Range = { outletId?: string; from: string; to: string };
 
 const num = (v: unknown) => Number(v ?? 0);
+const round2 = (n: number) => Math.round(n * 100) / 100;
+
+/** Food served by a restaurant is a service under GST, whatever the dish. */
+const RESTAURANT_SAC = '996331';
 
 @Injectable()
 export class ReportsService {
@@ -43,7 +50,9 @@ export class ReportsService {
 
     const [voids] = await this.prisma.$queryRaw<Record<string, unknown>[]>`
       SELECT count(*) AS count, coalesce(sum(o."grandTotal"), 0) AS amount
-      FROM "Order" o WHERE o."status" = 'VOID' AND ${scope}`;
+      FROM "Order" o
+      -- orders joined with another table end up empty; nothing was lost there
+      WHERE o."status" = 'VOID' AND o."grandTotal" > 0 AND ${scope}`;
 
     const byDay = await this.prisma.$queryRaw<Record<string, unknown>[]>`
       SELECT to_char(o."businessDate", 'YYYY-MM-DD') AS date, count(*) AS orders,
@@ -210,6 +219,215 @@ export class ReportsService {
         amount: num(r.amount),
       })),
       invoices,
+    };
+  }
+
+  /**
+   * What the accountant needs for GSTR-1: sales by HSN/SAC and rate, bills to
+   * businesses, and the bill numbers used. Cancelled bills only count in the last.
+   */
+  async gstReturn(user: AuthUser, range: Range) {
+    const scope = await this.scope(user, range, 'inv');
+    const issued = Prisma.sql`inv."status" = 'ISSUED' AND ${scope}`;
+    const taxOf = (name: string) =>
+      Prisma.sql`coalesce(sum((SELECT sum((t->>'amount')::numeric)
+        FROM jsonb_array_elements(i."taxBreakup") t WHERE upper(t->>'name') = ${name})), 0)`;
+
+    const items = await this.prisma.$queryRaw<Record<string, unknown>[]>`
+      SELECT coalesce(nullif(i."hsnCode", ''), ${RESTAURANT_SAC}) AS hsn,
+             r.rate AS rate, sum(i."quantity") AS quantity, sum(i."taxableAmount") AS taxable,
+             ${taxOf('CGST')} AS cgst, ${taxOf('SGST')} AS sgst, ${taxOf('IGST')} AS igst,
+             sum(i."taxAmount") AS tax
+      FROM "Invoice" inv
+      JOIN "OrderItem" i ON i."orderId" = inv."orderId" AND i."status" <> 'CANCELLED'
+      CROSS JOIN LATERAL (SELECT coalesce(sum((t->>'rate')::numeric), 0) AS rate
+        FROM jsonb_array_elements(i."taxBreakup") t) r
+      WHERE ${issued}
+      GROUP BY 1, 2 ORDER BY 1, 2`;
+
+    // What the bills were taxed beyond their dishes is the service charge.
+    const [totals] = await this.prisma.$queryRaw<Record<string, unknown>[]>`
+      SELECT coalesce(sum(inv."serviceCharge"), 0) AS service,
+             coalesce(sum(inv."taxTotal"), 0) AS tax
+      FROM "Invoice" inv WHERE ${issued}`;
+    const taxLines = await this.prisma.$queryRaw<Record<string, unknown>[]>`
+      SELECT upper(t."taxName") AS name, sum(t."taxAmount") AS amount
+      FROM "InvoiceTaxLine" t JOIN "Invoice" inv ON inv."id" = t."invoiceId"
+      WHERE ${issued} GROUP BY 1`;
+
+    const hsn = items.map((r) => ({
+      hsn: r.hsn as string,
+      description: (r.hsn as string).startsWith('9963') ? 'Restaurant service' : 'Food and drinks',
+      rate: num(r.rate),
+      quantity: num(r.quantity),
+      taxable: num(r.taxable),
+      cgst: num(r.cgst),
+      sgst: num(r.sgst),
+      igst: num(r.igst),
+      other: round2(num(r.tax) - num(r.cgst) - num(r.sgst) - num(r.igst)),
+    }));
+    const service = num(totals.service);
+    if (service) {
+      const extra = (name: 'cgst' | 'sgst' | 'igst') =>
+        round2(
+          num(taxLines.find((t) => t.name === name.toUpperCase())?.amount) -
+            hsn.reduce((sum, r) => sum + r[name], 0),
+        );
+      const [cgst, sgst, igst] = [extra('cgst'), extra('sgst'), extra('igst')];
+      const all = round2(num(totals.tax) - items.reduce((sum, r) => sum + num(r.tax), 0));
+      hsn.push({
+        hsn: RESTAURANT_SAC,
+        description: 'Service charge',
+        rate: Math.round((all / service) * 1000) / 10,
+        quantity: 0,
+        taxable: service,
+        cgst,
+        sgst,
+        igst,
+        other: round2(all - cgst - sgst - igst),
+      });
+    }
+
+    const b2b = await this.prisma.$queryRaw<Record<string, unknown>[]>`
+      SELECT inv."customerGstin" AS gstin, inv."customerName" AS name, inv."invoiceNo" AS "invoiceNo",
+             to_char(inv."businessDate", 'YYYY-MM-DD') AS date, inv."placeOfSupply" AS place,
+             inv."grandTotal" AS total, inv."taxTotal" AS tax,
+             inv."grandTotal" - inv."roundOff" - inv."taxTotal" AS taxable
+      FROM "Invoice" inv
+      WHERE inv."customerGstin" IS NOT NULL AND ${issued}
+      ORDER BY inv."issuedAt"`;
+
+    const documents = await this.prisma.$queryRaw<Record<string, unknown>[]>`
+      SELECT regexp_replace(inv."invoiceNo", '[0-9]+$', '') AS series,
+             min(inv."invoiceNo") AS first, max(inv."invoiceNo") AS last,
+             count(*) AS total, count(*) FILTER (WHERE inv."status" = 'CANCELLED') AS cancelled
+      FROM "Invoice" inv WHERE ${scope} GROUP BY 1 ORDER BY 1`;
+
+    return {
+      hsn,
+      b2b: b2b.map((r) => ({
+        gstin: r.gstin as string,
+        name: (r.name as string) ?? null,
+        invoiceNo: r.invoiceNo as string,
+        date: r.date as string,
+        place: (r.place as string) ?? null,
+        taxable: num(r.taxable),
+        tax: num(r.tax),
+        total: num(r.total),
+      })),
+      documents: documents.map((r) => ({
+        first: r.first as string,
+        last: r.last as string,
+        total: num(r.total),
+        cancelled: num(r.cancelled),
+      })),
+    };
+  }
+
+  /** The things an owner looks into at the end of the day. */
+  async checks(user: AuthUser, range: Range) {
+    const scope = await this.scope(user, range);
+
+    const voids = await this.prisma.$queryRaw<Record<string, unknown>[]>`
+      SELECT o."id" AS id, o."orderNo" AS "orderNo", o."grandTotal" AS amount,
+             o."voidReason" AS reason, o."voidedAt" AS at, u."name" AS "by"
+      FROM "Order" o LEFT JOIN "User" u ON u."id" = o."voidedById"
+      WHERE o."status" = 'VOID' AND o."grandTotal" > 0 AND ${scope}
+      ORDER BY o."voidedAt" DESC LIMIT 200`;
+
+    const discounts = await this.prisma.$queryRaw<Record<string, unknown>[]>`
+      SELECT d."id" AS id, o."orderNo" AS "orderNo", d."amount" AS amount, d."name" AS name,
+             d."reason" AS reason, d."createdAt" AS at, u."name" AS "by"
+      FROM "OrderDiscount" d
+      JOIN "Order" o ON o."id" = d."orderId"
+      LEFT JOIN "User" u ON u."id" = d."appliedById"
+      WHERE o."status" IN ('PAID', 'CHARGED') AND d."amount" > 0 AND ${scope}
+      ORDER BY d."createdAt" DESC LIMIT 200`;
+
+    const actions = await this.prisma.$queryRaw<Record<string, unknown>[]>`
+      SELECT a."id" AS id, a."action" AS action, o."orderNo" AS "orderNo", a."before" AS before,
+             a."after" AS after, a."createdAt" AS at, u."name" AS "by"
+      FROM "AuditLog" a
+      JOIN "Order" o ON o."id"::text = a."entityId"
+      LEFT JOIN "User" u ON u."id" = a."userId"
+      WHERE a."tenantId" = ${user.tenantId}::uuid AND a."entityType" = 'Order'
+        AND a."action" IN ('order.reprint', 'order.item_cancel', 'invoice.cancel',
+                           'order.service_charge_remove')
+        AND ${scope}
+      ORDER BY a."createdAt" DESC LIMIT 500`;
+
+    const shiftScope = {
+      tenantId: user.tenantId,
+      outletId: range.outletId ?? (user.outletIds ? { in: user.outletIds } : undefined),
+      businessDate: { gte: new Date(range.from), lte: new Date(range.to) },
+    };
+    const shifts = await this.prisma.shift.findMany({
+      where: shiftScope,
+      orderBy: { openedAt: 'desc' },
+      select: {
+        id: true,
+        status: true,
+        openedAt: true,
+        closedAt: true,
+        expectedCash: true,
+        closingCash: true,
+        difference: true,
+        notes: true,
+        closedById: true,
+      },
+    });
+    const closers = await this.prisma.user.findMany({
+      where: { id: { in: shifts.flatMap((s) => s.closedById ?? []) } },
+      select: { id: true, name: true },
+    });
+
+    const of = (action: string) => actions.filter((a) => a.action === action);
+    const field = (row: Record<string, unknown>, side: 'before' | 'after', key: string) =>
+      (row[side] as Record<string, unknown> | null)?.[key];
+    const common = (r: Record<string, unknown>) => ({
+      id: r.id as string,
+      orderNo: r.orderNo as string,
+      at: r.at as Date,
+      by: (r.by as string) ?? null,
+    });
+    return {
+      voids: voids.map((r) => ({
+        ...common(r),
+        amount: num(r.amount),
+        detail: (r.reason as string) ?? '',
+      })),
+      discounts: discounts.map((r) => ({
+        ...common(r),
+        amount: num(r.amount),
+        detail: [r.name, r.reason].filter(Boolean).join(' · '),
+      })),
+      cancelledItems: of('order.item_cancel').map((r) => ({
+        ...common(r),
+        amount: null,
+        detail: `${num(field(r, 'before', 'quantity'))} × ${field(r, 'before', 'item')} · ${field(r, 'after', 'reason')}`,
+      })),
+      reopened: of('invoice.cancel').map((r) => ({
+        ...common(r),
+        amount: num(field(r, 'before', 'total')),
+        detail: String(field(r, 'after', 'reason') ?? ''),
+      })),
+      reprints: of('order.reprint').map((r) => ({
+        ...common(r),
+        amount: num(field(r, 'after', 'total')),
+        detail: String(field(r, 'after', 'invoiceNo') ?? ''),
+      })),
+      serviceCharge: of('order.service_charge_remove').map((r) => ({
+        ...common(r),
+        amount: num(field(r, 'before', 'amount')),
+        detail: '',
+      })),
+      shifts: shifts.map(({ closedById, ...s }) => ({
+        ...s,
+        expectedCash: num(s.expectedCash),
+        closingCash: num(s.closingCash),
+        difference: num(s.difference),
+        by: closers.find((u) => u.id === closedById)?.name ?? null,
+      })),
     };
   }
 

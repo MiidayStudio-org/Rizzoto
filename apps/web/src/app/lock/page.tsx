@@ -15,10 +15,12 @@ import * as m from 'motion/react-m';
 import { ArrowLeft, Delete } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
+import { LangToggle } from '@/components/lang-toggle';
 import { Logo } from '@/components/logo';
 import { Spinner } from '@/components/ui/spinner';
 import { api, ApiError, errorMessage } from '@/lib/api';
 import { cn } from '@/lib/cn';
+import { t } from '@/lib/lang';
 
 type LockScreen = {
   device: { id: string; name: string; code: string };
@@ -107,10 +109,13 @@ export default function LockPage() {
     <main className="flex min-h-dvh flex-col">
       <header className="flex items-center justify-between px-6 py-5">
         <Logo href="/lock" />
-        <p className="text-right text-[13px] text-ink-soft">
-          {business.name} · {outlet.name}
-          <span className="ml-2 font-mono text-xs text-ink-faint">{device.code}</span>
-        </p>
+        <div className="flex items-center gap-2">
+          <p className="text-right text-[13px] text-ink-soft">
+            {business.name} · {outlet.name}
+            <span className="ml-2 font-mono text-xs text-ink-faint">{device.code}</span>
+          </p>
+          <LangToggle />
+        </div>
       </header>
 
       <div className="flex flex-1 items-center justify-center px-6 pb-16">
@@ -124,10 +129,12 @@ export default function LockPage() {
               exit={{ opacity: 0 }}
               transition={{ duration: 0.2 }}
             >
-              <h1 className="text-center text-2xl font-semibold tracking-tight">Who’s working?</h1>
+              <h1 className="text-center text-2xl font-semibold tracking-tight">
+                {t('Who’s working?')}
+              </h1>
               {staff.length === 0 ? (
                 <p className="mt-4 text-center text-sm text-ink-soft">
-                  Nobody has a PIN for this outlet yet. Set PINs from Staff in the dashboard.
+                  {t('Nobody has a PIN for this outlet yet. Set PINs from Staff in the dashboard.')}
                 </p>
               ) : (
                 <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
@@ -153,9 +160,9 @@ export default function LockPage() {
                 </div>
               )}
               <p className="mt-10 text-center text-xs text-ink-faint">
-                Owner?{' '}
+                {t('Owner?')}{' '}
                 <a href="/login" className="underline underline-offset-2 hover:text-ink">
-                  Sign in with email
+                  {t('Sign in with email')}
                 </a>
               </p>
             </m.div>
@@ -172,10 +179,10 @@ export default function LockPage() {
                 onClick={() => setPerson(null)}
                 className="inline-flex items-center gap-1.5 text-[13px] text-ink-soft hover:text-ink"
               >
-                <ArrowLeft className="size-3.5" /> Back
+                <ArrowLeft className="size-3.5" /> {t('Back')}
               </button>
               <p className="mt-6 text-center text-lg font-semibold">{person.name}</p>
-              <p className="text-center text-[13px] text-ink-soft">Enter your PIN</p>
+              <p className="text-center text-[13px] text-ink-soft">{t('Enter your PIN')}</p>
 
               <m.div
                 key={error}
@@ -202,7 +209,7 @@ export default function LockPage() {
                     {k}
                   </Key>
                 ))}
-                <Key onClick={() => press('back')} aria-label="Delete">
+                <Key onClick={() => press('back')} aria-label={t('Delete')}>
                   <Delete className="size-5" />
                 </Key>
                 <Key onClick={() => press('0')}>0</Key>

@@ -139,6 +139,18 @@ test('tablets keep billing through the hub while the internet is down', async ({
   // the counter sees the table taken and settles it
   const table = counter.getByRole('button', { name: 'Table T1, order D1-1' });
   await expect(table).toBeVisible({ timeout: 30_000 });
+  const running = (
+    await (await counter.request.get(`/api/orders/active?outletId=${outletId}`)).json()
+  ).find((o: { orderNo: string }) => o.orderNo === 'D1-1');
+  // the hub keeps these for the cloud as well
+  const waived = await counter.request.put(`/api/orders/${running.id}/service-charge`, {
+    data: { removed: true },
+  });
+  expect((await waived.json()).serviceChargeWaived).toBe(true);
+  const split = await counter.request.post(`/api/orders/${running.id}/split`, {
+    data: { id: running.id, items: [] },
+  });
+  expect(split.ok()).toBeFalsy();
   await table.click();
   await expect(counter.getByText('₹210').filter({ visible: true }).first()).toBeVisible();
   await counter.getByRole('button', { name: /^Pay/ }).click();
@@ -150,6 +162,9 @@ test('tablets keep billing through the hub while the internet is down', async ({
   // the waiter's tablet sees it paid without anyone refreshing
   await expect(waiter.getByText('Paid. cash ₹210')).toBeVisible({ timeout: 30_000 });
   expect(hub.status().pending).toBeGreaterThanOrEqual(5);
+
+  const reprint = await counter.request.post(`/api/orders/${running.id}/reprint`, { data: {} });
+  expect(reprint.status()).toBe(204);
 
   // the internet is back
   hub.setForcedOffline(false);
@@ -167,6 +182,7 @@ test('tablets keep billing through the hub while the internet is down', async ({
   const order = list.rows.find((o: { orderNo: string }) => o.orderNo === 'D1-1');
   expect(order).toBeTruthy();
   expect(order.status).toBe('PAID');
+  expect(order.serviceChargeWaived).toBe(true);
   expect(Number(order.grandTotal)).toBe(210);
   expect(order.invoices[0].invoiceNo).toMatch(/\/D1-00001$/);
   expect(order.payments.map((p: { method: string }) => p.method)).toEqual(['CASH']);

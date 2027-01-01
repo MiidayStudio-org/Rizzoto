@@ -18,12 +18,18 @@
  * - sendKot: bache items ke KOT banata hai
  * - setDiscount: discount lagata hai; outlet ki limit se zyada ke liye manager chahiye
  * - removeDiscount: discount hatata hai
+ * - setServiceCharge: guest mana kare to service charge hatata hai; bill chhap chuka ho to naya
+ *     bill banata hai
+ * - logReprint: bill dobara print hone ka record rakhta hai
+ * - split: kuch dishes ka alag bill banata hai
+ * - merge: do tables ke orders ko ek mein jodta hai
  * - chargeRoom: restaurant ka bill hotel guest ke khaate mein daalta hai
  * - bill: bache items ka KOT aur invoice number ke saath bill banata hai; naye KOT print ke liye
  *     saath bhejta hai
  * - checkFlatDiscount: dishes hatane ke baad fixed discount limit se upar to nahi gaya, yeh dekhta
  *     hai
  * - reopen: bill radd karke order dobara kholta hai; purana invoice cancelled rehta hai
+ * - cancelInvoice: chhape hue bill ko radd karke order wapas kholta hai
  * - pay: payment leta hai, change nikaalta hai, aur poora paisa aane par order band karta hai
  * - void: order radd karta hai; paisa, stock aur customer ka hisaab wapas karta hai
  * - priceItems: dishes ko menu se milakar unka daam aur tax lagata hai
@@ -60,6 +66,7 @@ import {
   financialYear,
   needsManager,
   outletSettings,
+  serviceChargeFor,
   toPaise,
   type TaxRate,
 } from '@pos/shared';
@@ -82,6 +89,7 @@ import {
   DiscountDto,
   NewItemDto,
   PayDto,
+  SplitDto,
   UpdateItemDto,
   UpdateOrderDto,
 } from './dto';
@@ -250,7 +258,8 @@ export class OrdersService {
     const order = await this.loadActive(user, id);
     const type = dto.type ?? order.type;
     const tableId = type === 'DINE_IN' ? (dto.tableId ?? order.tableId) : null;
-    if (type === 'DINE_IN' && !tableId)
+    // a split bill is dine-in without a table of its own
+    if (type === 'DINE_IN' && !tableId && order.type !== 'DINE_IN')
       throw new BadRequestException('Pick a table for a dine-in order');
 
     const customerId = dto.customerPhone
@@ -540,6 +549,230 @@ export class OrdersService {
     return this.get(user, id);
   }
 
+  /**
+   * A guest may decline the service charge, usually after seeing the bill. A
+   * bill already printed is then cancelled and a new one issued without it.
+   */
+  async setServiceCharge(user: AuthUser, id: string, removed: boolean) {
+    const order = await this.loadActive(user, id);
+    const reissue = await this.prisma.$transaction(async (tx) => {
+      const current = await this.lockActive(tx, user, id);
+      if (current.serviceChargeWaived === removed) return false;
+      const billed = current.status === 'BILLED';
+      if (billed)
+        await this.cancelInvoice(
+          tx,
+          user,
+          current,
+          removed ? 'Service charge removed' : 'Service charge added',
+        );
+      await tx.order.update({ where: { id }, data: { serviceChargeWaived: removed } });
+      await this.recalculate(tx, id);
+      await this.audit.log(
+        user,
+        {
+          action: removed ? 'order.service_charge_remove' : 'order.service_charge_add',
+          entityType: 'Order',
+          entityId: id,
+          outletId: order.outletId,
+          before: { orderNo: current.orderNo, amount: current.serviceCharge },
+        },
+        tx,
+      );
+      return billed;
+    });
+    if (reissue) return this.bill(user, id);
+
+    this.notify(order.outletId, id);
+    return this.get(user, id);
+  }
+
+  /** Every copy of a bill after the first is on record, so a reused bill can be found. */
+  async logReprint(user: AuthUser, id: string) {
+    const order = await this.get(user, id);
+    if (!order.invoice) throw new BadRequestException('This order has no printed bill');
+    await this.audit.log(user, {
+      action: 'order.reprint',
+      entityType: 'Order',
+      entityId: id,
+      outletId: order.outletId,
+      after: {
+        orderNo: order.orderNo,
+        invoiceNo: order.invoice.invoiceNo,
+        total: order.grandTotal,
+      },
+    });
+  }
+
+  /** Moves some dishes, or part of their quantity, to a bill of their own. */
+  async split(user: AuthUser, id: string, dto: SplitDto) {
+    const known = await this.prisma.order.findFirst({
+      where: { id: dto.id, tenantId: user.tenantId },
+    });
+    if (known) return this.get(user, known.id); // the same request sent again
+
+    const before = await this.loadActive(user, id);
+    await this.prisma.$transaction(async (tx) => {
+      const order = await this.lockActive(tx, user, id);
+      if (order.status !== 'OPEN')
+        throw new BadRequestException('The bill is already printed. Reopen it to split it.');
+
+      const items = await tx.orderItem.findMany({
+        where: { orderId: id, status: { not: 'CANCELLED' } },
+        include: { modifiers: true },
+      });
+      const moving = dto.items.map(({ itemId, quantity }) => {
+        const item = items.find((i) => i.id === itemId);
+        if (!item) throw new NotFoundException('Item not found');
+        const have = Number(item.quantity);
+        if (quantity > have)
+          throw new BadRequestException(`There are only ${have} × ${item.itemName}`);
+        return { item, quantity, left: Math.round((have - quantity) * 1000) / 1000 };
+      });
+      if (moving.length === items.length && moving.every((m) => m.left === 0))
+        throw new BadRequestException('Leave something on the first bill');
+
+      const table = order.tableId
+        ? await tx.diningTable.findUnique({ where: { id: order.tableId }, select: { name: true } })
+        : null;
+      const date = isoDate(order.businessDate);
+      await tx.order.create({
+        data: {
+          id: dto.id,
+          tenantId: order.tenantId,
+          outletId: order.outletId,
+          businessDate: order.businessDate,
+          orderNo: String(await nextNumber(tx, order.outletId, `order:${date}`)),
+          type: order.type,
+          source: order.source,
+          serviceChargeWaived: order.serviceChargeWaived,
+          notes: `Split from #${order.orderNo}${table ? `, table ${table.name}` : ''}`,
+          waiterId: order.waiterId,
+          createdById: user.userId,
+        },
+      });
+
+      for (const { item, quantity, left } of moving) {
+        if (left === 0) {
+          await tx.orderItem.update({ where: { id: item.id }, data: { orderId: dto.id } });
+          continue;
+        }
+        const { id: itemId, modifiers, createdAt: _, updatedAt: __, ...row } = item;
+        await tx.orderItem.update({ where: { id: itemId }, data: { quantity: left } });
+        await tx.orderItem.create({
+          data: {
+            ...row,
+            taxBreakup: row.taxBreakup as Prisma.InputJsonValue,
+            orderId: dto.id,
+            quantity,
+            modifiers: {
+              create: modifiers.map((m) => ({
+                tenantId: m.tenantId,
+                modifierOptionId: m.modifierOptionId,
+                name: m.name,
+                price: m.price,
+                quantity: m.quantity,
+              })),
+            },
+          },
+        });
+      }
+
+      // a percentage goes with the dishes; a fixed amount stays on the first bill
+      const discount = await tx.orderDiscount.findFirst({
+        where: { orderId: id, orderItemId: null, type: 'PERCENT' },
+      });
+      if (discount) {
+        const { id: _, createdAt: __, ...row } = discount;
+        await tx.orderDiscount.create({ data: { ...row, orderId: dto.id } });
+      }
+      await this.recalculate(tx, id);
+      await this.recalculate(tx, dto.id);
+      await this.audit.log(
+        user,
+        {
+          action: 'order.split',
+          entityType: 'Order',
+          entityId: id,
+          outletId: order.outletId,
+          before: { orderNo: order.orderNo },
+          after: { items: moving.map((m) => `${m.quantity} × ${m.item.itemName}`) },
+        },
+        tx,
+      );
+    });
+
+    this.notify(before.outletId, id, true);
+    this.notify(before.outletId, dto.id);
+    return this.get(user, dto.id);
+  }
+
+  /** Brings everything from another open order onto this one and frees its table. */
+  async merge(user: AuthUser, id: string, fromId: string) {
+    if (id === fromId) throw new BadRequestException('Pick a different order');
+    const { outletId } = await this.loadActive(user, id);
+    await this.prisma.$transaction(async (tx) => {
+      // always in the same order, so two merges can't wait for each other
+      const [first, second] = [id, fromId].sort();
+      const locked = [
+        await this.lockActive(tx, user, first),
+        await this.lockActive(tx, user, second),
+      ];
+      const into = locked.find((o) => o.id === id)!;
+      const from = locked.find((o) => o.id === fromId)!;
+      if (into.outletId !== from.outletId) throw new NotFoundException('Order not found');
+      if (into.status !== 'OPEN' || from.status !== 'OPEN')
+        throw new BadRequestException('Reopen the printed bill before joining orders');
+      if (await tx.orderDiscount.count({ where: { orderId: fromId, orderItemId: null } }))
+        throw new BadRequestException(`Remove the discount on order #${from.orderNo} first`);
+
+      await tx.orderItem.updateMany({ where: { orderId: fromId }, data: { orderId: id } });
+      await tx.kot.updateMany({ where: { orderId: fromId }, data: { orderId: id } });
+      await tx.qrOrder.updateMany({ where: { orderId: fromId }, data: { orderId: id } });
+      await tx.order.update({
+        where: { id },
+        data: {
+          covers: into.covers || from.covers ? (into.covers ?? 0) + (from.covers ?? 0) : null,
+          ...(!into.customerId && {
+            customerId: from.customerId,
+            customerName: into.customerName ?? from.customerName,
+            customerPhone: into.customerPhone ?? from.customerPhone,
+          }),
+          notes: [into.notes, from.notes].filter(Boolean).join('; ').slice(0, 200) || null,
+        },
+      });
+      await this.recalculate(tx, id);
+      await this.recalculate(tx, fromId);
+      await tx.order.update({
+        where: { id: fromId },
+        data: {
+          status: 'VOID',
+          voidedAt: new Date(),
+          voidedById: user.userId,
+          voidReason: `Joined with #${into.orderNo}`,
+        },
+      });
+      if (from.tableId) await this.releaseTable(tx, from.tableId);
+      await this.audit.log(
+        user,
+        {
+          action: 'order.merge',
+          entityType: 'Order',
+          entityId: id,
+          outletId: into.outletId,
+          before: { orderNo: from.orderNo, total: from.grandTotal },
+          after: { orderNo: into.orderNo },
+        },
+        tx,
+      );
+    });
+
+    this.notify(outletId, fromId, true);
+    this.notify(outletId, id);
+    this.events.emit({ outletId, type: 'kot' });
+    return this.get(user, id);
+  }
+
   async chargeRoom(user: AuthUser, id: string, reservationId: string) {
     const reservation = await this.prisma.hotelReservation.findFirst({
       where: { id: reservationId, property: { tenantId: user.tenantId } },
@@ -725,38 +958,48 @@ export class OrdersService {
       order = await this.loadActive(user, id, tx);
       if (order.status !== 'BILLED')
         throw new BadRequestException('This order has no printed bill');
-      const paid = await tx.payment.count({ where: { orderId: id, status: 'SUCCESS' } });
-      if (paid) throw new BadRequestException('Payment has been taken. Void the order instead.');
-      const invoices = await tx.invoice.findMany({ where: { orderId: id, status: 'ISSUED' } });
-      await tx.invoice.updateMany({
-        where: { orderId: id, status: 'ISSUED' },
-        data: {
-          status: 'CANCELLED',
-          cancelledAt: new Date(),
-          cancelledById: user.userId,
-          cancelReason: reason,
-        },
-      });
-      await tx.order.update({ where: { id }, data: { status: 'OPEN', billedAt: null } });
-      if (order.tableId) {
-        await tx.diningTable.update({ where: { id: order.tableId }, data: { status: 'OCCUPIED' } });
-      }
-      await this.audit.log(
-        user,
-        {
-          action: 'invoice.cancel',
-          entityType: 'Order',
-          entityId: id,
-          outletId: order.outletId,
-          before: { invoices: invoices.map((i) => i.invoiceNo), total: order.grandTotal },
-          after: { reason },
-        },
-        tx,
-      );
+      await this.cancelInvoice(tx, user, order, reason);
     });
 
     this.notify(order.outletId, id, Boolean(order.tableId));
     return this.get(user, id);
+  }
+
+  private async cancelInvoice(
+    tx: Tx,
+    user: AuthUser,
+    order: { id: string; outletId: string; tableId: string | null; grandTotal: Prisma.Decimal },
+    reason: string,
+  ) {
+    const where = { orderId: order.id, status: 'ISSUED' as const };
+    const paid = await tx.payment.count({ where: { orderId: order.id, status: 'SUCCESS' } });
+    if (paid) throw new BadRequestException('Payment has been taken. Void the order instead.');
+    const invoices = await tx.invoice.findMany({ where });
+    await tx.invoice.updateMany({
+      where,
+      data: {
+        status: 'CANCELLED',
+        cancelledAt: new Date(),
+        cancelledById: user.userId,
+        cancelReason: reason,
+      },
+    });
+    await tx.order.update({ where: { id: order.id }, data: { status: 'OPEN', billedAt: null } });
+    if (order.tableId) {
+      await tx.diningTable.update({ where: { id: order.tableId }, data: { status: 'OCCUPIED' } });
+    }
+    await this.audit.log(
+      user,
+      {
+        action: 'invoice.cancel',
+        entityType: 'Order',
+        entityId: order.id,
+        outletId: order.outletId,
+        before: { invoices: invoices.map((i) => i.invoiceNo), total: order.grandTotal },
+        after: { reason },
+      },
+      tx,
+    );
   }
 
   async pay(user: AuthUser, id: string, dto: PayDto) {
@@ -962,7 +1205,12 @@ export class OrdersService {
       }
 
       await tx.kot.updateMany({
-        where: { orderId: id, status: { in: ['NEW', 'PREPARING', 'READY'] } },
+        where: {
+          orderId: id,
+          status: { in: ['NEW', 'PREPARING', 'READY'] },
+          // dishes split off to another bill are still wanted
+          items: { none: { orderId: { not: id }, status: { not: 'CANCELLED' } } },
+        },
         data: { status: 'CANCELLED' },
       });
 
@@ -1150,7 +1398,7 @@ export class OrdersService {
         taxes: (item.taxBreakup as TaxRate[]).map((t) => ({ name: t.name, rate: Number(t.rate) })),
       })),
       discount: discount ? { type: discount.type, value: Number(discount.value) } : null,
-      serviceChargePercent: order.type === 'DINE_IN' ? settings.serviceChargePercent : 0,
+      ...serviceChargeFor(order, settings),
       priceIncludesTax: order.outlet.priceIncludesTax,
     });
 

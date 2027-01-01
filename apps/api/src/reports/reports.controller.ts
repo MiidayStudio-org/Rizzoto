@@ -7,6 +7,8 @@
  * - sales: sales ki report deta hai
  * - items: kaunsi dish kitni biki, woh report deta hai
  * - tax: GST ki report deta hai
+ * - gstReturn: CA ke liye GST ki file ka data deta hai
+ * - checks: void, discount aur cash ke farak ki report deta hai
  */
 
 import { BadRequestException, Controller, Get, ParseUUIDPipe, Query } from '@nestjs/common';
@@ -54,5 +56,25 @@ export class ReportsController {
     @Query('outletId', new ParseUUIDPipe({ optional: true })) outletId?: string,
   ) {
     return this.reports.tax(user, { ...range(from, to), outletId });
+  }
+
+  @Get('gst-return')
+  gstReturn(
+    @CurrentUser() user: AuthUser,
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+    @Query('outletId', new ParseUUIDPipe({ optional: true })) outletId?: string,
+  ) {
+    return this.reports.gstReturn(user, { ...range(from, to), outletId });
+  }
+
+  @Get('checks')
+  checks(
+    @CurrentUser() user: AuthUser,
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+    @Query('outletId', new ParseUUIDPipe({ optional: true })) outletId?: string,
+  ) {
+    return this.reports.checks(user, { ...range(from, to), outletId });
   }
 }

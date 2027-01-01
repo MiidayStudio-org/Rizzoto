@@ -15,6 +15,7 @@
  * - openSettings: settings ki window kholta hai
  * - createTray: tray ka icon banata hai
  * - buildTrayMenu: tray icon ka menu banata hai
+ * - escapeHtml: text ko HTML ke liye surakshit banata hai
  */
 
 import fs from 'node:fs';
@@ -30,7 +31,7 @@ import {
   shell,
   Tray,
 } from 'electron';
-import { cleanUrl, loadConfig, saveConfig, type Config } from './config';
+import { cleanUrl, loadConfig, printerFor, saveConfig, type Config } from './config';
 import { startHub, type Hub, type HubStatus } from './hub';
 import { printSilently } from './printing';
 import {
@@ -324,8 +325,17 @@ app.on('window-all-closed', () => {
 
 // --- ipc ---
 
-ipcMain.handle('print', async (_e, html: string, kind: 'bill' | 'kot') => {
-  await printSilently(html, kind === 'kot' ? config.kotPrinter : config.billPrinter);
+ipcMain.handle('print', async (_e, html: string, kind: 'bill' | 'kot', station?: string) => {
+  await printSilently(html, printerFor(config, kind, station));
+});
+
+// remembered, so each station can be given its own printer in settings
+ipcMain.on('stations', (_e, names: unknown) => {
+  if (!Array.isArray(names) || names.length > 50) return;
+  const stations = names.filter((n): n is string => typeof n === 'string' && n.length <= 80);
+  if (stations.join('\n') === config.stations.join('\n')) return;
+  config = { ...config, stations };
+  saveConfig(config);
 });
 
 ipcMain.on('open-settings', openSettings);
@@ -347,10 +357,12 @@ ipcMain.handle('settings:printers', async () => {
   return printers.map((p) => p.name);
 });
 
-ipcMain.handle('settings:test-print', async (_e, kind: 'bill' | 'kot') => {
-  const html = `<div style="font:13px monospace;width:70mm;text-align:center;padding:4mm 0">
-    Rizzoto<br>${kind === 'kot' ? 'Kitchen' : 'Bill'} printer works<br>${new Date().toLocaleString('en-IN')}</div>`;
-  await printSilently(html, kind === 'kot' ? config.kotPrinter : config.billPrinter);
+const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+ipcMain.handle('settings:test-print', async (_e, kind: 'bill' | 'kot', station?: string) => {
+  const html = `<div style="font:12px monospace;width:48mm;text-align:center;padding:4mm 0">
+    Rizzoto<br>${station ? escapeHtml(station) : kind === 'kot' ? 'Kitchen' : 'Bill'} printer works<br>${new Date().toLocaleString('en-IN')}</div>`;
+  await printSilently(html, printerFor(config, kind, station));
 });
 
 ipcMain.handle('settings:save', async (_e, input: Partial<Config>) => {

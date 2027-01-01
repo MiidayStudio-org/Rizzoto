@@ -8,6 +8,9 @@
  * - run: kaam chalata hai aur galti ho to message dikhata hai
  * - printKots: KOT print karta hai (setting chalu ho to)
  * - printCancelled: kitchen ke liye cancel parchi print karta hai
+ * - station: dish ka kitchen station deta hai
+ * - printBillOf: bill print karta hai; dobara ho to DUPLICATE likhta hai aur record rakhta hai
+ * - setServiceCharge: service charge hatata hai; bill chhap chuka ho to naya print karta hai
  * - sendKot: dishes kitchen bhejta hai, phir KOT print karta hai
  * - printBill: bill banakar print karta hai
  * - openPayment: dishes save karke payment popup kholta hai
@@ -49,9 +52,11 @@ import { Spinner } from '@/components/ui/spinner';
 import { errorMessage } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { newId } from '@/lib/id';
+import { t } from '@/lib/lang';
 import type { Kot, Order, OrderItem, PosItem, PosMenu } from '@/lib/pos-types';
-import { billHtml, cancelHtml, kotHtml, printHtml } from '@/lib/print';
+import { billHtml, byStation, cancelHtml, printHtml, printKot } from '@/lib/print';
 import { useSession } from '@/lib/session';
+import { JoinDialog, SendBillDialog, SplitDialog } from './bill-dialogs';
 import { CustomerDialog, DiscountDialog, MoveTableDialog, ReasonDialog } from './dialogs';
 import { ChargeRoomSheet } from '@/components/pms/charge-room-sheet';
 import { api } from '@/lib/api';
@@ -71,15 +76,30 @@ import {
 import { orderLabel, reportFailure, useInstantActions } from './instant';
 import { getDrafts, setDrafts as storeDrafts } from './lane';
 
-type Panel = 'pay' | 'discount' | 'guest' | 'move' | 'void' | 'reopen' | 'leave' | 'room' | null;
+type Panel =
+  | 'pay'
+  | 'discount'
+  | 'guest'
+  | 'move'
+  | 'void'
+  | 'reopen'
+  | 'leave'
+  | 'room'
+  | 'split'
+  | 'join'
+  | 'send'
+  | null;
 
 export function OrderScreen({
   orderId,
   menu,
+  onOpen,
   onClose,
 }: {
   orderId: string;
   menu: PosMenu;
+  /** go to another order, such as one just split off */
+  onOpen: (id: string) => void;
   onClose: () => void;
 }) {
   const { can } = useSession();
@@ -104,6 +124,7 @@ export function OrderScreen({
   const [busy, setBusy] = useState<string | null>(null);
   const [view, setView] = useState<'menu' | 'ticket'>('menu');
   const [more, setMore] = useState(false);
+  const [people, setPeople] = useState(1);
 
   const bill = useMemo(
     () => (order ? previewBill(order, drafts, menu) : null),
@@ -146,13 +167,28 @@ export function OrderScreen({
   }
 
   const printKots = (kots: Kot[]) => {
-    if (menu.outlet.settings.printKot) kots.forEach((k) => printHtml(kotHtml(k), 'kot'));
+    if (menu.outlet.settings.printKot) kots.forEach(printKot);
   };
 
   /** Tells the kitchen to stop, on paper too. */
   const printCancelled = (items: OrderItem[], reason: string) => {
-    if (items.length && menu.outlet.settings.printKot)
-      printHtml(cancelHtml(order, items, reason), 'kot');
+    if (!menu.outlet.settings.printKot) return;
+    const station = (i: OrderItem) =>
+      menu.items.find((dish) => dish.id === i.menuItemId)?.station?.name;
+    for (const [name, list] of byStation(items, station))
+      printHtml(cancelHtml(order, list, reason), 'kot', name);
+  };
+
+  /** Any print after the first says so on the paper and goes on record. */
+  const printBillOf = (bill: Order, printedBefore: boolean) => {
+    printHtml(
+      billHtml(bill, {
+        ...header,
+        footer: menu.outlet.settings.billFooter,
+        copy: printedBefore,
+      }),
+    );
+    if (printedBefore) actions.logReprint(bill);
   };
 
   // Staff can move on to the next table at once. The ticket prints, and the
@@ -162,10 +198,11 @@ export function OrderScreen({
     actions.sendKot(order, drafts).then(
       (kots) => {
         printKots(kots);
-        const sent = kots.length > 1 ? `${kots.length} KOTs sent` : `KOT #${kots[0].kotNo} sent`;
+        const sent =
+          kots.length > 1 ? t('{0} KOTs sent', kots.length) : t('KOT #{0} sent', kots[0].kotNo);
         toast.success(order.table ? `${label} · ${sent}` : sent);
       },
-      (err) => reportFailure(`${label}: KOT not sent`, err),
+      (err) => reportFailure(t('{0}: KOT not sent', label), err),
     );
   };
 
@@ -173,11 +210,21 @@ export function OrderScreen({
     run('bill', async () => {
       const { order: billed, kots } = await actions.bill(order, drafts);
       printKots(kots);
-      printHtml(billHtml(billed, { ...header, footer: menu.outlet.settings.billFooter }));
+      printBillOf(billed, Boolean(order.invoice));
     });
 
-  const openPayment = () => {
+  // A printed bill is replaced by a new one, which has to reach the guest.
+  const setServiceCharge = (removed: boolean) =>
+    run('service', async () => {
+      const reprint = order.status === 'BILLED';
+      const { order: next } = await actions.setServiceCharge(order, removed);
+      if (reprint) printBillOf(next, false);
+      toast.success(removed ? t('Service charge removed') : t('Service charge added back'));
+    });
+
+  const openPayment = (shares = 1) => {
     actions.saveLines(order, drafts);
+    setPeople(shares);
     setPanel('pay');
   };
 
@@ -204,7 +251,7 @@ export function OrderScreen({
   }
 
   function onPick(item: PosItem) {
-    if (!editable) return toast.error('Reopen the bill to add items');
+    if (!editable) return toast.error(t('Reopen the bill to add items'));
     if (item.hasVariants || item.modifierGroups.length) return setPicking(item);
     addDraft(item, { optionIds: [], quantity: 1 });
   }
@@ -229,7 +276,7 @@ export function OrderScreen({
       <div className="flex items-start justify-between gap-3 border-b border-line px-4 py-3">
         <div className="min-w-0">
           <p className="text-[15px] font-semibold">
-            {order.table ? `Table ${order.table.name}` : ORDER_TYPES[order.type]}
+            {order.table ? t('Table {0}', order.table.name) : t(ORDER_TYPES[order.type])}
             <span className="ml-2 text-[13px] font-normal text-ink-faint">#{order.orderNo}</span>
           </p>
           <button
@@ -237,21 +284,21 @@ export function OrderScreen({
             className="mt-0.5 flex max-w-full items-center gap-1 truncate text-xs text-ink-soft hover:text-ink"
           >
             <UserRound className="size-3 shrink-0" />
-            {order.customerName || order.customerPhone || 'Add guest'}
-            {order.covers ? ` · ${order.covers} guests` : ''}
+            {order.customerName || order.customerPhone || t('Add guest')}
+            {order.covers ? t(' · {0} guests', order.covers) : ''}
           </button>
         </div>
         <div className="relative flex gap-1">
           {can('bill.discount') && editable && (
             <IconButton
-              label="Discount"
+              label={t('Discount')}
               onClick={() => setPanel('discount')}
               active={Boolean(order.discount)}
             >
               <Percent className="size-4" />
             </IconButton>
           )}
-          <IconButton label="More" onClick={() => setMore(!more)}>
+          <IconButton label={t('More')} onClick={() => setMore(!more)}>
             <MoreHorizontal className="size-4" />
           </IconButton>
           <AnimatePresence>
@@ -265,9 +312,31 @@ export function OrderScreen({
                 onClick={() => setMore(false)}
               >
                 {order.type === 'DINE_IN' && !closed && (
-                  <MenuItem onClick={() => setPanel('move')}>Move table</MenuItem>
+                  <MenuItem onClick={() => setPanel('move')}>{t('Move table')}</MenuItem>
                 )}
-                {!closed && <MenuItem onClick={() => setPanel('guest')}>Guest & notes</MenuItem>}
+                {!closed && (
+                  <MenuItem onClick={() => setPanel('guest')}>{t('Guest & notes')}</MenuItem>
+                )}
+                {!closed && can('bill.settle') && lineCount > 0 && (
+                  <MenuItem onClick={() => setPanel('split')}>{t('Split bill')}</MenuItem>
+                )}
+                {editable && can('order.take') && (
+                  <MenuItem onClick={() => setPanel('join')}>{t('Join another table')}</MenuItem>
+                )}
+                {order.type === 'DINE_IN' &&
+                  !closed &&
+                  can('bill.settle') &&
+                  Number(order.paidTotal) === 0 &&
+                  menu.outlet.settings.serviceChargePercent > 0 && (
+                    <MenuItem onClick={() => setServiceCharge(!order.serviceChargeWaived)}>
+                      {order.serviceChargeWaived
+                        ? t('Add service charge')
+                        : t('Remove service charge')}
+                    </MenuItem>
+                  )}
+                {order.invoice && can('bill.settle') && (
+                  <MenuItem onClick={() => setPanel('send')}>{t('Send on WhatsApp')}</MenuItem>
+                )}
                 {order.status === 'BILLED' &&
                   Number(order.paidTotal) === 0 &&
                   can('bill.settle') &&
@@ -282,26 +351,20 @@ export function OrderScreen({
                         setPanel('room');
                       }}
                     >
-                      Charge to room
+                      {t('Charge to room')}
                     </MenuItem>
                   )}
-                <MenuItem
-                  onClick={() =>
-                    printHtml(
-                      billHtml(order, { ...header, footer: menu.outlet.settings.billFooter }),
-                    )
-                  }
-                >
-                  {order.invoice ? 'Reprint bill' : 'Print estimate'}
+                <MenuItem onClick={() => printBillOf(order, Boolean(order.invoice))}>
+                  {order.invoice ? t('Reprint bill') : t('Print estimate')}
                 </MenuItem>
                 {order.status === 'BILLED' && can('bill.void') && Number(order.paidTotal) === 0 && (
-                  <MenuItem onClick={() => setPanel('reopen')}>Reopen bill</MenuItem>
+                  <MenuItem onClick={() => setPanel('reopen')}>{t('Reopen bill')}</MenuItem>
                 )}
                 {order.status !== 'VOID' &&
                   order.status !== 'CHARGED' &&
                   (can('bill.void') || order.items.every((i) => i.status === 'PENDING')) && (
                     <MenuItem danger onClick={() => setPanel('void')}>
-                      {order.items.length ? 'Void order' : 'Cancel order'}
+                      {order.items.length ? t('Void order') : t('Cancel order')}
                     </MenuItem>
                   )}
               </m.div>
@@ -313,7 +376,7 @@ export function OrderScreen({
       <div className="min-h-0 flex-1 overflow-y-auto">
         {order.items.length === 0 && drafts.length === 0 && (
           <p className="px-6 py-16 text-center text-[13px] text-ink-faint">
-            Tap items on the menu to add them
+            {t('Tap items on the menu to add them')}
           </p>
         )}
         <ul>
@@ -381,28 +444,34 @@ export function OrderScreen({
 
       <div className="border-t border-line px-4 py-3">
         <dl className="tabular space-y-1 text-[13px] text-ink-soft">
-          <Row label="Subtotal" value={bill.subtotal} />
+          <Row label={t('Subtotal')} value={bill.subtotal} />
           {bill.discount > 0 && (
             <Row
-              label={`Discount${order.discount?.type === 'PERCENT' ? ` ${Number(order.discount.value)}%` : ''}`}
+              label={t(
+                'Discount{0}',
+                order.discount?.type === 'PERCENT' ? ` ${Number(order.discount.value)}%` : '',
+              )}
               value={-bill.discount}
             />
           )}
-          {bill.serviceCharge > 0 && <Row label="Service charge" value={bill.serviceCharge} />}
+          {bill.serviceCharge > 0 && <Row label={t('Service charge')} value={bill.serviceCharge} />}
           {bill.tax > 0 && (
-            <Row label={menu.outlet.priceIncludesTax ? 'GST (included)' : 'GST'} value={bill.tax} />
+            <Row
+              label={menu.outlet.priceIncludesTax ? t('GST (included)') : 'GST'}
+              value={bill.tax}
+            />
           )}
-          {bill.roundOff !== 0 && <Row label="Round off" value={bill.roundOff} />}
+          {bill.roundOff !== 0 && <Row label={t('Round off')} value={bill.roundOff} />}
         </dl>
         <div className="mt-2 flex items-baseline justify-between">
-          <span className="text-sm font-medium">Total</span>
+          <span className="text-sm font-medium">{t('Total')}</span>
           <span className="tabular text-2xl font-semibold tracking-tight">
             {formatMoney(bill.total)}
           </span>
         </div>
         {Number(order.paidTotal) > 0 && !closed && (
           <p className="tabular mt-1 text-right text-xs text-ink-faint">
-            {formatMoney(order.paidTotal)} paid
+            {formatMoney(order.paidTotal)} {t('paid')}
           </p>
         )}
       </div>
@@ -413,14 +482,12 @@ export function OrderScreen({
             <Button
               variant="secondary"
               size="lg"
-              onClick={() =>
-                printHtml(billHtml(order, { ...header, footer: menu.outlet.settings.billFooter }))
-              }
+              onClick={() => printBillOf(order, Boolean(order.invoice))}
             >
-              <Printer className="size-4" /> Print
+              <Printer className="size-4" /> {t('Print')}
             </Button>
             <Button size="lg" onClick={onClose}>
-              Done
+              {t('Done')}
             </Button>
           </>
         ) : (
@@ -433,7 +500,7 @@ export function OrderScreen({
                 disabled={!hasUnsent || !editable || busy !== null}
                 onClick={sendKot}
               >
-                <ChefHat className="size-4" /> Send KOT
+                <ChefHat className="size-4" /> {t('Send KOT')}
               </Button>
             )}
             {can('bill.settle') && (
@@ -445,7 +512,8 @@ export function OrderScreen({
                 loading={busy === 'bill'}
                 onClick={printBill}
               >
-                <Printer className="size-4" /> {order.status === 'BILLED' ? 'Reprint' : 'Bill'}
+                <Printer className="size-4" />{' '}
+                {order.status === 'BILLED' ? t('Reprint') : t('Bill')}
               </Button>
             )}
             {can('bill.settle') && (
@@ -453,9 +521,9 @@ export function OrderScreen({
                 size="lg"
                 className="col-span-2"
                 disabled={lineCount === 0 || busy !== null}
-                onClick={openPayment}
+                onClick={() => openPayment()}
               >
-                Pay {formatMoney(Math.max(bill.total - Number(order.paidTotal), 0))}
+                {t('Pay')} {formatMoney(Math.max(bill.total - Number(order.paidTotal), 0))}
               </Button>
             )}
           </>
@@ -494,20 +562,20 @@ export function OrderScreen({
           onClick={leave}
           className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-[13px] font-medium hover:bg-ink/[0.04]"
         >
-          <ArrowLeft className="size-4" /> Tables
+          <ArrowLeft className="size-4" /> {t('Tables')}
         </button>
         <div className="ml-auto flex rounded-[10px] bg-ink/[0.045] p-[3px] text-[13px]">
           <button
             onClick={() => setView('menu')}
             className={cn('h-8 rounded-[8px] px-3', view === 'menu' && 'bg-card shadow-sm')}
           >
-            Menu
+            {t('Menu')}
           </button>
           <button
             onClick={() => setView('ticket')}
             className={cn('h-8 rounded-[8px] px-3', view === 'ticket' && 'bg-card shadow-sm')}
           >
-            Order{' '}
+            {t('Order')}{' '}
             {lineCount > 0 && <span className="tabular ml-1 text-ink-faint">{lineCount}</span>}
           </button>
         </div>
@@ -519,7 +587,7 @@ export function OrderScreen({
         >
           <div className="hidden items-center gap-2 border-b border-line px-3 py-2 md:flex">
             <Button variant="ghost" size="sm" onClick={leave}>
-              <ArrowLeft className="size-4" /> Tables
+              <ArrowLeft className="size-4" /> {t('Tables')}
             </Button>
           </div>
           {editable ? (
@@ -531,7 +599,7 @@ export function OrderScreen({
                 <div className="border-t border-line bg-paper p-3 md:hidden">
                   <Button className="w-full justify-between" onClick={() => setView('ticket')}>
                     <span>
-                      View order <span className="tabular opacity-60">· {lineCount}</span>
+                      {t('View order')} <span className="tabular opacity-60">· {lineCount}</span>
                     </span>
                     <span className="tabular">{formatMoney(bill.total)}</span>
                   </Button>
@@ -541,9 +609,14 @@ export function OrderScreen({
           ) : (
             <div className="grid flex-1 place-items-center px-8 text-center text-sm text-ink-soft">
               {order.status === 'BILLED'
-                ? 'Bill printed. Take payment, or reopen the bill to change items.'
+                ? t('Bill printed. Take payment, or reopen the bill to change items.')
                 : order.status === 'PAID'
-                  ? `Paid. ${order.payments.map((p) => `${p.method.toLowerCase()} ${formatMoney(p.amount)}`).join(', ')}`
+                  ? t(
+                      'Paid. {0}',
+                      order.payments
+                        .map((p) => `${p.method.toLowerCase()} ${formatMoney(p.amount)}`)
+                        .join(', '),
+                    )
                   : `Voided${order.voidReason ? `: ${order.voidReason}` : ''}`}
             </div>
           )}
@@ -579,16 +652,71 @@ export function OrderScreen({
       <PayDialog
         order={order}
         total={bill.total}
+        people={people}
         open={panel === 'pay'}
         onClose={() => setPanel(null)}
         onPay={(payments, due) => actions.pay(order, drafts, payments, due, printKots)}
         onPaid={(paid, change, print) => {
           setPanel(null);
-          if (print)
-            printHtml(billHtml(paid, { ...header, footer: menu.outlet.settings.billFooter }));
-          toast.success(change > 0 ? `Paid. Return ${formatMoney(change)} change.` : 'Paid');
+          if (print) printBillOf(paid, Boolean(order.invoice));
+          toast.success(
+            change > 0 ? t('Paid. Return {0} change.', formatMoney(change)) : t('Paid'),
+          );
           if (paid.status === 'PAID') onClose();
         }}
+      />
+
+      <SplitDialog
+        open={panel === 'split'}
+        busy={busy === 'split'}
+        byDish={editable}
+        due={Math.max(bill.total - Number(order.paidTotal), 0)}
+        lines={[
+          ...order.items
+            .filter((i) => i.status !== 'CANCELLED')
+            .map((i) => ({ ...i, quantity: Number(i.quantity) })),
+          ...drafts.map((d) => ({
+            id: d.key,
+            itemName: d.item.name,
+            variantName: d.item.variants.find((v) => v.id === d.variantId)?.name ?? null,
+            quantity: d.quantity,
+          })),
+        ]}
+        onClose={() => setPanel(null)}
+        onEqual={openPayment}
+        onSplit={(items) =>
+          run('split', async () => {
+            const made = await actions.split(order, drafts, items);
+            toast.success(t('New bill: order #{0}', made.orderNo));
+            setPanel(null);
+            onOpen(made.id);
+          })
+        }
+      />
+
+      <JoinDialog
+        open={panel === 'join'}
+        busy={busy === 'join'}
+        orders={(active.data ?? []).filter((o) => o.id !== order.id && o.status === 'OPEN')}
+        onClose={() => setPanel(null)}
+        onJoin={(from) =>
+          run('join', async () => {
+            if (getDrafts(from.id).length)
+              throw new Error(
+                t('{0} has dishes not sent yet. Send its KOT first.', orderLabel(from)),
+              );
+            await actions.merge(order, drafts, from);
+            toast.success(t('{0} is on this bill now', orderLabel(from)));
+            setPanel(null);
+          })
+        }
+      />
+
+      <SendBillDialog
+        order={order}
+        business={header.businessName}
+        open={panel === 'send'}
+        onClose={() => setPanel(null)}
       />
 
       <DiscountDialog
@@ -630,7 +758,7 @@ export function OrderScreen({
 
       <ReasonDialog
         open={panel === 'void'}
-        title={order.items.length ? `Void order #${order.orderNo}?` : 'Cancel this order?'}
+        title={order.items.length ? t('Void order #{0}?', order.orderNo) : t('Cancel this order?')}
         body={
           order.status === 'PAID'
             ? 'Payments will be marked refunded and stock put back.'
@@ -638,7 +766,7 @@ export function OrderScreen({
               ? `Give back the ${formatMoney(order.paidTotal)} already paid. It will be marked refunded.`
               : undefined
         }
-        confirm={order.items.length ? 'Void' : 'Cancel order'}
+        confirm={order.items.length ? 'Void' : t('Cancel order')}
         busy={busy === 'void'}
         onClose={() => setPanel(null)}
         onConfirm={(reason) =>
@@ -658,9 +786,12 @@ export function OrderScreen({
 
       <ReasonDialog
         open={panel === 'reopen'}
-        title="Reopen this bill?"
-        body={`Invoice ${order.invoice?.invoiceNo ?? ''} will be cancelled and a new number issued when you bill again.`}
-        confirm="Reopen"
+        title={t('Reopen this bill?')}
+        body={t(
+          'Invoice {0} will be cancelled and a new number issued when you bill again.',
+          order.invoice?.invoiceNo ?? '',
+        )}
+        confirm={t('Reopen')}
         busy={busy === 'reopen'}
         onClose={() => setPanel(null)}
         onConfirm={(reason) =>
@@ -673,9 +804,9 @@ export function OrderScreen({
 
       <ReasonDialog
         open={cancelling !== null}
-        title={`Cancel ${cancelling?.itemName ?? ''}?`}
-        body="It has already gone to the kitchen."
-        confirm="Cancel item"
+        title={t('Cancel {0}?', cancelling?.itemName ?? '')}
+        body={t('It has already gone to the kitchen.')}
+        confirm={t('Cancel item')}
         busy={busy === 'cancel'}
         onClose={() => setCancelling(null)}
         onConfirm={(reason) =>
@@ -690,7 +821,7 @@ export function OrderScreen({
       <Dialog
         open={panel === 'leave'}
         onClose={() => setPanel(null)}
-        title="Items not sent yet"
+        title={t('Items not sent yet')}
         actions={
           <>
             <Button
@@ -701,7 +832,7 @@ export function OrderScreen({
                 onClose();
               }}
             >
-              Discard
+              {t('Discard')}
             </Button>
             <Button
               onClick={() => {
@@ -710,13 +841,13 @@ export function OrderScreen({
                 onClose();
               }}
             >
-              Send KOT
+              {t('Send KOT')}
             </Button>
           </>
         }
       >
-        {drafts.length} new {drafts.length === 1 ? 'item hasn’t' : 'items haven’t'} gone to the
-        kitchen.
+        {drafts.length} {t('new')} {drafts.length === 1 ? t('item hasn’t') : t('items haven’t')}{' '}
+        {t('gone to the kitchen.')}
       </Dialog>
     </div>
   );
@@ -751,15 +882,15 @@ function Line({
 }) {
   const cancelled = status === 'CANCELLED';
   const label: Record<string, string> = {
-    NEW: 'New',
-    SAVING: 'Saving…',
-    PENDING: 'Saved',
-    SENDING: 'Sending…',
-    SENT: 'Sent',
-    PREPARING: 'Cooking',
-    READY: 'Ready',
-    SERVED: 'Served',
-    CANCELLED: 'Cancelled',
+    NEW: t('New'),
+    SAVING: t('Saving…'),
+    PENDING: t('Saved'),
+    SENDING: t('Sending…'),
+    SENT: t('Sent'),
+    PREPARING: t('Cooking'),
+    READY: t('Ready'),
+    SERVED: t('Served'),
+    CANCELLED: t('Cancelled'),
   };
 
   return (
@@ -783,7 +914,7 @@ function Line({
               <button
                 onClick={() => onQty(quantity - 1)}
                 className="grid size-7 place-items-center text-ink-soft hover:text-ink"
-                aria-label="Less"
+                aria-label={t('Less')}
               >
                 {quantity === 1 ? <Trash2 className="size-3.5" /> : <Minus className="size-3.5" />}
               </button>
@@ -791,7 +922,7 @@ function Line({
               <button
                 onClick={() => onQty(quantity + 1)}
                 className="grid size-7 place-items-center text-ink-soft hover:text-ink"
-                aria-label="More"
+                aria-label={t('More')}
               >
                 <Plus className="size-3.5" />
               </button>
@@ -815,16 +946,16 @@ function Line({
             <button
               onClick={onNote}
               className="-my-1 ml-auto inline-flex h-9 items-center gap-1 rounded-lg px-2 text-xs text-ink-soft hover:bg-ink/[0.04] hover:text-ink"
-              aria-label="Kitchen note"
+              aria-label={t('Kitchen note')}
             >
-              <MessageSquareText className="size-3.5" /> Note
+              <MessageSquareText className="size-3.5" /> {t('Note')}
             </button>
           )}
           {onCancel && (
             <button
               onClick={onCancel}
               className="-my-1 ml-auto grid size-9 place-items-center rounded-lg text-ink-soft hover:bg-danger/[0.06] hover:text-danger"
-              aria-label="Cancel item"
+              aria-label={t('Cancel item')}
             >
               <X className="size-4" />
             </button>

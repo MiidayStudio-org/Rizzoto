@@ -9,6 +9,8 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { cachedApi } from '@/offline/cache';
+import { useEffect } from 'react';
+import { setPaper } from './print';
 import { useSession } from './session';
 import type { Business, Outlet } from './types';
 
@@ -26,6 +28,9 @@ export function useBillHeader() {
     staleTime: 10 * 60_000,
   });
   const outlet = outlets.data?.find((o) => o.id === outletId);
+  useEffect(() => {
+    if (outlet) setPaper(outlet.settings);
+  }, [outlet]);
   return {
     businessName: business.data?.name ?? me.business.name,
     outlet: outlet ?? { name: me.outlets.find((o) => o.id === outletId)?.name ?? '' },

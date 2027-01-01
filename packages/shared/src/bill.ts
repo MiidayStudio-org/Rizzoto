@@ -32,6 +32,8 @@ export type BillInput = {
   lines: BillLineInput[];
   discount?: BillDiscount;
   serviceChargePercent?: number;
+  /** GST is due on the service charge too, at the rates of the dishes it is charged on */
+  serviceChargeTaxed?: boolean;
   priceIncludesTax?: boolean;
 };
 
@@ -117,25 +119,43 @@ export function calculateBill(input: BillInput): Bill {
   });
 
   const taxable = lines.reduce((sum, l) => sum + l.taxable, 0);
-  const tax = lines.reduce((sum, l) => sum + l.tax, 0);
   const serviceCharge = Math.round((taxable * (input.serviceChargePercent ?? 0)) / 100);
-
-  const exact = taxable + tax + serviceCharge;
-  const total = Math.round(exact / 100) * 100;
+  const serviceShares = allocate(
+    input.serviceChargeTaxed ? serviceCharge : 0,
+    lines.map((l) => l.taxable),
+  );
 
   const summary = new Map<
     string,
-    { name: string; rate: number; taxable: number; amount: number }
+    { name: string; rate: number; taxable: number; amount: number; service: number }
   >();
-  for (const line of lines) {
+  for (const [i, line] of lines.entries()) {
     for (const t of line.taxes) {
       const key = `${t.name}@${t.rate}`;
-      const row = summary.get(key) ?? { name: t.name, rate: t.rate, taxable: 0, amount: 0 };
+      const row = summary.get(key) ?? {
+        name: t.name,
+        rate: t.rate,
+        taxable: 0,
+        amount: 0,
+        service: 0,
+      };
       row.taxable += line.taxable;
       row.amount += t.amount;
+      row.service += serviceShares[i];
       summary.set(key, row);
     }
   }
+
+  let tax = lines.reduce((sum, l) => sum + l.tax, 0);
+  for (const row of summary.values()) {
+    const onService = Math.round((row.service * row.rate) / 100);
+    row.taxable += row.service;
+    row.amount += onService;
+    tax += onService;
+  }
+
+  const exact = taxable + tax + serviceCharge;
+  const total = Math.round(exact / 100) * 100;
 
   return {
     lines: lines.map((l) => ({
@@ -153,7 +173,7 @@ export function calculateBill(input: BillInput): Bill {
     tax: rupees(tax),
     roundOff: rupees(total - exact),
     total: rupees(total),
-    taxSummary: [...summary.values()].map((r) => ({
+    taxSummary: [...summary.values()].map(({ service: _, ...r }) => ({
       ...r,
       taxable: rupees(r.taxable),
       amount: rupees(r.amount),

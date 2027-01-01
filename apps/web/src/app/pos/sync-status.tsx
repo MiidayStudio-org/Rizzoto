@@ -17,6 +17,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Sheet } from '@/components/ui/sheet';
 import { errorMessage } from '@/lib/api';
+import { t } from '@/lib/lang';
 import type { Mutation } from '@/offline/db';
 import { useOfflineState } from '@/offline/state';
 import { discardFailed, failedMutations, retryFailed, SKIPPED, tableOf } from '@/offline/sync';
@@ -37,9 +38,11 @@ export function SyncStatus() {
   if (!state.online) {
     return (
       <span className="mr-1 inline-flex items-center gap-1.5 rounded-md bg-ink px-2 py-1 text-xs font-medium text-on-ink">
-        <CloudOff className="size-3.5" /> Offline
+        <CloudOff className="size-3.5" /> {t('Offline')}
         {state.pending > 0 && (
-          <span className="tabular text-on-ink/70">· {state.pending} waiting</span>
+          <span className="tabular text-on-ink/70">
+            · {state.pending} {t('waiting')}
+          </span>
         )}
       </span>
     );
@@ -48,7 +51,7 @@ export function SyncStatus() {
   if (state.pending > 0) {
     return (
       <span className="mr-1 inline-flex items-center gap-1.5 rounded-md bg-ink/[0.05] px-2 py-1 text-xs text-ink-soft">
-        <RefreshCw className="size-3.5 animate-spin" /> Syncing {state.pending}
+        <RefreshCw className="size-3.5 animate-spin" /> {t('Syncing')} {state.pending}
       </span>
     );
   }
@@ -56,7 +59,7 @@ export function SyncStatus() {
   if (isSaving()) {
     return (
       <span className="mr-1 inline-flex items-center gap-1.5 px-2 py-1 text-xs text-ink-faint">
-        <RefreshCw className="size-3.5 animate-spin" /> Saving
+        <RefreshCw className="size-3.5 animate-spin" /> {t('Saving')}
       </span>
     );
   }
@@ -101,10 +104,11 @@ function NotSynced({
       const left = await retryFailed(orderId, queryClient, table);
       if (left)
         toast.error(
-          left.error ?? 'Could not reach the server. It will be sent when the connection is back.',
+          left.error ??
+            t('Could not reach the server. It will be sent when the connection is back.'),
         );
       else {
-        toast.success('Order synced');
+        toast.success(t('Order synced'));
         if (!(await failedMutations()).length) setOpen(false);
       }
     } catch (err) {
@@ -121,13 +125,15 @@ function NotSynced({
         onClick={() => setOpen(true)}
         className="mr-1 inline-flex items-center gap-1.5 rounded-md bg-danger/[0.08] px-2 py-1 text-xs font-medium text-danger"
       >
-        <TriangleAlert className="size-3.5" /> {count} not synced
+        <TriangleAlert className="size-3.5" /> {count} {t('not synced')}
       </button>
       <Sheet
         open={open && moving === null}
         onClose={() => setOpen(false)}
-        title="Couldn't sync"
-        description="The server refused these. Fix the reason, then try again. Nothing has to be typed in again."
+        title={t("Couldn't sync")}
+        description={t(
+          'The server refused these. Fix the reason, then try again. Nothing has to be typed in again.',
+        )}
       >
         <ul className="space-y-4">
           {orders.map(({ id, steps }) => {
@@ -156,7 +162,7 @@ function NotSynced({
                     disabled={!online || busy !== null}
                     onClick={() => retry(id)}
                   >
-                    Try again
+                    {t('Try again')}
                   </Button>
                   {tableOf(first) && menu.data && (
                     <Button
@@ -165,7 +171,7 @@ function NotSynced({
                       disabled={!online || busy !== null}
                       onClick={() => setMoving(id)}
                     >
-                      Choose another table
+                      {t('Choose another table')}
                     </Button>
                   )}
                   <Button
@@ -174,14 +180,16 @@ function NotSynced({
                     className="ml-auto"
                     disabled={busy !== null}
                     onClick={() => {
-                      if (window.confirm('Discard this? It will not reach the server or reports.'))
+                      if (
+                        window.confirm(t('Discard this? It will not reach the server or reports.'))
+                      )
                         void discardFailed(id).then(async () => {
                           await reload();
                           if (!(await failedMutations()).length) setOpen(false);
                         });
                     }}
                   >
-                    Discard
+                    {t('Discard')}
                   </Button>
                 </div>
               </li>

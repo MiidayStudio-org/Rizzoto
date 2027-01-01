@@ -15,6 +15,7 @@ import { Bike, Plus, ShoppingBag, Store, Users } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Tabs } from '@/components/ui/tabs';
 import { cn } from '@/lib/cn';
+import { t } from '@/lib/lang';
 import type { Order, PosMenu } from '@/lib/pos-types';
 import { useInstantActions } from './instant';
 import { elapsed, useActiveOrders } from './use-pos';
@@ -54,13 +55,13 @@ export function Floor({ menu, onOpen }: { menu: PosMenu; onOpen: (id: string) =>
     <div className="flex h-full flex-col lg:flex-row">
       <section className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-lg font-semibold tracking-tight">Tables</h1>
+          <h1 className="text-lg font-semibold tracking-tight">{t('Tables')}</h1>
           {menu.areas.length > 0 && (
             <Tabs
               value={area}
               onChange={setArea}
               options={[
-                { value: ALL, label: 'All' },
+                { value: ALL, label: t('All') },
                 ...menu.areas.map((a) => ({ value: a.id, label: a.name })),
               ]}
             />
@@ -69,7 +70,9 @@ export function Floor({ menu, onOpen }: { menu: PosMenu; onOpen: (id: string) =>
 
         {menu.tables.length === 0 ? (
           <p className="rounded-2xl border border-dashed border-line-strong p-10 text-center text-sm text-ink-soft">
-            No tables set up. Use takeaway or counter orders, or add tables from the dashboard.
+            {t(
+              'No tables set up. Use takeaway or counter orders, or add tables from the dashboard.',
+            )}
           </p>
         ) : (
           <div className="grid grid-cols-[repeat(auto-fill,minmax(112px,1fr))] gap-3">
@@ -100,7 +103,7 @@ export function Floor({ menu, onOpen }: { menu: PosMenu; onOpen: (id: string) =>
                     <span className="text-base font-semibold">{table.name}</span>
                     {billed && (
                       <span className="rounded bg-ink px-1.5 py-0.5 text-[10px] font-medium text-on-ink">
-                        BILL
+                        {t('BILL')}
                       </span>
                     )}
                   </span>
@@ -132,19 +135,21 @@ export function Floor({ menu, onOpen }: { menu: PosMenu; onOpen: (id: string) =>
               className="flex flex-col items-center gap-1.5 rounded-xl border border-line px-2 py-3 text-xs transition-[border-color,transform] hover:border-line-strong active:scale-[0.97]"
             >
               <Icon className="size-4" strokeWidth={1.8} />
-              {ORDER_TYPES[type]}
+              {t(ORDER_TYPES[type])}
             </button>
           ))}
         </div>
 
         <div className="flex items-center justify-between border-t border-line px-4 py-3">
-          <p className="text-xs font-medium tracking-wide text-ink-faint uppercase">Open orders</p>
+          <p className="text-xs font-medium tracking-wide text-ink-faint uppercase">
+            {t('Open orders')}
+          </p>
           <span className="tabular text-xs text-ink-faint">{others.length}</span>
         </div>
         <ul className="min-h-0 flex-1 overflow-y-auto pb-4">
           {others.length === 0 && (
             <li className="px-4 py-6 text-center text-[13px] text-ink-faint">
-              Takeaway and counter orders show up here
+              {t('Takeaway and counter orders show up here')}
             </li>
           )}
           {others.map((order) => (
@@ -155,19 +160,20 @@ export function Floor({ menu, onOpen }: { menu: PosMenu; onOpen: (id: string) =>
               >
                 <span>
                   <span className="block text-sm">
-                    #{order.orderNo} · {ORDER_TYPES[order.type]}
+                    #{order.orderNo} · {t(ORDER_TYPES[order.type])}
                   </span>
                   <span className="block text-xs text-ink-faint">
                     {order.customerName ??
                       order.customerPhone ??
-                      `${elapsed(order.openedAt, now)} ago`}
+                      order.notes ??
+                      t('{0} ago', elapsed(order.openedAt, now))}
                   </span>
                 </span>
                 <span className="tabular text-right text-sm">
                   {formatMoney(order.grandTotal)}
                   {order.status === 'BILLED' && (
                     <span className="block text-[10px] font-medium tracking-wide text-ink-faint">
-                      BILLED
+                      {t('BILLED')}
                     </span>
                   )}
                 </span>
@@ -179,7 +185,7 @@ export function Floor({ menu, onOpen }: { menu: PosMenu; onOpen: (id: string) =>
           onClick={() => create({ type: 'COUNTER' })}
           className="m-4 mt-0 hidden h-11 items-center justify-center gap-2 rounded-xl bg-ink text-sm font-medium text-on-ink hover:bg-ink/85 lg:flex"
         >
-          <Plus className="size-4" /> Quick bill
+          <Plus className="size-4" /> {t('Quick bill')}
         </button>
       </aside>
     </div>

@@ -85,6 +85,23 @@ describe('calculateBill', () => {
     expect(bill.total).toBe(1150);
   });
 
+  it('adds GST to the service charge at the rates of the dishes', () => {
+    const taxed = (rate: number) => [{ name: 'GST', rate }];
+    const bill = calculateBill({
+      lines: [
+        { key: 'a', unitPrice: 600, quantity: 1, taxes: taxed(5) },
+        { key: 'b', unitPrice: 400, quantity: 1, taxes: taxed(18) },
+      ],
+      serviceChargePercent: 10,
+      serviceChargeTaxed: true,
+    });
+    expect(bill.serviceCharge).toBe(100);
+    // 30 + 72 on the dishes, 3 + 7.20 on their share of the charge
+    expect(bill.tax).toBe(112.2);
+    expect(bill.taxSummary.reduce((sum, t) => sum + t.taxable, 0)).toBe(1100);
+    expect(bill.total).toBe(1212);
+  });
+
   it('handles fractional quantities', () => {
     const bill = calculateBill({
       lines: [{ key: 'a', unitPrice: 400, quantity: 0.25, taxes: [] }],

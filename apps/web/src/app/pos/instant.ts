@@ -18,6 +18,10 @@
  * - update: table, guest ya note badalta hai
  * - bill: pichhle badlav save hone ke baad bill banata hai
  * - pay: pichhle badlav save hone ke baad payment leta hai
+ * - setServiceCharge: service charge hatata ya lagata hai
+ * - logReprint: dobara print ka record bhejta hai
+ * - split: alag bill banata hai
+ * - merge: doosra order ismein jodta hai
  * - cancelSent: kitchen gayi dish cancel karta hai
  * - voidOrder: order radd karta hai
  * - reopen: bill wapas kholta hai
@@ -31,6 +35,7 @@ import type { OrderType, PaymentMethod } from '@pos/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { errorMessage } from '@/lib/api';
+import { t } from '@/lib/lang';
 import { newId } from '@/lib/id';
 import type { Kot, Order, OrderItem, PosMenu } from '@/lib/pos-types';
 import { useSession } from '@/lib/session';
@@ -47,7 +52,9 @@ const reportFirst = (what: string, err: unknown) => {
 const NO_NUMBER = '…';
 
 export const orderLabel = (order: Order) =>
-  order.table ? `Table ${order.table.name}` : `${ORDER_TYPES[order.type]} #${order.orderNo}`;
+  order.table
+    ? t('Table {0}', order.table.name)
+    : `${t(ORDER_TYPES[order.type])} #${order.orderNo}`;
 
 /** Stays until dismissed: staff may already be busy with another table. */
 export function reportFailure(what: string, err: unknown) {
@@ -196,6 +203,22 @@ export function useInstantActions(menu: PosMenu) {
         }),
       );
     },
+
+    setServiceCharge: (order: Order, removed: boolean) =>
+      submit(order.id, () => direct.setServiceCharge(saved(order.id), removed)),
+
+    logReprint(order: Order) {
+      // the paper is out already; a missing record must not stop the cashier
+      submit(order.id, () => direct.logReprint(order)).catch(() => {});
+    },
+
+    split: (order: Order, lines: Draft[], items: { itemId: string; quantity: number }[]) =>
+      after(order, lines, () =>
+        submit(order.id, () => direct.split(saved(order.id), newId(), items)),
+      ),
+
+    merge: (order: Order, lines: Draft[], from: Order) =>
+      after(order, lines, () => submit(order.id, () => direct.merge(saved(order.id), from))),
 
     cancelSent: (order: Order, item: OrderItem, reason: string) =>
       submit(order.id, () => direct.cancelSent(saved(order.id), item, reason)),

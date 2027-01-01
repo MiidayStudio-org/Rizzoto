@@ -19,6 +19,8 @@
  * - cancelItem: jo dish kitchen nahi gayi, use hatata hai
  * - sendKot: KOT banata hai
  * - discount: discount lagata ya hatata hai, limit dekhkar
+ * - serviceCharge: service charge hatata ya lagata hai
+ * - reprint: dobara print hone ka record cloud ke liye rakhta hai
  * - bill: bache items ke KOT ke saath bill banata hai
  * - pay: payment likhta hai
  * - void: order radd karta hai (jab kuch kitchen na gaya ho)
@@ -144,6 +146,11 @@ export class LocalApi {
       if (method === 'POST' && rest === '/kot') return ok(this.sendKot(ctx, current));
       if ((method === 'PUT' || method === 'DELETE') && rest === '/discount')
         return ok(this.discount(ctx, current, method === 'PUT' ? body : null));
+      if (method === 'PUT' && rest === '/service-charge')
+        return ok(this.serviceCharge(ctx, current, body.removed));
+      if (method === 'POST' && rest === '/reprint') return this.reprint(ctx, current);
+      if (method === 'POST' && rest === '/split') throw needsConnection('Splitting a bill');
+      if (method === 'POST' && rest === '/merge') throw needsConnection('Joining tables');
       if (method === 'POST' && rest === '/bill') {
         const { order: billed, kot } = this.bill(ctx, current);
         return ok({ ...billed, newKots: kot ? [kot] : [] });
@@ -379,6 +386,23 @@ export class LocalApi {
     );
     this.events.emit(order.outletId, { type: 'order', id: order.id });
     return next;
+  }
+
+  private serviceCharge(ctx: Ctx, order: Order, removed: boolean) {
+    this.require(ctx, 'bill.settle');
+    if (order.status !== 'OPEN') throw needsConnection('Changing a printed bill');
+    const next = engine.setServiceCharge(order, removed, this.menu(order.outletId));
+    const path = `/orders/${order.id}/service-charge`;
+    this.save(ctx, next, 'PUT', path, `Service charge on #${order.orderNo}`, { removed });
+    this.events.emit(order.outletId, { type: 'order', id: order.id });
+    return next;
+  }
+
+  /** Nothing changes here; the cloud keeps the record. */
+  private reprint(ctx: Ctx, order: Order): Reply {
+    if (!order.invoice) throw bad('This order has no printed bill');
+    this.save(ctx, order, 'POST', `/orders/${order.id}/reprint`, `Reprint of #${order.orderNo}`);
+    return { status: 204 };
   }
 
   private bill(ctx: Ctx, order: Order) {

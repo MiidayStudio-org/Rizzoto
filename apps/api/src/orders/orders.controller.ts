@@ -17,6 +17,11 @@
  * - sendKot: naye items kitchen bhejta hai
  * - setDiscount: discount lagata hai
  * - removeDiscount: discount hatata hai
+ * - setServiceCharge: service charge hatata ya lagata hai
+ * - reprint: dobara print ka record rakhta hai
+ * - split: order ke do bill banata hai
+ * - merge: do orders ko jodta hai
+ * - share: guest ko bhejne wale bill ka link deta hai
  * - bill: final bill banata hai
  * - reopen: bill wapas kholta hai
  * - pay: payment leta hai
@@ -52,14 +57,18 @@ import {
   BillDto,
   CreateOrderDto,
   DiscountDto,
+  MergeDto,
   OptionalReasonDto,
   PayDto,
   ReasonDto,
+  ServiceChargeDto,
+  SplitDto,
   UpdateItemDto,
   UpdateOrderDto,
 } from './dto';
 import { isDay } from '../common/dates';
 import { OrdersService } from './orders.service';
+import { SharedBillsService } from './shared-bills.service';
 import { PosMenuService } from './pos-menu.service';
 
 @Controller()
@@ -67,6 +76,7 @@ export class OrdersController {
   constructor(
     private orders: OrdersService,
     private posMenu: PosMenuService,
+    private bills: SharedBillsService,
   ) {}
 
   @Get('pos/menu')
@@ -191,6 +201,50 @@ export class OrdersController {
   @Delete('orders/:id/discount')
   removeDiscount(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string) {
     return this.orders.removeDiscount(user, id);
+  }
+
+  @Can('bill.settle')
+  @Put('orders/:id/service-charge')
+  setServiceCharge(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: ServiceChargeDto,
+  ) {
+    return this.orders.setServiceCharge(user, id, body.removed);
+  }
+
+  @Post('orders/:id/reprint')
+  @HttpCode(204)
+  reprint(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string) {
+    return this.orders.logReprint(user, id);
+  }
+
+  @Can('bill.settle')
+  @Post('orders/:id/split')
+  split(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: SplitDto,
+  ) {
+    return this.orders.split(user, id, body);
+  }
+
+  @Can('order.take')
+  @Post('orders/:id/merge')
+  @HttpCode(200)
+  merge(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: MergeDto,
+  ) {
+    return this.orders.merge(user, id, body.fromId);
+  }
+
+  /** The link that shows this bill on the guest's phone. */
+  @Can('bill.settle')
+  @Get('orders/:id/share')
+  share(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string) {
+    return this.bills.share(user, id);
   }
 
   @Can('bill.settle')

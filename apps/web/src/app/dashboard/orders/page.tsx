@@ -6,6 +6,7 @@
  * - reset: filter badalne par pehle page par wapas le jaata hai
  * - StatusBadge: order ka status rang ke saath dikhata hai
  * - OrderSheet: ek order ki poori details ka panel
+ * - print: bill dobara print karta hai aur uska record rakhta hai
  * - Detail: ek jaankari ka naam aur value dikhata hai
  * - Total: total ki ek line dikhata hai
  */
@@ -228,6 +229,12 @@ function OrderSheet({ id, onClose }: { id: string | null; onClose: () => void })
   });
   const ready = order && order.id === id;
 
+  const print = (order: Order) => {
+    printHtml(billHtml(order, { ...header, copy: Boolean(order.invoice) }));
+    // the paper is out either way
+    if (order.invoice) api(`/orders/${order.id}/reprint`, { method: 'POST' }).catch(() => {});
+  };
+
   return (
     <Sheet
       open={id !== null}
@@ -237,7 +244,7 @@ function OrderSheet({ id, onClose }: { id: string | null; onClose: () => void })
       width="lg"
       footer={
         ready && (
-          <Button variant="secondary" onClick={() => printHtml(billHtml(order, header))}>
+          <Button variant="secondary" onClick={() => print(order)}>
             <Printer className="size-4" /> {order.invoice ? 'Reprint bill' : 'Print'}
           </Button>
         )

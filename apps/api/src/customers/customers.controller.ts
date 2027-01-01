@@ -12,6 +12,8 @@
  * - get: ek customer aur uske orders deta hai
  * - create: naya customer jodta hai
  * - update: customer ki details badalta hai
+ * - export: customer ka saara data deta hai, jab woh maange
+ * - remove: customer ka data mitata hai, jab woh kahe
  * - settle: udhaar ki payment likhta hai
  */
 
@@ -19,6 +21,7 @@ import {
   Body,
   Controller,
   DefaultValuePipe,
+  Delete,
   Get,
   HttpCode,
   Param,
@@ -157,6 +160,20 @@ export class CustomersController {
     @Body() body: UpdateCustomerDto,
   ) {
     return this.customers.update(user.tenantId, id, body);
+  }
+
+  /** Everything kept about one person, for when they ask for it. */
+  @Can('outlet.manage')
+  @Get(':id/export')
+  export(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string) {
+    return this.customers.export(user, id);
+  }
+
+  @Can('outlet.manage')
+  @Delete(':id')
+  @HttpCode(204)
+  remove(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string) {
+    return this.customers.remove(user, id);
   }
 
   @Can('bill.settle')

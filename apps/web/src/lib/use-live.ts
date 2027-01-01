@@ -3,6 +3,8 @@
  *
  * FUNCTIONS (kaunsa kya karta hai):
  * - useLive: outlet ke live updates sunta hai
+ * - wait: agli baar kitni der baad puchhna hai; screen shaant ho to zyada der
+ * - wake: koi screen chhue to turant puchhta hai
  * - poll: thodi-thodi der mein server se puchhta hai ki kuch badla kya
  * - connect: live stream ka connection kholta hai
  * - start: stream ya poll mein se sahi tarika chunta hai
@@ -24,10 +26,18 @@ const KEYS: Record<Exclude<Event['type'], 'ping'>, string[][]> = {
   qr: [['qr-orders']],
 };
 
+const MINUTE = 60_000;
+
 /**
  * Node uses SSE; Workers use shared invalidation markers with bounded polling.
+ * A screen where nothing happens asks less often, down to every `slowest` ms,
+ * so tills left open all night don't keep the server busy.
  */
-export function useLive(outletId: string | undefined, onEvent?: (e: Event) => void) {
+export function useLive(
+  outletId: string | undefined,
+  onEvent?: (e: Event) => void,
+  slowest = 20_000,
+) {
   const queryClient = useQueryClient();
   const handler = useRef(onEvent);
   handler.current = onEvent;
@@ -41,9 +51,26 @@ export function useLive(outletId: string | undefined, onEvent?: (e: Event) => vo
     const abort = new AbortController();
     let versions: Record<string, string> | undefined;
     let lastRefresh = Date.now();
+    let lastActive = Date.now();
+    let polling = false;
+
+    const wait = () => {
+      const quiet = Date.now() - lastActive;
+      if (quiet < 2 * MINUTE) return 5000;
+      return Math.min(quiet < 10 * MINUTE ? 10_000 : 20_000, slowest);
+    };
+    const wake = () => {
+      const slow = wait() > 5000;
+      lastActive = Date.now();
+      // someone is back at the screen: catch up now, not at the next turn
+      if (!slow || polling || closed || !versions) return;
+      clearTimeout(retry);
+      void poll();
+    };
 
     const poll = async () => {
-      let delay = 5000;
+      let delay: number | undefined;
+      polling = true;
       try {
         if (document.visibilityState === 'hidden' || !navigator.onLine) return;
         const response = await fetch(`/api/events/poll?outletId=${encodeURIComponent(outletId)}`, {
@@ -58,12 +85,13 @@ export function useLive(outletId: string | undefined, onEvent?: (e: Event) => vo
         const next = (await response.json()) as Record<string, string>;
         for (const type of Object.keys(KEYS) as Exclude<Event['type'], 'ping'>[]) {
           if (versions && next[type] !== versions[type]) {
+            lastActive = Date.now();
             for (const key of KEYS[type]) queryClient.invalidateQueries({ queryKey: key });
             handler.current?.({ type });
           }
         }
         // Recover from a missed publication or a period spent offline/backgrounded.
-        if (!versions || Date.now() - lastRefresh >= 60_000) {
+        if (!versions || Date.now() - lastRefresh >= 3 * MINUTE) {
           queryClient.invalidateQueries();
           lastRefresh = Date.now();
         }
@@ -71,7 +99,8 @@ export function useLive(outletId: string | undefined, onEvent?: (e: Event) => vo
       } catch {
         delay = 15_000;
       } finally {
-        if (!closed) retry = setTimeout(poll, delay);
+        polling = false;
+        if (!closed) retry = setTimeout(poll, delay ?? wait());
       }
     };
 
@@ -112,12 +141,18 @@ export function useLive(outletId: string | undefined, onEvent?: (e: Event) => vo
       }
     };
     void start();
+    window.addEventListener('pointerdown', wake);
+    window.addEventListener('keydown', wake);
+    document.addEventListener('visibilitychange', wake);
 
     return () => {
       closed = true;
+      window.removeEventListener('pointerdown', wake);
+      window.removeEventListener('keydown', wake);
+      document.removeEventListener('visibilitychange', wake);
       abort.abort();
       clearTimeout(retry);
       source?.close();
     };
-  }, [outletId, queryClient]);
+  }, [outletId, queryClient, slowest]);
 }
