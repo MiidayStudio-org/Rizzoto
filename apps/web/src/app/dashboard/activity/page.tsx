@@ -130,6 +130,8 @@ function describe({ action, before, after }: Entry): string {
       return `reopened bill ${(b.invoices as string[] | undefined)?.join(', ') ?? ''}${reason}`;
     case 'order.reprint':
       return `printed bill ${a.invoiceNo} again (${formatMoney(a.total as string)})`;
+    case 'order.whatsapp':
+      return `${a.status === 'SENT' ? 'sent' : 'tried to send'} bill ${a.invoiceNo} on WhatsApp to the number ending ${a.to}`;
     case 'order.service_charge_remove':
       return `removed the ${formatMoney(b.amount as string)} service charge from order #${b.orderNo}`;
     case 'order.service_charge_add':

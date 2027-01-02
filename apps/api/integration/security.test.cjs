@@ -16,6 +16,7 @@
  * - openStream: live updates ka connection kholta hai
  * - closeStream: woh connection band karta hai
  * - startApi: test ke liye API server chalata hai
+ * - startGateway: nakli WhatsApp gateway chalata hai, taaki asli message kabhi na jaye
  * - stopApi: woh server band karta hai
  * - drawer: khuli cash shift deta hai
  * - onHand: test saaman ka bacha stock deta hai
@@ -39,6 +40,7 @@ const assert = require('node:assert/strict');
 const { before, after, test } = require('node:test');
 const { spawn } = require('node:child_process');
 const { randomUUID, randomBytes } = require('node:crypto');
+const http = require('node:http');
 const net = require('node:net');
 const path = require('node:path');
 const { PrismaClient } = require('@prisma/client');
@@ -64,6 +66,11 @@ let api,
   requestNumber = 0;
 let owner, outsider, business, outletA, outletB, role, menuItem, ingredient;
 let webOrigin;
+// stands in for the WhatsApp gateway: no test ever reaches the real one
+let gateway, gatewayUrl;
+const gatewayKey = randomUUID();
+const gatewayCalls = [];
+let gatewayReply = () => ({ status: 200, body: { ok: true, sent: ['link'], skipped: [] } });
 const streams = new Set();
 
 async function until(condition, message, timeout = 10_000) {
@@ -254,6 +261,8 @@ async function startApi() {
       WEB_URL: webOrigin ?? api,
       DEV_LOGIN_CODE: '',
       RESEND_API_KEY: '',
+      WHATSAPP_URL: gatewayUrl,
+      WHATSAPP_API_KEY: gatewayKey,
     },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
@@ -277,6 +286,21 @@ async function startApi() {
   );
 }
 
+async function startGateway() {
+  gateway = http.createServer(async (req, res) => {
+    let raw = '';
+    for await (const chunk of req) raw += chunk;
+    const sent = { path: req.url, key: req.headers['x-api-key'], body: JSON.parse(raw) };
+    gatewayCalls.push(sent);
+    const { status, body, wait = 0 } = await gatewayReply(sent);
+    await new Promise((resolve) => setTimeout(resolve, wait));
+    res.writeHead(status, { 'content-type': 'application/json' });
+    res.end(typeof body === 'string' ? body : JSON.stringify(body));
+  });
+  await new Promise((resolve) => gateway.listen(0, '127.0.0.1', resolve));
+  gatewayUrl = `http://127.0.0.1:${gateway.address().port}`;
+}
+
 async function stopApi() {
   if (server && server.exitCode === null) {
     const exited = new Promise((resolve) => server.once('exit', resolve));
@@ -288,6 +312,7 @@ async function stopApi() {
 before(
   async () => {
     await db.$connect();
+    await startGateway();
     const socket = net.createServer();
     await new Promise((resolve) => socket.listen(0, '127.0.0.1', resolve));
     const port = socket.address().port;
@@ -382,6 +407,8 @@ before(
 after(async () => {
   await Promise.all([...streams].map(closeStream));
   await stopApi();
+  gateway.closeAllConnections();
+  gateway.close();
   await db.$disconnect();
 });
 
@@ -1338,6 +1365,93 @@ test('23: reprints are on record, and a bill link shows one bill and no phone nu
   const [, signature] = code.split('.');
   await request(null, 'GET', `/bill-links/${open.id}.${signature}`, undefined, 404);
   await request(null, 'GET', '/bill-links/nonsense', undefined, 404);
+});
+
+test('26: a bill goes out on WhatsApp once, only when staff send it', async () => {
+  const phone = '9812312355';
+  const billed = await billedOrder(phone);
+  const route = `/orders/${billed.id}/share/whatsapp`;
+  const outlet = (on) =>
+    request(owner, 'PATCH', `/outlets/${billed.outletId}`, { settings: { whatsappBills: on } });
+  const finished = (id = billed.id) =>
+    until(async () => {
+      const { data } = await request(owner, 'GET', `/orders/${id}/share/whatsapp`);
+      return data && data.status !== 'SENDING' ? data : null;
+    }, 'The message never finished');
+  const share = async () => (await request(owner, 'GET', `/orders/${billed.id}/share`)).data;
+
+  // off until the owner turns it on
+  assert.equal((await share()).whatsapp, false);
+  await request(owner, 'POST', route, { phone }, 400);
+  assert.equal((await request(owner, 'GET', '/whatsapp')).data.ready, true);
+  await outlet(true);
+  assert.equal((await share()).whatsapp, true);
+
+  await request(outsider, 'POST', route, { phone }, 404);
+  await request(outsider, 'GET', route, undefined, 404);
+  await request(null, 'POST', route, { phone }, 401);
+  await request(owner, 'POST', route, { phone: '12345' }, 400);
+  await request(owner, 'POST', route, { phone, link: 'https://evil.example' }, [202, 400]);
+  await until(async () => {
+    const { data } = await request(owner, 'GET', route);
+    return !data || data.status !== 'SENDING';
+  }, 'Still sending');
+  assert.ok(gatewayCalls.every((call) => !JSON.stringify(call.body).includes('evil')));
+  const open = await order();
+  await request(owner, 'POST', `/orders/${open.id}/share/whatsapp`, { phone }, 400);
+
+  // a slow gateway does not hold up the till, and a double click is one message
+  const second = await billedOrder(phone);
+  const secondRoute = `/orders/${second.id}/share/whatsapp`;
+  gatewayCalls.length = 0;
+  gatewayReply = () => ({ status: 200, body: { ok: true, sent: ['link'] }, wait: 1500 });
+  const began = Date.now();
+  const clicks = await Promise.all(
+    [1, 2, 3].map(() => request(owner, 'POST', secondRoute, { phone }, [202, 429])),
+  );
+  assert.ok(Date.now() - began < 1400, 'Sending held up the response');
+  assert.ok(clicks.some((c) => c.data.status === 'SENDING'));
+  await request(owner, 'POST', secondRoute, { phone: '9812312388' }, 409);
+  const done = await finished(second.id);
+  assert.equal(done.status, 'SENT');
+  assert.equal(done.to, '2355');
+  await request(owner, 'POST', secondRoute, { phone }, 202);
+  assert.equal(gatewayCalls.length, 1);
+  const [call] = gatewayCalls;
+  assert.equal(call.path, '/api/v1/send');
+  assert.equal(call.key, gatewayKey);
+  assert.equal(call.body.phone, `91${phone}`);
+  assert.equal(new URL(call.body.link).pathname, '/bill');
+  const invoice = await db.invoice.findFirst({ where: { orderId: second.id } });
+  assert.ok(call.body.message.includes(invoice.invoiceNo) && call.body.message.includes('₹100'));
+  assert.ok(call.body.message.length <= 800);
+
+  // what the gateway refuses is said plainly, and can be sent again
+  const third = await billedOrder(phone);
+  const thirdRoute = `/orders/${third.id}/share/whatsapp`;
+  for (const [status, body, expected, words] of [
+    [400, { ok: false, error: `${phone} is not on WhatsApp` }, 'FAILED', /may not be on WhatsApp/],
+    [401, { ok: false, error: 'bad key' }, 'FAILED', /not working/],
+    [429, { ok: false, error: 'limit' }, 'FAILED', /few minutes/],
+    [503, { ok: false, error: 'not connected' }, 'FAILED', /not working/],
+    [504, '<html>proxy</html>', 'UNKNOWN', null],
+  ]) {
+    gatewayReply = () => ({ status, body });
+    await request(owner, 'POST', thirdRoute, { phone }, 202);
+    const result = await finished(third.id);
+    assert.equal(result.status, expected, `gateway ${status}`);
+    if (words) assert.match(result.error, words);
+  }
+  // no retries of its own
+  assert.equal(gatewayCalls.length, 6);
+
+  // sending never touched the bill, and neither key nor number is in the log or the record
+  const after = (await request(owner, 'GET', `/orders/${third.id}`)).data;
+  assert.equal(after.status, 'BILLED');
+  const rows = await db.auditLog.findMany({ where: { action: 'order.whatsapp' } });
+  assert.ok(!JSON.stringify(rows).includes(phone));
+  assert.ok(!logs.includes(gatewayKey) && !logs.includes(phone));
+  await outlet(false);
 });
 
 test('24: a customer can be exported and removed, and their sales stay', async () => {

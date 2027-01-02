@@ -3,4 +3,7 @@ DATABASE_URL=postgresql://security_test:security_test_local@127.0.0.1:15439/rizz
 WEB_URL=http://localhost:3000
 OTP_SECRET=local-only-replace-with-a-random-production-secret
 RESEND_API_KEY=re_local_no_delivery
+# the tests answer here themselves; the real gateway is never called
+WHATSAPP_URL=http://127.0.0.1:8791
+WHATSAPP_API_KEY=local-test-only
 MAIL_FROM=Rizzoto <login@example.invalid>

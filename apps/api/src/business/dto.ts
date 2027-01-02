@@ -148,6 +148,10 @@ export class OutletSettingsDto {
   qrOrders?: boolean;
 
   @IsOptional()
+  @IsBoolean()
+  whatsappBills?: boolean;
+
+  @IsOptional()
   @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
   @Max(100)

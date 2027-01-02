@@ -8,6 +8,7 @@
 import { Module } from '@nestjs/common';
 import { InventoryModule } from '../inventory/inventory.module';
 import { PmsModule } from '../pms/pms.module';
+import { BillMessagesService } from './bill-messages.service';
 import { OrdersController } from './orders.controller';
 import { OrdersService } from './orders.service';
 import { PosMenuService } from './pos-menu.service';
@@ -17,7 +18,7 @@ import { SharedBillsService } from './shared-bills.service';
 @Module({
   imports: [InventoryModule, PmsModule],
   controllers: [OrdersController, SharedBillsController],
-  providers: [OrdersService, PosMenuService, SharedBillsService],
+  providers: [OrdersService, PosMenuService, SharedBillsService, BillMessagesService],
   exports: [OrdersService, PosMenuService],
 })
 export class OrdersModule {}

@@ -98,6 +98,13 @@ with a real Resend key and verified sender.
    pnpm --filter api exec wrangler secret put MAIL_FROM
    ```
 
+   Optional, for the Send button on a bill's WhatsApp popup (each outlet also turns
+   it on in its settings). `WHATSAPP_URL` is already in `wrangler.jsonc`:
+
+   ```powershell
+   pnpm --filter api exec wrangler secret put WHATSAPP_API_KEY
+   ```
+
    Use a random 32+ character OTP secret, the existing production secret if
    retaining outstanding OTPs, and a verified Resend sender. `WEB_URL` is the
    exact web origin in `wrangler.jsonc`. Do not configure `DEV_LOGIN_CODE`.

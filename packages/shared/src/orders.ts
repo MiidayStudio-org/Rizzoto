@@ -40,6 +40,8 @@ export type OutletSettings = {
   printKot: boolean;
   /** guests may order from the QR code on their table */
   qrOrders: boolean;
+  /** staff may send the bill's link to the guest from the POS, over the WhatsApp gateway */
+  whatsappBills: boolean;
   /** the most staff may take off a bill without a manager */
   maxDiscountPercent: number;
   /** paper width of the bill and kitchen printers, in mm */
@@ -55,6 +57,7 @@ export const DEFAULT_OUTLET_SETTINGS: OutletSettings = {
   billFooter: 'Thank you, visit again',
   printKot: true,
   qrOrders: true,
+  whatsappBills: false,
   maxDiscountPercent: 10,
   billPaper: 80,
   kotPaper: 80,

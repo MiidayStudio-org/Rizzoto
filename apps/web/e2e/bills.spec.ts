@@ -1,6 +1,6 @@
 /*
  * YEH FILE KYA KARTI HAI: Browser tests: service charge hatana, bill baantna, table jodna, bill ka
- *   link, station ke printer, Hindi, Excel se menu aur reports.
+ *   link, WhatsApp par Send, station ke printer, Hindi, Excel se menu aur reports.
  *
  * FUNCTIONS (kaunsa kya karta hai):
  * - prints: ab tak print hui parchiyan deta hai
@@ -10,6 +10,7 @@
  * - addDosa: order mein Masala Dosa jodta hai
  */
 
+import http from 'node:http';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { setUp } from './qr-setup';
@@ -100,6 +101,79 @@ test('service charge comes off a printed bill, and reprints are marked', async (
   await page.getByText('Bills printed again').click();
   await expect(page.getByRole('listitem').getByText(/QR Owner/)).toBeVisible();
   await page.screenshot({ path: 'test-results/day-summary.png', fullPage: true });
+});
+
+test('staff send a bill on WhatsApp from the POS', async ({ page }) => {
+  // the API must be told to send here: a stand-in, so no real message ever goes
+  const url = process.env.WHATSAPP_URL;
+  test.skip(!url, 'The API runs without a WhatsApp gateway');
+  const calls: { phone: string; link: string }[] = [];
+  let answer = { status: 200, body: { ok: true, sent: ['link'], skipped: [] } as object };
+  const gateway = http.createServer(async (req, res) => {
+    let raw = '';
+    for await (const chunk of req) raw += chunk;
+    calls.push(JSON.parse(raw));
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    res.writeHead(answer.status, { 'content-type': 'application/json' });
+    res.end(JSON.stringify(answer.body));
+  });
+  await new Promise<void>((resolve) =>
+    gateway.listen(Number(new URL(url!).port), '127.0.0.1', resolve),
+  );
+  try {
+    await openPos(page);
+    const bill = async (table: string) => {
+      await page.getByRole('button', { name: `Table ${table}, free` }).click();
+      await addDosa(page);
+      await page.getByRole('button', { name: 'Bill', exact: true }).click();
+      await expect
+        .poll(async () => (await prints(page)).filter((p) => p.kind === 'bill').length)
+        .toBeGreaterThan(0);
+    };
+    const send = () => dialog(page).getByRole('button', { name: 'Send', exact: true });
+    await bill('T1');
+    // off until the owner turns it on: only the old way is there
+    await menu(page, 'Send on WhatsApp');
+    await expect(dialog(page).getByRole('link', { name: /Open WhatsApp/ })).toBeVisible();
+    await expect(send()).toBeHidden();
+
+    await page.goto('/dashboard/settings');
+    await page.getByRole('button', { name: /\d+ tables/ }).click();
+    await dialog(page).getByText('Send bills on WhatsApp').click();
+    await page.screenshot({ path: 'test-results/whatsapp-setting.png' });
+    await dialog(page).getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByText('Outlet saved')).toBeVisible();
+
+    await page.goto('/pos');
+    await page.getByRole('button', { name: /^Table T1/ }).click();
+    await menu(page, 'Send on WhatsApp');
+    await expect(send()).toBeDisabled();
+    await dialog(page)
+      .getByLabel(/mobile number/)
+      .fill('9876512345');
+    answer = { status: 400, body: { ok: false, error: 'not on WhatsApp' } };
+    await send().click();
+    await expect(dialog(page).getByText(/can take a minute/)).toBeVisible();
+    await expect(dialog(page).getByText(/It may not be on WhatsApp/)).toBeVisible();
+    await expect(page.getByText(/No internet|offline/i)).toBeHidden();
+    await page.screenshot({ path: 'test-results/whatsapp-failed.png' });
+
+    answer = { status: 200, body: { ok: true, sent: ['link'], skipped: [] } };
+    await send().dblclick();
+    await expect(dialog(page).getByText(/Sent to the number ending 2345/)).toBeVisible();
+    await page.screenshot({ path: 'test-results/whatsapp-sent.png' });
+    expect(calls).toHaveLength(2);
+    expect(calls[1].phone).toBe('919876512345');
+    await expect(dialog(page).getByRole('link', { name: /Open WhatsApp/ })).toBeVisible();
+
+    await page.goto('/dashboard/activity');
+    await expect(
+      page.getByText(/sent bill .* on WhatsApp to the number ending 2345/),
+    ).toBeVisible();
+  } finally {
+    gateway.closeAllConnections();
+    gateway.close();
+  }
 });
 
 test('service charge comes off an open order without internet too', async ({ page, context }) => {

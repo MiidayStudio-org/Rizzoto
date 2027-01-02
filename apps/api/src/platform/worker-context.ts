@@ -7,6 +7,7 @@
  * - workerContext: abhi ki request ka context deta hai
  * - withWorkerContext: context ke saath kaam chalata hai aur baad mein database connection band
  *     karta hai
+ * - inBackground: jawab dene ke baad bhi chalne wala kaam shuru karta hai
  * - objectStub: naam se Durable Object tak pahunchta hai
  * - databaseUrl: Hyperdrive ya normal database ka address deta hai
  * - requestDatabase: is request ka database connection banata ya wapas deta hai
@@ -36,6 +37,9 @@ export interface WorkerBindings {
   OTP_SECRET: string;
   RESEND_API_KEY: string;
   MAIL_FROM: string;
+  /** Optional: without both, bills cannot be sent from the server on WhatsApp. */
+  WHATSAPP_URL?: string;
+  WHATSAPP_API_KEY?: string;
   NODE_ENV?: string;
   /**
    * Region for newly created Durable Objects, e.g. "oc" for a Sydney database.
@@ -74,6 +78,14 @@ export async function withWorkerContext<T>(
       }
     }
   });
+}
+
+/** Work that goes on after the response, with a database connection of its own. */
+export function inBackground(run: () => Promise<void>) {
+  const context = workerContext();
+  if (!context) return void run();
+  const { env, waitUntil } = context;
+  waitUntil(withWorkerContext({ env, waitUntil }, run));
 }
 
 /** Stub for a named object, created near the database when a hint is configured. */

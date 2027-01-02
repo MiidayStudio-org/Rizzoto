@@ -68,6 +68,25 @@ export const HINDI: Record<string, string> = {
     'इसी डिवाइस पर WhatsApp खुलेगा, मैसेज तैयार रहेगा। भेजना आपको है।',
   'Guest’s mobile number': 'मेहमान का मोबाइल नंबर',
   'Empty: pick the chat in WhatsApp': 'खाली छोड़ें तो WhatsApp में चैट चुनें',
+  Send: 'भेजें',
+  'The guest gets a message with the link to this bill.':
+    'मेहमान को इस बिल के लिंक वाला मैसेज जाएगा।',
+  'Sending can take a minute. You can close this and keep billing.':
+    'भेजने में एक मिनट लग सकता है। इसे बंद करके बिलिंग जारी रख सकते हैं।',
+  'Sent to the number ending {0}, {1}': '{0} पर खत्म होने वाले नंबर पर भेजा गया, {1}',
+  'Not sent to the number ending {0}.': '{0} पर खत्म होने वाले नंबर पर नहीं गया।',
+  'No answer for the number ending {0}. The message may have gone: check on WhatsApp before you send it again.':
+    '{0} पर खत्म होने वाले नंबर का जवाब नहीं आया। मैसेज शायद चला गया हो: दोबारा भेजने से पहले WhatsApp पर देख लें।',
+  'Check the number. It may not be on WhatsApp.': 'नंबर जाँचें। शायद यह WhatsApp पर नहीं है।',
+  'Too many WhatsApp messages just now. Try again in a few minutes.':
+    'अभी बहुत ज़्यादा WhatsApp मैसेज जा चुके हैं। कुछ मिनट बाद कोशिश करें।',
+  'WhatsApp sending is not working right now. Use “Open WhatsApp” instead.':
+    'अभी WhatsApp से भेजना काम नहीं कर रहा। “WhatsApp खोलें” दबाएँ।',
+  'Sending bills on WhatsApp is turned off': 'WhatsApp पर बिल भेजना बंद है',
+  'Other bills are being sent. Try again in a minute.':
+    'दूसरे बिल भेजे जा रहे हैं। एक मिनट बाद कोशिश करें।',
+  'This bill is already being sent. Wait for it to finish.':
+    'यह बिल अभी भेजा जा रहा है। पूरा होने तक रुकें।',
   'Open WhatsApp': 'WhatsApp खोलें',
   'Copy link': 'लिंक कॉपी करें',
   'Link copied': 'लिंक कॉपी हो गया',

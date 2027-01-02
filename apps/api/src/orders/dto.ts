@@ -15,6 +15,7 @@
  * - class SplitItemDto: alag bill mein jaane wali ek dish aur uski quantity
  * - class SplitDto: alag bill ka data
  * - class MergeDto: kis order ko jodna hai
+ * - class PhoneDto: guest ka mobile number, jis par bill bhejna hai
  * - class PaymentDto: ek payment ka data
  * - class BillDto: bill ka data; offline till apna invoice number bhejta hai
  * - class PayDto: saari payments aur tip ka data
@@ -246,6 +247,12 @@ export class SplitDto {
 export class MergeDto {
   @IsUUID()
   fromId: string;
+}
+
+export class PhoneDto {
+  @Transform(trim)
+  @Matches(/^[6-9]\d{9}$/, { message: 'Enter a 10 digit mobile number' })
+  phone: string;
 }
 
 export class PaymentDto {

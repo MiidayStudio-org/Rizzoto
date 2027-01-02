@@ -40,6 +40,10 @@ function initialize(env: WorkerBindings) {
     ] as const) {
       process.env[name] = env[name];
     }
+    for (const name of ['WHATSAPP_URL', 'WHATSAPP_API_KEY'] as const) {
+      // an unset one assigned here would become the text "undefined"
+      if (env[name]) process.env[name] = env[name];
+    }
     process.env.DATABASE_URL = databaseUrl(env);
     const { createApplication } = await import('./bootstrap');
     const app = await createApplication(true);

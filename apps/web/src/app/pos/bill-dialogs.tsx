@@ -6,15 +6,17 @@
  * - SplitDialog: bill ko barabar ya dish ke hisaab se baantne ka popup
  * - move: alag bill mein jaane wali quantity badalta hai
  * - JoinDialog: doosri table ka order is order mein jodne ka popup
- * - SendBillDialog: bill ka link WhatsApp par bhejne ka popup
+ * - SendBillDialog: bill ka link WhatsApp par bhejne ka popup; outlet mein chalu ho to seedha Send,
+ *     warna WhatsApp kholkar
  * - copy: link copy karta hai
+ * - SendStatus: message gaya, ja raha hai, ya kyun nahi gaya, yeh dikhata hai
  */
 
 'use client';
 
-import { formatMoney, ORDER_TYPES } from '@pos/shared';
-import { useQuery } from '@tanstack/react-query';
-import { Copy, MessageCircle, Minus, Plus } from 'lucide-react';
+import { type BillMessage, formatMoney, ORDER_TYPES } from '@pos/shared';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Check, Copy, MessageCircle, Minus, Plus, Send } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -23,6 +25,7 @@ import { Sheet } from '@/components/ui/sheet';
 import { Spinner } from '@/components/ui/spinner';
 import { Tabs } from '@/components/ui/tabs';
 import { api, errorMessage } from '@/lib/api';
+import { cn } from '@/lib/cn';
 import { t } from '@/lib/lang';
 import type { Order, OrderItem } from '@/lib/pos-types';
 
@@ -239,16 +242,35 @@ export function SendBillDialog({
   open: boolean;
   onClose: () => void;
 }) {
+  const queryClient = useQueryClient();
   const [phone, setPhone] = useState('');
-  useEffect(() => {
-    if (open) setPhone(order.customerPhone ?? '');
-  }, [open]);
   const link = useQuery({
     queryKey: ['bill-link', order.id],
-    queryFn: () => api<{ url: string }>(`/orders/${order.id}/share`),
+    queryFn: () => api<{ url: string; whatsapp: boolean }>(`/orders/${order.id}/share`),
     enabled: open && Boolean(order.invoice),
-    staleTime: Infinity,
+    // the address never changes, but the owner can turn sending on or off
+    staleTime: 60_000,
   });
+  const canSend = link.data?.whatsapp ?? false;
+  const path = `/orders/${order.id}/share/whatsapp`;
+  const sent = useQuery({
+    queryKey: ['bill-message', order.id],
+    queryFn: () => api<BillMessage | null>(path),
+    enabled: open && canSend,
+    refetchInterval: (query) => (query.state.data?.status === 'SENDING' ? 2500 : false),
+  });
+  const send = useMutation({
+    mutationFn: () => api<BillMessage>(path, { method: 'POST', body: { phone } }),
+    onMutate: () => queryClient.cancelQueries({ queryKey: ['bill-message', order.id] }),
+    onSuccess: (message) => queryClient.setQueryData(['bill-message', order.id], message),
+  });
+  useEffect(() => {
+    if (!open) return;
+    setPhone(order.customerPhone ?? '');
+    send.reset();
+  }, [open]);
+  const sending = send.isPending || sent.data?.status === 'SENDING';
+  const validPhone = /^[6-9]\d{9}$/.test(phone);
   const url = link.data?.url;
   const text = `${business}: your bill of ${formatMoney(order.grandTotal)}. ${url}`;
 
@@ -266,7 +288,11 @@ export function SendBillDialog({
       open={open}
       onClose={onClose}
       title={t('Send bill on WhatsApp')}
-      description={t('Opens WhatsApp on this device with the message ready. You press send.')}
+      description={
+        canSend
+          ? t('The guest gets a message with the link to this bill.')
+          : t('Opens WhatsApp on this device with the message ready. You press send.')
+      }
     >
       {link.isError ? (
         <p role="alert" className="text-[13px] text-danger">
@@ -280,8 +306,8 @@ export function SendBillDialog({
         <div className="space-y-5">
           <Field
             label={t('Guest’s mobile number')}
-            optional
-            hint={t('Empty: pick the chat in WhatsApp')}
+            optional={!canSend}
+            hint={canSend ? undefined : t('Empty: pick the chat in WhatsApp')}
           >
             {(id) => (
               <Input
@@ -289,17 +315,43 @@ export function SendBillDialog({
                 value={phone}
                 inputMode="numeric"
                 className="tabular"
-                onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                disabled={sending}
+                onChange={(e) => {
+                  send.reset();
+                  setPhone(e.target.value.replace(/\D/g, '').slice(0, 10));
+                }}
               />
             )}
           </Field>
+          {canSend && (
+            <div className="space-y-3">
+              <Button
+                size="lg"
+                className="w-full"
+                loading={sending}
+                disabled={!validPhone || sent.isPending}
+                onClick={() => send.mutate()}
+              >
+                <Send className="size-4" /> {t('Send')}
+              </Button>
+              <SendStatus
+                message={send.isPending || send.isError ? null : (sent.data ?? null)}
+                error={send.error}
+              />
+            </div>
+          )}
           <div className="flex gap-2">
             <a
               href={`https://wa.me/${phone.length === 10 ? `91${phone}` : ''}?text=${encodeURIComponent(text)}`}
               target="_blank"
               rel="noopener noreferrer"
               onClick={onClose}
-              className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-ink text-sm font-medium text-on-ink hover:bg-ink/85"
+              className={cn(
+                'inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl text-sm font-medium',
+                canSend
+                  ? 'border border-line-strong hover:bg-ink/[0.04]'
+                  : 'bg-ink text-on-ink hover:bg-ink/85',
+              )}
             >
               <MessageCircle className="size-4" /> {t('Open WhatsApp')}
             </a>
@@ -313,5 +365,43 @@ export function SendBillDialog({
         </div>
       )}
     </Sheet>
+  );
+}
+
+/** How the last message about this bill went. */
+function SendStatus({ message, error }: { message: BillMessage | null; error: Error | null }) {
+  if (error)
+    return (
+      <p role="alert" className="text-[13px] text-danger">
+        {t(errorMessage(error))}
+      </p>
+    );
+  if (!message) return null;
+  const { status, to } = message;
+  const time = new Date(message.at).toLocaleString('en-IN', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  });
+  if (status === 'SENDING')
+    return (
+      <p role="status" className="text-[13px] text-ink-soft">
+        {t('Sending can take a minute. You can close this and keep billing.')}
+      </p>
+    );
+  if (status === 'SENT')
+    return (
+      <p role="status" className="flex items-center gap-1.5 text-[13px] text-veg">
+        <Check className="size-4 shrink-0" /> {t('Sent to the number ending {0}, {1}', to, time)}
+      </p>
+    );
+  return (
+    <p role="alert" className="text-[13px] text-danger">
+      {status === 'UNKNOWN'
+        ? t(
+            'No answer for the number ending {0}. The message may have gone: check on WhatsApp before you send it again.',
+            to,
+          )
+        : t('Not sent to the number ending {0}.', to) + ' ' + t(message.error ?? '')}
+    </p>
   );
 }

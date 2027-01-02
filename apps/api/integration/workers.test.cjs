@@ -8,6 +8,7 @@
 
 const assert = require('node:assert/strict');
 const { test, before, after } = require('node:test');
+const http = require('node:http');
 const { randomUUID, randomBytes, createHash } = require('node:crypto');
 const { PrismaClient } = require('@prisma/client');
 const bcrypt = require('bcryptjs');
@@ -289,6 +290,80 @@ test('a guest orders by QR without signing in and the till is told at once', asy
   assert.equal(call.data.calls.WAITER, 'WAITING');
   const { calls } = (await request('GET', `/qr-orders?outletId=${outletId}`)).data;
   assert.equal((await request('POST', `/table-calls/${calls[0].id}/done`)).status, 204);
+});
+
+test('a bill is sent on WhatsApp after the response, with its own database connection', async () => {
+  // .dev.vars points WHATSAPP_URL here
+  const calls = [];
+  const gateway = http.createServer(async (req, res) => {
+    let raw = '';
+    for await (const chunk of req) raw += chunk;
+    calls.push({ key: req.headers['x-api-key'], body: JSON.parse(raw) });
+    await new Promise((resolve) => setTimeout(resolve, 7000));
+    res.writeHead(200, { 'content-type': 'application/json' });
+    res.end(JSON.stringify({ ok: true, sent: ['link'], skipped: [] }));
+  });
+  await new Promise((resolve) => gateway.listen(8791, '127.0.0.1', resolve));
+  try {
+    const { tenant, outlet, user } = owner;
+    await db.outlet.update({
+      where: { id: outlet.id },
+      data: { settings: { ...outlet.settings, whatsappBills: true } },
+    });
+    const day = new Date(new Date().toISOString().slice(0, 10));
+    const order = await db.order.create({
+      data: {
+        tenantId: tenant.id,
+        outletId: outlet.id,
+        orderNo: `WA-${run}`,
+        businessDate: day,
+        type: 'COUNTER',
+        status: 'BILLED',
+        createdById: user.id,
+        grandTotal: 1187,
+      },
+    });
+    await db.invoice.create({
+      data: {
+        tenantId: tenant.id,
+        outletId: outlet.id,
+        orderId: order.id,
+        invoiceNo: `WA/${run}`,
+        series: 'WA',
+        financialYear: '26-27',
+        businessDate: day,
+        subtotal: 1187,
+        discountTotal: 0,
+        serviceCharge: 0,
+        taxTotal: 0,
+        roundOff: 0,
+        grandTotal: 1187,
+      },
+    });
+    const route = `/orders/${order.id}/share/whatsapp`;
+    const began = Date.now();
+    const started = await request('POST', route, { phone: '9812312312' });
+    assert.equal(started.status, 202, JSON.stringify(started.data));
+    assert.equal(started.data.status, 'SENDING');
+    assert.ok(Date.now() - began < 6000);
+    let last;
+    for (let i = 0; i < 40; i++) {
+      last = (await request('GET', route)).data;
+      if (last.status !== 'SENDING') break;
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    }
+    assert.equal(last.status, 'SENT');
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].body.phone, '919812312312');
+    assert.ok(calls[0].key);
+  } finally {
+    gateway.closeAllConnections();
+    gateway.close();
+    await db.invoice.deleteMany({ where: { invoiceNo: `WA/${run}` } });
+    await db.auditLog.deleteMany({
+      where: { action: 'order.whatsapp', tenantId: { in: tenants } },
+    });
+  }
 });
 
 test('outlet invalidations are visible to a different session and API shard', async () => {

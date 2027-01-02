@@ -22,6 +22,8 @@
  * - split: order ke do bill banata hai
  * - merge: do orders ko jodta hai
  * - share: guest ko bhejne wale bill ka link deta hai
+ * - sendOnWhatsapp: bill ka link guest ke WhatsApp par bhejna shuru karta hai
+ * - whatsappStatus: batata hai ki bill ka message gaya ya nahi
  * - bill: final bill banata hai
  * - reopen: bill wapas kholta hai
  * - pay: payment leta hai
@@ -48,6 +50,7 @@ import {
   Put,
   Query,
 } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { OrderStatus } from '@prisma/client';
 import { ChargeRoomDto } from '../pms/dto';
 import { AuthUser, Can, CurrentUser } from '../auth/decorators';
@@ -60,6 +63,7 @@ import {
   MergeDto,
   OptionalReasonDto,
   PayDto,
+  PhoneDto,
   ReasonDto,
   ServiceChargeDto,
   SplitDto,
@@ -67,6 +71,7 @@ import {
   UpdateOrderDto,
 } from './dto';
 import { isDay } from '../common/dates';
+import { BillMessagesService } from './bill-messages.service';
 import { OrdersService } from './orders.service';
 import { SharedBillsService } from './shared-bills.service';
 import { PosMenuService } from './pos-menu.service';
@@ -77,6 +82,7 @@ export class OrdersController {
     private orders: OrdersService,
     private posMenu: PosMenuService,
     private bills: SharedBillsService,
+    private messages: BillMessagesService,
   ) {}
 
   @Get('pos/menu')
@@ -245,6 +251,25 @@ export class OrdersController {
   @Get('orders/:id/share')
   share(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string) {
     return this.bills.share(user, id);
+  }
+
+  /** Starts sending and answers at once; the GET below says how it went. */
+  @Can('bill.settle')
+  @Throttle({ default: { ttl: 60_000, limit: 20 } })
+  @Post('orders/:id/share/whatsapp')
+  @HttpCode(202)
+  sendOnWhatsapp(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: PhoneDto,
+  ) {
+    return this.messages.send(user, id, body.phone);
+  }
+
+  @Can('bill.settle')
+  @Get('orders/:id/share/whatsapp')
+  whatsappStatus(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string) {
+    return this.messages.latest(user, id);
   }
 
   @Can('bill.settle')

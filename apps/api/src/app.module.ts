@@ -33,6 +33,7 @@ import { ReportsModule } from './reports/reports.module';
 import { ShiftsModule } from './shifts/shifts.module';
 import { StaffModule } from './staff/staff.module';
 import { TablesModule } from './tables/tables.module';
+import { WhatsappModule } from './whatsapp/whatsapp.module';
 import { WorkerRateLimitStorage } from './platform/rate-limit';
 
 @Module({
@@ -50,6 +51,7 @@ import { WorkerRateLimitStorage } from './platform/rate-limit';
     PrismaModule,
     PmsModule,
     MailModule,
+    WhatsappModule,
     EventsModule,
     AuditModule,
     AuthModule,

@@ -15,6 +15,7 @@ import { outletSettings, type SharedBill } from '@pos/shared';
 import { AuthUser } from '../auth/decorators';
 import { hmac, safeEqual } from '../common/crypto';
 import { PrismaService } from '../prisma/prisma.service';
+import { WhatsappService } from '../whatsapp/whatsapp.service';
 import { OrdersService } from './orders.service';
 
 /** Long enough to settle a complaint or claim an expense. */
@@ -27,13 +28,22 @@ export class SharedBillsService {
     private prisma: PrismaService,
     private orders: OrdersService,
     private config: ConfigService,
+    private whatsapp: WhatsappService,
   ) {}
 
   async share(user: AuthUser, orderId: string) {
     const order = await this.orders.get(user, orderId);
     if (!order.invoice) throw new BadRequestException('Print the bill first');
     const code = `${order.id}.${this.code(order.id)}`;
-    return { url: new URL(`/bill?c=${code}`, process.env.WEB_URL || 'http://localhost:3000').href };
+    const outlet = await this.prisma.outlet.findFirstOrThrow({
+      where: { id: order.outletId, tenantId: user.tenantId },
+      select: { settings: true },
+    });
+    return {
+      url: new URL(`/bill?c=${code}`, process.env.WEB_URL || 'http://localhost:3000').href,
+      /** whether staff may send it from here, not only open WhatsApp */
+      whatsapp: this.whatsapp.ready && outletSettings(outlet.settings).whatsappBills,
+    };
   }
 
   async open(link: string): Promise<SharedBill> {

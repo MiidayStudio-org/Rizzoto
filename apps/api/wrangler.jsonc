@@ -23,6 +23,8 @@
   "vars": {
     "NODE_ENV": "production",
     "WEB_URL": "https://rizzoto.miidaystudio.online",
+    // Sends bills on WhatsApp. Stays off until the WHATSAPP_API_KEY secret is set.
+    "WHATSAPP_URL": "https://whatsapp.miidaystudio.online",
     // Durable Objects start near the Supabase database (ap-south-1, Mumbai).
     // Change with the database region: apac, oc, weur, enam, ...
     "DO_LOCATION_HINT": "apac",

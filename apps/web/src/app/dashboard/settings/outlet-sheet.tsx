@@ -1,6 +1,6 @@
 /*
  * YEH FILE KYA KARTI HAI: Outlet ki details aur settings ka panel: service charge, discount limit,
- *   bill footer, KOT print.
+ *   bill footer, KOT print, WhatsApp par bill.
  *
  * FUNCTIONS (kaunsa kya karta hai):
  * - settingsForm: saved settings ko form ke liye taiyaar karta hai
@@ -16,7 +16,7 @@ import {
   outletSettings,
   type PaperWidth,
 } from '@pos/shared';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -46,6 +46,7 @@ const empty = {
   billFooter: DEFAULT_OUTLET_SETTINGS.billFooter,
   printKot: true,
   qrOrders: true,
+  whatsappBills: false,
 };
 
 function settingsForm(outlet: Outlet) {
@@ -59,6 +60,7 @@ function settingsForm(outlet: Outlet) {
     billFooter: s.billFooter,
     printKot: s.printKot,
     qrOrders: s.qrOrders,
+    whatsappBills: s.whatsappBills,
   };
 }
 
@@ -72,6 +74,11 @@ export function OutletSheet({
   const queryClient = useQueryClient();
   const existing = outlet && outlet !== 'new' ? outlet : null;
   const [form, setForm] = useState(empty);
+  const whatsapp = useQuery({
+    queryKey: ['whatsapp'],
+    queryFn: () => api<{ ready: boolean }>('/whatsapp'),
+    enabled: Boolean(existing),
+  });
 
   useEffect(() => {
     if (!outlet) return;
@@ -111,6 +118,7 @@ export function OutletSheet({
         billFooter,
         printKot,
         qrOrders,
+        whatsappBills,
         ...fields
       } = form;
       const body = {
@@ -136,6 +144,7 @@ export function OutletSheet({
                 billFooter: billFooter.trim(),
                 printKot,
                 qrOrders,
+                whatsappBills,
               },
             },
           })
@@ -383,6 +392,20 @@ export function OutletSheet({
               </span>
               <Switch checked={form.qrOrders} onChange={(v) => setForm({ ...form, qrOrders: v })} />
             </label>
+            {whatsapp.data?.ready && (
+              <label className="flex items-center justify-between gap-4">
+                <span>
+                  <span className="block text-[13px]">Send bills on WhatsApp</span>
+                  <span className="block text-xs text-ink-faint">
+                    Adds a Send button to the bill. Nothing goes until staff press it
+                  </span>
+                </span>
+                <Switch
+                  checked={form.whatsappBills}
+                  onChange={(v) => setForm({ ...form, whatsappBills: v })}
+                />
+              </label>
+            )}
           </div>
         )}
 

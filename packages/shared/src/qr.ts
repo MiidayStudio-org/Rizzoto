@@ -47,6 +47,15 @@ export type QrMenu = {
   items: PosItem[];
 };
 
+/** How sending a bill on WhatsApp went. UNKNOWN: no clear answer, it may have gone. */
+export type BillMessage = {
+  status: 'SENDING' | 'SENT' | 'FAILED' | 'UNKNOWN';
+  /** last four digits of the number */
+  to: string;
+  error: string | null;
+  at: string;
+};
+
 /** A bill opened from the link sent to the guest. */
 export type SharedBill = {
   business: string;
