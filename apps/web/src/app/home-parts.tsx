@@ -1,187 +1,122 @@
 /*
- * YEH FILE KYA KARTI HAI: Website ke pehle page ke animation wale hisse.
+ * YEH FILE KYA KARTI HAI: Website ke pehle page ke dikhne wale hisse: app ki tasveerein aur namoone
+ *   ka bill.
  *
  * FUNCTIONS (kaunsa kya karta hai):
- * - Reveal: scroll karne par content ko dheere se dikhata hai
- * - BillPreview: namoone ka bill dikhata hai jo scroll ke saath hilta hai
- * - Steps: Rizzoto kaise kaam karta hai, uske kadam dikhata hai
+ * - Shot: app ki asli tasveer dikhata hai; light aur dark theme ki alag tasveer hai
+ * - Phone: phone ke frame mein Shot dikhata hai
+ * - Receipt: namoone ka chhapa hua bill dikhata hai
  */
 
-'use client';
+import { calculateBill } from '@pos/shared';
+import { cn } from '@/lib/cn';
 
-import { useScroll, useTransform } from 'motion/react';
-import * as m from 'motion/react-m';
-import { useRef } from 'react';
-import { FoodMark } from '@/components/ui/misc';
-
-export function Reveal({
-  children,
-  delay = 0,
+/** A screen of the app, from public/shots. Only the one for the current theme is downloaded. */
+export function Shot({
+  name,
+  alt,
+  size = [1920, 1200],
   className,
 }: {
-  children: React.ReactNode;
-  delay?: number;
+  name: string;
+  alt: string;
+  size?: [width: number, height: number];
   className?: string;
 }) {
+  const [width, height] = size;
   return (
-    <m.div
-      className={className}
-      initial={{ opacity: 0, y: 24 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: '-60px' }}
-      transition={{ duration: 0.7, delay, ease: [0.22, 1, 0.36, 1] }}
-    >
-      {children}
-    </m.div>
+    <>
+      <img
+        src={`/shots/${name}-light.webp`}
+        alt={alt}
+        width={width}
+        height={height}
+        loading="lazy"
+        className={cn('block h-auto w-full dark:hidden', className)}
+      />
+      <img
+        src={`/shots/${name}-dark.webp`}
+        alt={alt}
+        width={width}
+        height={height}
+        loading="lazy"
+        className={cn('hidden h-auto w-full dark:block', className)}
+      />
+    </>
   );
 }
 
-const LINES = [
-  { name: 'Paneer Tikka', note: 'Full', qty: 1, price: 280, type: 'VEG' as const },
-  { name: 'Dal Makhani', note: '', qty: 2, price: 220, type: 'VEG' as const },
-  { name: 'Butter Naan', note: '', qty: 4, price: 50, type: 'VEG' as const },
-  { name: 'Chicken Biryani', note: 'Half', qty: 1, price: 210, type: 'NON_VEG' as const },
-];
-
-export function BillPreview() {
-  const ref = useRef<HTMLDivElement>(null);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'end start'] });
-  const billY = useTransform(scrollYProgress, [0, 1], [30, -40]);
-  const kotY = useTransform(scrollYProgress, [0, 1], [60, -90]);
-  const kotRotate = useTransform(scrollYProgress, [0, 1], [4, -2]);
-
-  const subtotal = LINES.reduce((sum, l) => sum + l.qty * l.price, 0);
-  const gst = Math.round(subtotal * 0.05 * 100) / 100;
-
+export function Phone({ name, alt }: { name: string; alt: string }) {
   return (
-    <div ref={ref} className="relative mx-auto w-full max-w-[380px] pb-10">
-      <m.div
-        style={{ y: kotY, rotate: kotRotate }}
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: 0.5, duration: 0.6 }}
-        className="absolute -top-20 -right-2 z-10 w-44 rounded-xl border border-line bg-card p-4 font-mono text-[11px] shadow-xl shadow-black/[0.06] will-change-transform sm:-right-12"
-      >
-        <p className="flex justify-between text-ink-faint">
-          <span>KOT #17</span>
-          <span>T4</span>
-        </p>
-        <div className="mt-2 space-y-1 border-t border-dashed border-line pt-2">
-          <p>2 × Dal Makhani</p>
-          <p>4 × Butter Naan</p>
-          <p className="text-ink-faint">less oil</p>
-        </div>
-      </m.div>
-
-      {/* outer layer follows the scroll, inner one handles the entrance */}
-      <m.div style={{ y: billY }} className="will-change-transform">
-        <m.div
-          initial={{ opacity: 0, y: 40 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
-          className="rounded-2xl border border-line bg-card p-6 shadow-2xl shadow-black/[0.06]"
-        >
-          <div className="text-center">
-            <p className="text-sm font-semibold">Sharma Dhaba</p>
-            <p className="mt-0.5 text-[11px] text-ink-faint">
-              MG Road, Indore · GSTIN 23ABCDE1234F1Z5
-            </p>
-          </div>
-          <div className="mt-4 flex justify-between border-y border-dashed border-line py-2 font-mono text-[11px] text-ink-faint">
-            <span>IND01/D1/26-27/000124</span>
-            <span>Table 4</span>
-          </div>
-          <ul className="mt-3 space-y-2.5">
-            {LINES.map((line, i) => (
-              <m.li
-                key={line.name}
-                className="flex items-start gap-2 text-[13px]"
-                initial={{ opacity: 0, x: -8 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: 0.4 + i * 0.12 }}
-              >
-                <FoodMark type={line.type} className="mt-0.5 size-3" />
-                <span className="flex-1">
-                  {line.name}
-                  {line.note && <span className="text-ink-faint"> · {line.note}</span>}
-                </span>
-                <span className="tabular w-6 text-right text-ink-faint">{line.qty}</span>
-                <span className="tabular w-14 text-right">{line.qty * line.price}</span>
-              </m.li>
-            ))}
-          </ul>
-          <div className="tabular mt-4 space-y-1 border-t border-dashed border-line pt-3 text-[12px] text-ink-soft">
-            <p className="flex justify-between">
-              <span>Subtotal</span>
-              <span>{subtotal.toFixed(2)}</span>
-            </p>
-            <p className="flex justify-between">
-              <span>CGST 2.5%</span>
-              <span>{(gst / 2).toFixed(2)}</span>
-            </p>
-            <p className="flex justify-between">
-              <span>SGST 2.5%</span>
-              <span>{(gst / 2).toFixed(2)}</span>
-            </p>
-          </div>
-          <p className="tabular mt-3 flex justify-between border-t border-line pt-3 text-base font-semibold">
-            <span>Total</span>
-            <span>₹{Math.round(subtotal + gst)}</span>
-          </p>
-          <p className="mt-4 text-center text-[11px] text-ink-faint">
-            Paid by UPI · Thank you, visit again
-          </p>
-        </m.div>
-      </m.div>
+    <div className="mx-auto w-full max-w-[290px] overflow-hidden rounded-[36px] border-[7px] border-ink bg-ink dark:border-line-strong">
+      <Shot size={[780, 1560]} name={name} alt={alt} className="rounded-[28px]" />
     </div>
   );
 }
 
-const STEPS = [
-  {
-    label: 'Order',
-    title: 'Waiter picks the table and taps in the dishes',
-    body: 'Short codes and portion buttons keep it quick, even on a phone.',
-  },
-  {
-    label: 'Kitchen',
-    title: 'KOT prints at the right station',
-    body: 'Tandoor gets the naans, the bar gets the drinks. The kitchen screen shows what is waiting and for how long.',
-  },
-  {
-    label: 'Bill',
-    title: 'Cashier settles in one go',
-    body: 'Split between cash and UPI, apply a discount within the limit you set, and print the bill.',
-  },
-  {
-    label: 'Reports',
-    title: 'Day closes with numbers that match',
-    body: 'Sales by item and hour, cash in the drawer versus the system, GST summary for the month.',
-  },
+// the same order as Table T4 in the screenshots
+const GST = [
+  { name: 'CGST', rate: 2.5 },
+  { name: 'SGST', rate: 2.5 },
+];
+const LINES = [
+  { key: 'Paneer Tikka (Full)', quantity: 1, unitPrice: 280, taxes: GST },
+  { key: 'Dal Makhani (Full)', quantity: 2, unitPrice: 220, taxes: GST },
+  { key: 'Butter Naan', quantity: 4, unitPrice: 50, taxes: GST },
+  { key: 'Chicken Biryani (Half)', quantity: 1, unitPrice: 210, taxes: GST },
 ];
 
-export function Steps() {
+export function Receipt({ className }: { className?: string }) {
+  const bill = calculateBill({ lines: LINES });
+  const row = 'flex justify-between gap-3';
   return (
-    <ol className="space-y-4">
-      {STEPS.map((step, i) => (
-        <m.li
-          key={step.label}
-          className="rounded-2xl border border-line bg-paper p-6 sm:p-8"
-          initial={{ opacity: 0, y: 24 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: '-80px' }}
-          transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-        >
-          <p className="flex items-center gap-3 text-xs font-medium text-ink-faint">
-            <span className="tabular grid size-6 place-items-center rounded-full border border-line-strong font-mono">
-              {i + 1}
-            </span>
-            {step.label}
+    <div className={cn('drop-shadow-xl', className)}>
+      {/* paper stays white in the dark theme too */}
+      <div className="receipt tabular bg-white px-5 pt-6 pb-9 font-mono text-[11.5px] leading-relaxed text-[#1b1b19]">
+        <p className="text-center font-sans text-[15px] font-semibold">Chowk Kitchen</p>
+        <p className="text-center">Indore</p>
+        <p className={cn(row, 'mt-3 border-y border-dashed border-[#a5a29a] py-1.5')}>
+          <span>Table T4</span>
+          <span>4 guests</span>
+        </p>
+        <ul className="mt-2 space-y-1">
+          {bill.lines.map((line, i) => (
+            <li key={line.key} className={row}>
+              <span>
+                {LINES[i].quantity} × {line.key}
+              </span>
+              <span>{line.gross.toFixed(2)}</span>
+            </li>
+          ))}
+        </ul>
+        <div className="mt-2 border-t border-dashed border-[#a5a29a] pt-2">
+          <p className={row}>
+            <span>Subtotal</span>
+            <span>{bill.subtotal.toFixed(2)}</span>
           </p>
-          <h3 className="mt-5 text-lg font-semibold tracking-tight">{step.title}</h3>
-          <p className="mt-2 text-[15px] leading-relaxed text-ink-soft">{step.body}</p>
-        </m.li>
-      ))}
-    </ol>
+          {bill.taxSummary.map((tax) => (
+            <p key={tax.name} className={row}>
+              <span>
+                {tax.name} {tax.rate}%
+              </span>
+              <span>{tax.amount.toFixed(2)}</span>
+            </p>
+          ))}
+          <p className={row}>
+            <span>Round off</span>
+            <span>{bill.roundOff.toFixed(2)}</span>
+          </p>
+        </div>
+        <p
+          className={cn(
+            row,
+            'mt-2 border-t border-dashed border-[#a5a29a] pt-2 font-sans text-base font-semibold',
+          )}
+        >
+          <span>Total</span>
+          <span>₹{bill.total.toLocaleString('en-IN')}</span>
+        </p>
+      </div>
+    </div>
   );
 }
