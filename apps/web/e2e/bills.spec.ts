@@ -166,6 +166,29 @@ test('staff send a bill on WhatsApp from the POS', async ({ page }) => {
     expect(calls[1].phone).toBe('919876512345');
     await expect(dialog(page).getByRole('link', { name: /Open WhatsApp/ })).toBeVisible();
 
+    // from the payment popup too: one click makes the bill, without paper
+    await page.goto('/pos');
+    await page.getByRole('button', { name: 'Table T2, free' }).click();
+    await addDosa(page);
+    await page.getByRole('button', { name: /^Pay ₹/ }).click();
+    await dialog(page).getByRole('button', { name: 'UPI' }).click();
+    await page.screenshot({ path: 'test-results/whatsapp-pay-start.png' });
+    await dialog(page).getByRole('button', { name: 'Send on WhatsApp' }).click();
+    await dialog(page)
+      .getByLabel(/mobile number/)
+      .fill('9876512346');
+    await send().click();
+    await expect(dialog(page).getByText(/Sent to the number ending 2346/)).toBeVisible();
+    await page.screenshot({ path: 'test-results/whatsapp-pay.png' });
+    expect(calls).toHaveLength(3);
+    const bills = async () => (await prints(page)).filter((p) => p.kind === 'bill');
+    expect(await bills()).toHaveLength(0);
+    // its first print is the bill itself, not a copy
+    await dialog(page).getByRole('button', { name: 'Complete' }).click();
+    await expect.poll(async () => (await bills()).length).toBe(1);
+    expect((await bills())[0].html).not.toMatch(/duplicate|copy/i);
+    await expect(page.getByRole('button', { name: 'Table T2, free' })).toBeVisible();
+
     await page.goto('/dashboard/activity');
     await expect(
       page.getByText(/sent bill .* on WhatsApp to the number ending 2345/),

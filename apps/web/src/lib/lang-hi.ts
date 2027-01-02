@@ -63,6 +63,7 @@ export const HINDI: Record<string, string> = {
   '{0} has dishes not sent yet. Send its KOT first.':
     '{0} की कुछ डिश किचन नहीं गईं। पहले उसका KOT भेजें।',
   'Send on WhatsApp': 'WhatsApp पर भेजें',
+  'Sending a bill needs the internet': 'बिल भेजने के लिए इंटरनेट चाहिए',
   'Send bill on WhatsApp': 'बिल WhatsApp पर भेजें',
   'Opens WhatsApp on this device with the message ready. You press send.':
     'इसी डिवाइस पर WhatsApp खुलेगा, मैसेज तैयार रहेगा। भेजना आपको है।',

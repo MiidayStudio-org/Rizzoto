@@ -6,8 +6,10 @@
  * - SplitDialog: bill ko barabar ya dish ke hisaab se baantne ka popup
  * - move: alag bill mein jaane wali quantity badalta hai
  * - JoinDialog: doosri table ka order is order mein jodne ka popup
- * - SendBillDialog: bill ka link WhatsApp par bhejne ka popup; outlet mein chalu ho to seedha Send,
- *     warna WhatsApp kholkar
+ * - useBillLink: bill ka link laata hai, aur yeh ki yahan se seedha bhej sakte hain ya nahi
+ * - SendBillDialog: bill ka link WhatsApp par bhejne ka popup
+ * - SendBill: number aur Send button; outlet mein chalu ho to seedha Send, warna WhatsApp kholkar.
+ *     Payment ke popup mein bhi yahi lagta hai
  * - copy: link copy karta hai
  * - SendStatus: message gaya, ja raha hai, ya kyun nahi gaya, yeh dikhata hai
  */
@@ -231,6 +233,16 @@ export function JoinDialog({
   );
 }
 
+function useBillLink(order: Order, enabled = true) {
+  return useQuery({
+    queryKey: ['bill-link', order.id],
+    queryFn: () => api<{ url: string; whatsapp: boolean }>(`/orders/${order.id}/share`),
+    enabled: enabled && Boolean(order.invoice),
+    // the address never changes, but the owner can turn sending on or off
+    staleTime: 60_000,
+  });
+}
+
 export function SendBillDialog({
   order,
   business,
@@ -242,21 +254,43 @@ export function SendBillDialog({
   open: boolean;
   onClose: () => void;
 }) {
+  const link = useBillLink(order, open);
+  return (
+    <Sheet
+      open={open}
+      onClose={onClose}
+      title={t('Send bill on WhatsApp')}
+      description={
+        link.data?.whatsapp
+          ? t('The guest gets a message with the link to this bill.')
+          : t('Opens WhatsApp on this device with the message ready. You press send.')
+      }
+    >
+      <SendBill order={order} business={business} onOpened={onClose} />
+    </Sheet>
+  );
+}
+
+/** The guest's number and the buttons; also part of taking a payment. */
+export function SendBill({
+  order,
+  business,
+  onOpened,
+}: {
+  order: Order;
+  business: string;
+  /** staff went on to WhatsApp itself */
+  onOpened?: () => void;
+}) {
   const queryClient = useQueryClient();
-  const [phone, setPhone] = useState('');
-  const link = useQuery({
-    queryKey: ['bill-link', order.id],
-    queryFn: () => api<{ url: string; whatsapp: boolean }>(`/orders/${order.id}/share`),
-    enabled: open && Boolean(order.invoice),
-    // the address never changes, but the owner can turn sending on or off
-    staleTime: 60_000,
-  });
+  const [phone, setPhone] = useState(order.customerPhone ?? '');
+  const link = useBillLink(order);
   const canSend = link.data?.whatsapp ?? false;
   const path = `/orders/${order.id}/share/whatsapp`;
   const sent = useQuery({
     queryKey: ['bill-message', order.id],
     queryFn: () => api<BillMessage | null>(path),
-    enabled: open && canSend,
+    enabled: canSend,
     refetchInterval: (query) => (query.state.data?.status === 'SENDING' ? 2500 : false),
   });
   const send = useMutation({
@@ -264,11 +298,6 @@ export function SendBillDialog({
     onMutate: () => queryClient.cancelQueries({ queryKey: ['bill-message', order.id] }),
     onSuccess: (message) => queryClient.setQueryData(['bill-message', order.id], message),
   });
-  useEffect(() => {
-    if (!open) return;
-    setPhone(order.customerPhone ?? '');
-    send.reset();
-  }, [open]);
   const sending = send.isPending || sent.data?.status === 'SENDING';
   const validPhone = /^[6-9]\d{9}$/.test(phone);
   const url = link.data?.url;
@@ -283,88 +312,79 @@ export function SendBillDialog({
     }
   }
 
+  if (link.isError)
+    return (
+      <p role="alert" className="text-[13px] text-danger">
+        {errorMessage(link.error)}
+      </p>
+    );
+  if (!url)
+    return (
+      <div className="grid place-items-center py-10 text-ink-faint">
+        <Spinner />
+      </div>
+    );
   return (
-    <Sheet
-      open={open}
-      onClose={onClose}
-      title={t('Send bill on WhatsApp')}
-      description={
-        canSend
-          ? t('The guest gets a message with the link to this bill.')
-          : t('Opens WhatsApp on this device with the message ready. You press send.')
-      }
-    >
-      {link.isError ? (
-        <p role="alert" className="text-[13px] text-danger">
-          {errorMessage(link.error)}
-        </p>
-      ) : !url ? (
-        <div className="grid place-items-center py-10 text-ink-faint">
-          <Spinner />
-        </div>
-      ) : (
-        <div className="space-y-5">
-          <Field
-            label={t('Guest’s mobile number')}
-            optional={!canSend}
-            hint={canSend ? undefined : t('Empty: pick the chat in WhatsApp')}
+    <div className="space-y-5">
+      <Field
+        label={t('Guest’s mobile number')}
+        optional={!canSend}
+        hint={canSend ? undefined : t('Empty: pick the chat in WhatsApp')}
+      >
+        {(id) => (
+          <Input
+            id={id}
+            value={phone}
+            inputMode="numeric"
+            className="tabular"
+            disabled={sending}
+            onChange={(e) => {
+              send.reset();
+              setPhone(e.target.value.replace(/\D/g, '').slice(0, 10));
+            }}
+          />
+        )}
+      </Field>
+      {canSend && (
+        <div className="space-y-3">
+          <Button
+            size="lg"
+            className="w-full"
+            loading={sending}
+            disabled={!validPhone || sent.isPending}
+            onClick={() => send.mutate()}
           >
-            {(id) => (
-              <Input
-                id={id}
-                value={phone}
-                inputMode="numeric"
-                className="tabular"
-                disabled={sending}
-                onChange={(e) => {
-                  send.reset();
-                  setPhone(e.target.value.replace(/\D/g, '').slice(0, 10));
-                }}
-              />
-            )}
-          </Field>
-          {canSend && (
-            <div className="space-y-3">
-              <Button
-                size="lg"
-                className="w-full"
-                loading={sending}
-                disabled={!validPhone || sent.isPending}
-                onClick={() => send.mutate()}
-              >
-                <Send className="size-4" /> {t('Send')}
-              </Button>
-              <SendStatus
-                message={send.isPending || send.isError ? null : (sent.data ?? null)}
-                error={send.error}
-              />
-            </div>
-          )}
-          <div className="flex gap-2">
-            <a
-              href={`https://wa.me/${phone.length === 10 ? `91${phone}` : ''}?text=${encodeURIComponent(text)}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={onClose}
-              className={cn(
-                'inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl text-sm font-medium',
-                canSend
-                  ? 'border border-line-strong hover:bg-ink/[0.04]'
-                  : 'bg-ink text-on-ink hover:bg-ink/85',
-              )}
-            >
-              <MessageCircle className="size-4" /> {t('Open WhatsApp')}
-            </a>
-            <Button variant="secondary" size="lg" onClick={copy} aria-label={t('Copy link')}>
-              <Copy className="size-4" />
-            </Button>
-          </div>
-          <p className="text-xs text-ink-faint">
-            {t('Anyone with the link can see this bill for 90 days.')}
-          </p>
+            <Send className="size-4" /> {t('Send')}
+          </Button>
+          <SendStatus
+            message={send.isPending || send.isError ? null : (sent.data ?? null)}
+            error={send.error}
+          />
         </div>
       )}
-    </Sheet>
+      <div className="flex gap-2">
+        <a
+          href={`https://wa.me/${phone.length === 10 ? `91${phone}` : ''}?text=${encodeURIComponent(text)}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={onOpened}
+          className={cn(
+            'inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl text-sm font-medium',
+            canSend
+              ? 'border border-line-strong hover:bg-ink/[0.04]'
+              : 'bg-ink text-on-ink hover:bg-ink/85',
+          )}
+        >
+          <MessageCircle className="size-4" /> {t('Open WhatsApp')}
+        </a>
+        <Button variant="secondary" size="lg" onClick={copy} aria-label={t('Copy link')}>
+          <Copy className="size-4" />
+        </Button>
+      </div>
+      <p className="text-xs text-ink-faint">
+        {t('Anyone with the link can see this bill for 90 days.')}
+      </p>
+    </div>
   );
 }
 

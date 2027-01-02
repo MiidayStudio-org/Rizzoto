@@ -125,6 +125,8 @@ export function OrderScreen({
   const [view, setView] = useState<'menu' | 'ticket'>('menu');
   const [more, setMore] = useState(false);
   const [people, setPeople] = useState(1);
+  /** number of a bill made only to send on WhatsApp: its first print is not a copy */
+  const [unprinted, setUnprinted] = useState<string | null>(null);
 
   const bill = useMemo(
     () => (order ? previewBill(order, drafts, menu) : null),
@@ -147,6 +149,7 @@ export function OrderScreen({
   const editable = order.status === 'OPEN';
   const closed = order.status === 'PAID' || order.status === 'CHARGED' || order.status === 'VOID';
   const pending = order.items.filter((i) => i.status === 'PENDING');
+  const printedBefore = Boolean(order.invoice) && order.invoice!.invoiceNo !== unprinted;
   const hasUnsent = drafts.length > 0 || pending.length > 0;
   const lineCount =
     drafts.reduce((s, d) => s + d.quantity, 0) +
@@ -180,15 +183,16 @@ export function OrderScreen({
   };
 
   /** Any print after the first says so on the paper and goes on record. */
-  const printBillOf = (bill: Order, printedBefore: boolean) => {
+  const printBillOf = (bill: Order, again: boolean) => {
     printHtml(
       billHtml(bill, {
         ...header,
         footer: menu.outlet.settings.billFooter,
-        copy: printedBefore,
+        copy: again,
       }),
     );
-    if (printedBefore) actions.logReprint(bill);
+    setUnprinted(null);
+    if (again) actions.logReprint(bill);
   };
 
   // Staff can move on to the next table at once. The ticket prints, and the
@@ -210,8 +214,19 @@ export function OrderScreen({
     run('bill', async () => {
       const { order: billed, kots } = await actions.bill(order, drafts);
       printKots(kots);
-      printBillOf(billed, Boolean(order.invoice));
+      printBillOf(billed, printedBefore);
     });
+
+  /** For sending on WhatsApp: the same bill, without paper. */
+  const makeBill = async () => {
+    const done = await run('bill', async () => {
+      const { order: billed, kots } = await actions.bill(order, drafts);
+      printKots(kots);
+      setUnprinted(billed.invoice?.invoiceNo ?? null);
+      return true;
+    });
+    return done ?? false;
+  };
 
   // A printed bill is replaced by a new one, which has to reach the guest.
   const setServiceCharge = (removed: boolean) =>
@@ -354,7 +369,7 @@ export function OrderScreen({
                       {t('Charge to room')}
                     </MenuItem>
                   )}
-                <MenuItem onClick={() => printBillOf(order, Boolean(order.invoice))}>
+                <MenuItem onClick={() => printBillOf(order, printedBefore)}>
                   {order.invoice ? t('Reprint bill') : t('Print estimate')}
                 </MenuItem>
                 {order.status === 'BILLED' && can('bill.void') && Number(order.paidTotal) === 0 && (
@@ -479,11 +494,7 @@ export function OrderScreen({
       <div className="grid grid-cols-2 gap-2 border-t border-line p-3">
         {closed ? (
           <>
-            <Button
-              variant="secondary"
-              size="lg"
-              onClick={() => printBillOf(order, Boolean(order.invoice))}
-            >
+            <Button variant="secondary" size="lg" onClick={() => printBillOf(order, printedBefore)}>
               <Printer className="size-4" /> {t('Print')}
             </Button>
             <Button size="lg" onClick={onClose}>
@@ -653,12 +664,14 @@ export function OrderScreen({
         order={order}
         total={bill.total}
         people={people}
+        business={header.businessName}
         open={panel === 'pay'}
         onClose={() => setPanel(null)}
+        onBill={makeBill}
         onPay={(payments, due) => actions.pay(order, drafts, payments, due, printKots)}
         onPaid={(paid, change, print) => {
           setPanel(null);
-          if (print) printBillOf(paid, Boolean(order.invoice));
+          if (print) printBillOf(paid, printedBefore);
           toast.success(
             change > 0 ? t('Paid. Return {0} change.', formatMoney(change)) : t('Paid'),
           );

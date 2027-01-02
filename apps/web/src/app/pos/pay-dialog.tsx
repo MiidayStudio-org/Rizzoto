@@ -6,13 +6,14 @@
  * - PayDialog: payment lene ka popup
  * - update: payment ki ek line badalta hai
  * - submit: payments save karta hai
+ * - sendBill: bill bana kar usi popup mein WhatsApp par bhejne ka hissa kholta hai
  * - quickCash: cash ke aasan amount sujhata hai, jaise 500 ya 1000
  */
 
 'use client';
 
 import { formatMoney, PAYMENT_METHODS, type PaymentMethod } from '@pos/shared';
-import { Plus, X } from 'lucide-react';
+import { MessageCircle, Plus, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -24,6 +25,8 @@ import { cn } from '@/lib/cn';
 import { newId } from '@/lib/id';
 import { t } from '@/lib/lang';
 import type { Order } from '@/lib/pos-types';
+import { isLocalMode } from '@/offline/state';
+import { SendBill } from './bill-dialogs';
 
 type Row = { id: string; method: PaymentMethod; amount: string; reference: string };
 
@@ -33,8 +36,10 @@ export function PayDialog({
   order,
   total,
   people = 1,
+  business,
   open,
   onClose,
+  onBill,
   onPay,
   onPaid,
 }: {
@@ -43,8 +48,11 @@ export function PayDialog({
   total: number;
   /** start with this many equal payments */
   people?: number;
+  business: string;
   open: boolean;
   onClose: () => void;
+  /** makes the bill without printing it; false if that failed */
+  onBill: () => Promise<boolean>;
   onPay: (
     payments: { id: string; method: PaymentMethod; amount: number; reference?: string }[],
     due: number,
@@ -55,6 +63,7 @@ export function PayDialog({
   const [rows, setRows] = useState<Row[]>([]);
   const [print, setPrint] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [sending, setSending] = useState<'billing' | 'ready' | null>(null);
 
   useEffect(() => {
     if (open) {
@@ -70,6 +79,7 @@ export function PayDialog({
         })),
       );
       setPrint(!order.invoice);
+      setSending(null);
     }
   }, [open]);
 
@@ -106,6 +116,15 @@ export function PayDialog({
     }
   }
 
+  async function sendBill() {
+    if (!order.invoice) {
+      if (isLocalMode()) return toast.error(t('Sending a bill needs the internet'));
+      setSending('billing');
+      if (!(await onBill())) return setSending(null);
+    }
+    setSending('ready');
+  }
+
   return (
     <Sheet
       open={open}
@@ -117,7 +136,12 @@ export function PayDialog({
           <label className="flex items-center gap-2 text-[13px] text-ink-soft">
             <Switch checked={print} onChange={setPrint} label={t('Print bill')} /> {t('Print bill')}
           </label>
-          <Button size="lg" loading={busy} disabled={left > 0 || tooMuch} onClick={submit}>
+          <Button
+            size="lg"
+            loading={busy}
+            disabled={left > 0 || tooMuch || sending === 'billing'}
+            onClick={submit}
+          >
             {left > 0 ? t('{0} left', formatMoney(left)) : t('Complete')}
           </Button>
         </div>
@@ -180,13 +204,15 @@ export function PayDialog({
                 />
               </div>
               {row.method !== 'CASH' && row.method !== 'CREDIT' && (
-                <Input
-                  value={row.reference}
-                  onChange={(e) => update(row.id, { reference: e.target.value })}
-                  placeholder={t('Ref / last 4')}
-                  className="h-11 w-32"
-                  maxLength={80}
-                />
+                <div className="w-32 shrink-0">
+                  <Input
+                    value={row.reference}
+                    onChange={(e) => update(row.id, { reference: e.target.value })}
+                    placeholder={t('Ref / last 4')}
+                    className="h-11"
+                    maxLength={80}
+                  />
+                </div>
               )}
             </div>
             {row.method === 'CASH' && (
@@ -235,6 +261,22 @@ export function PayDialog({
           <p className="text-[13px] text-danger">
             {t('Only cash can be more than the amount due.')}
           </p>
+        )}
+      </div>
+
+      <div className="mt-6 border-t border-line pt-4">
+        {sending === 'ready' && order.invoice ? (
+          <SendBill order={order} business={business} />
+        ) : (
+          <Button
+            variant="secondary"
+            size="sm"
+            loading={sending !== null}
+            disabled={busy}
+            onClick={sendBill}
+          >
+            <MessageCircle className="size-3.5" /> {t('Send on WhatsApp')}
+          </Button>
         )}
       </div>
     </Sheet>
